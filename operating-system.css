@@ -264,3 +264,31 @@ html body #app #listingsView .gci-rank-heading>button{padding:0;flex:1;min-width
 .os-vendor-log-options label{display:flex!important;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}
 .os-vendor-log-options input{width:20px!important;min-height:20px!important;flex-shrink:0}
 .os-vendor-log-options p{font-size:12px;color:var(--ds-muted)}
+
+/* Compact campaign overview and stage navigation. */
+#listingsView .os-command-summary{gap:14px;padding:18px 0 14px;align-items:center}
+#listingsView .os-command-summary>div,#listingsView .os-command-summary>button:not(.os-new-campaign){flex:1;gap:5px}
+html body #app #listingsView .os-command-summary>.os-new-campaign{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px!important;font-size:12px;white-space:nowrap;border-radius:8px}
+#listingsView .os-command-summary strong{font-size:28px}
+#listingsView .os-command-summary span{font-size:10px;line-height:1.4}
+#listingsView .os-campaign-tools{min-height:0}
+#listingsView .os-campaign-tools:has(>div:empty){display:none}
+#listingsView .os-campaign-tools .os-import-review>summary{min-height:0;padding:10px 0}
+#listingsView .os-import-alert{gap:6px}
+#listingsView .os-import-alert>strong{font-size:12px}
+#listingsView .os-import-alert>span{gap:2px;padding:0 0 0 8px}
+#listingsView .os-import-alert b{font-size:12px}
+#listingsView .os-import-alert small{font-size:11px;line-height:1.4}
+#listingsView .os-stage-buttons{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid var(--ds-rule);margin-top:6px}
+html body #app #listingsView .os-stage-buttons>button{flex:1;min-height:44px;min-width:max-content;padding:10px 6px;border-radius:0;font-size:11px;white-space:nowrap;color:var(--ds-muted);border-bottom:2px solid transparent}
+html body #app #listingsView .os-stage-buttons>button[aria-pressed="true"]{color:var(--ds-accent);border-bottom-color:var(--ds-accent)}
+#listingsView .os-browse-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#listingsView .os-browse-filters label:not(.os-search-label){flex:0 1 112px;min-width:88px}
+html body #app #listingsView .os-browse-filters select{min-height:40px;padding:8px 12px;font-size:12px}
+html body #app #listingsView .os-browse-filters .os-search-toggle{height:40px;width:40px;min-height:40px;padding:9px}
+#listingsView .os-browse-filters .os-search-label{flex-basis:100%}
+#listingsView .os-sale-toggle{display:flex;gap:2px;align-items:center}
+html body #app #listingsView .os-sale-toggle>button{min-height:40px;padding:8px;font-size:11px;border-radius:0;color:var(--ds-muted);border-bottom:2px solid transparent}
+html body #app #listingsView .os-sale-toggle>button[aria-pressed="true"]{color:var(--ds-accent);border-bottom-color:var(--ds-accent)}
+#listingsView .os-archive-browse{margin:18px 0}
+#listingsView .os-archive-browse button{font-size:11px;color:var(--ds-muted)}
