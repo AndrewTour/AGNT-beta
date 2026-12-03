@@ -258,3 +258,9 @@ html body #app #listingsView .gci-rank-heading>button{padding:0;flex:1;min-width
 #listingsView .os-property-tasks>summary:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
 #listingsView .os-property-task-items{padding-bottom:8px}
 #listingsView .os-property-task-items .os-task-row:last-child{border-bottom:0}
+
+#listingsView .os-history p{white-space:pre-wrap;overflow-wrap:anywhere}
+.os-vendor-log-options{border:0;border-top:1px solid var(--ds-rule);border-bottom:1px solid var(--ds-rule);padding:12px 0;margin:12px 0;min-width:0}
+.os-vendor-log-options label{display:flex!important;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}
+.os-vendor-log-options input{width:20px!important;min-height:20px!important;flex-shrink:0}
+.os-vendor-log-options p{font-size:12px;color:var(--ds-muted)}

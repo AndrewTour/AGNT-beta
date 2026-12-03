@@ -190,7 +190,7 @@ export function createOperatingSystem(env){
     if(!['Listed','Live','Under Offer'].includes(l.stage))return '';
     const brief=buyerCallBrief(l), milestone=campaignNextDate(l,env.today());
     const count=brief.missingFollowups.length;
-    const call=l.vendorPhone?`<a href="tel:${esc(l.vendorPhone.replace(/[^+\d]/g,''))}" ${callAttributes(l.contactId,l.contactOwnerUid,l.vendorPhone)}>Call vendor</a>`:'';
+    const call=l.vendorPhone?`<a href="tel:${esc(l.vendorPhone.replace(/[^+\d]/g,''))}" ${vendorCallAttributes(l,{name:l.vendorName,phone:l.vendorPhone,contactId:l.contactId,contactOwnerUid:l.contactOwnerUid})}>Call vendor</a>`:'';
     return `<section class="os-section os-call-brief"><div class="os-section-head"><h3>Vendor call brief</h3><div class="os-inline-actions">${call}</div></div>
       <dl class="os-facts"><div><dt>Active buyers</dt><dd>${brief.activeCount}</dd></div>
       <div><dt>Highest recorded offer from active buyers</dt><dd>${brief.highestOffer?dollars(brief.highestOffer):'None recorded'}</dd></div>
@@ -226,6 +226,17 @@ export function createOperatingSystem(env){
     if(detailTab==='activity')body=`<section class="os-section"><div class="os-section-head"><h3>Team history</h3>${button('+ Add update','note',l.id)}</div>${[...l.history].reverse().map(h=>`<article class="os-history"><span class="os-history-dot" aria-hidden="true"></span><div><small>${esc(name(h.actor))} · ${esc(new Date(h.at).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</small><p>${esc(h.message)}</p></div></article>`).join('')}<details class="os-disclosure"><summary>Export campaign</summary>${button('Download campaign JSON','export-listing',l.id)}</details></section>`;
     return nav+(detailTab==='buyers'&&needsVendor(l)?importQueue([l]):'')+(detailTab==='overview'?vendorCallBrief(l):'')+body+archiveControl(l);
   }
+  function vendorCallAttributes(l,o){return `data-os="vendor-call" data-id="${esc(l.id)}" data-owner="${esc(o.contactId||'')}" data-owner-uid="${esc(o.contactOwnerUid||'')}" data-phone="${esc(o.phone)}"`;}
+  function linkedVendorCampaigns(contactId){return context&&!denied?visible().filter(l=>!l.archived&&ownersFor(l).some(o=>o.contactId===contactId&&o.contactOwnerUid===context.uid)):[];}
+  function vendorLogOptions(contactId){const rows=linkedVendorCampaigns(contactId);return rows.length?`<fieldset class="os-vendor-log-options"><legend>Also save to campaign History</legend><p>This note will be visible to your team.</p>${rows.map(l=>`<label><input type="checkbox" name="vendorCampaign" value="${esc(l.id)}"> ${esc(l.address)}</label>`).join('')}</fieldset>`:'';}
+  function recordVendorCall(id,call){
+    const l=byId(id);if(!l||l.archived)throw Error('This campaign is no longer available.');
+    if(call.contactId&&!ownersFor(l).some(o=>o.contactId===call.contactId&&o.contactOwnerUid===context.uid))throw Error('The vendor link has changed. Review the campaign before sharing.');
+    if(l.history.some(h=>h.sourceCallId===call.id))return;
+    const entry={id:newId(),actor:context.uid,at:call.at||Date.now(),type:'vendor-call',sourceCallId:call.id,vendorName:text(call.name,160),outcome:text(call.outcome,80),note:text(call.note,2000),message:'Vendor call · '+text(call.name,160)+' · '+text(call.outcome,80)+(call.note?'\n'+text(call.note,2000):'')};
+    enqueue(l,{...l,history:[...l.history,entry]});render();
+  }
+  function saveContactCallCampaigns(contactId,ids,call){for(const id of ids){if(!linkedVendorCampaigns(contactId).some(l=>l.id===id))throw Error('Campaign owner link is no longer verified.');recordVendorCall(id,{...call,contactId});}}
   function callAttributes(contactId,owner,phone){return owner===context.uid&&contactId&&env.contacts().some(p=>p.id===contactId)?`data-prospect-call="${esc(contactId)}" data-call-from-session="0" data-call-return-mode="listings"`:`data-os="call-phone" data-phone="${esc(phone)}"`;}
   function safeUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}}
   function ownersFor(l){
@@ -236,7 +247,7 @@ export function createOperatingSystem(env){
     return list.map((o,i)=>`<div class="os-owner-row"><span><strong>${esc(o.name)}</strong><small>${esc(o.phone||'No phone recorded')}${i===0?' · Primary owner':''}</small></span>${i?'<button type="button" data-os="remove-owner" data-index="'+i+'" aria-label="Remove '+esc(o.name)+'">Remove</button>':''}</div>`).join('');
   }
   function ownersMarkup(l){
-    return `<section class="os-section"><div class="os-section-head"><h3>Owners</h3>${button('Edit owners','edit',l.id)}</div>${ownersFor(l).map(o=>`<div class="os-owner-detail"><strong>${esc(o.name)}</strong><div class="os-inline-actions">${o.phone?`<a href="tel:${esc(o.phone.replace(/[^+\d]/g,''))}" ${callAttributes(o.contactId,o.contactOwnerUid,o.phone)}>Call</a><a href="sms:${esc(o.phone.replace(/[^+\d]/g,''))}">SMS</a>`:''}${o.contactId&&o.contactOwnerUid===context.uid?button('Contact history','contact',o.contactId):''}</div></div>`).join('')}${button('Book appointment','book',l.id)}</section>`;
+    return `<section class="os-section"><div class="os-section-head"><h3>Owners</h3>${button('Edit owners','edit',l.id)}</div>${ownersFor(l).map(o=>`<div class="os-owner-detail"><strong>${esc(o.name)}</strong><div class="os-inline-actions">${o.phone?`<a href="tel:${esc(o.phone.replace(/[^+\d]/g,''))}" ${vendorCallAttributes(l,o)}>Call</a><a href="sms:${esc(o.phone.replace(/[^+\d]/g,''))}">SMS</a>`:''}${o.contactId&&o.contactOwnerUid===context.uid?button('Contact history','contact',o.contactId):''}</div></div>`).join('')}${button('Book appointment','book',l.id)}</section>`;
   }
   function renderPropertyMatches(value){
     const host=root()?.querySelector('#osPropertyResults');if(!host)return;
@@ -273,7 +284,7 @@ export function createOperatingSystem(env){
       const t=draft||l.tasks.find(t=>t.id===itemId)||{assignedToUid:l.associateUid||l.leadUid,dueDate:env.today(),kind:'Campaign'};title=itemId?'Edit action':'Add action';fields=`<input type="hidden" name="relatedBuyerId" value="${esc(t.relatedBuyerId||'')}">`+field('Action','title',t.title,'text','required maxlength="180"')+`<div class="os-form-grid"><label>Assigned to<select name="assignedToUid">${memberOptions(t.assignedToUid)}</select></label>${field('Due date','dueDate',t.dueDate,'date','required')}<label>Task type<select name="kind">${['Campaign','Vendor','Buyer','Contract','Settlement'].map(k=>`<option${k===t.kind?' selected':''}>${k}</option>`).join('')}</select></label></div><label>Instructions<textarea name="note" maxlength="3000" rows="3">${esc(t.note)}</textarea></label>`;
     }else if(kind==='buyer'){
       const b=draft||l.buyers.find(b=>b.id===itemId)||{};title=itemId?'Update buyer / offer':'Add buyer / offer';fields=`<label>Link my AGNT buyer<select name="contactId" data-os-contact>${contactOptions(b.contactId,true)}</select></label>${field('Buyer name','name',b.name,'text','required maxlength="160"')}${field('Mobile','phone',b.phone,'tel','maxlength="40"')}<label>Status<select name="status">${['Interested','Inspected','Contract requested','Offer received','Negotiating','Not proceeding','Successful buyer'].map(s=>`<option${s===b.status?' selected':''}>${s}</option>`).join('')}</select></label>${field('Inspection date (manual)','inspectedDate',b.inspectedDate||'','date')}<label>Interest in this property<select name="interestLevel">${['','Low','Medium','High'].map(level=>`<option value="${level}"${level===b.interestLevel?' selected':''}>${level||'Unrecorded'}</option>`).join('')}</select></label><label><input type="checkbox" name="contractTaken"${b.contractTaken?' checked':''}> Took a contract</label><label><input type="checkbox" name="madeOffer"${b.madeOffer||b.offer||b.status==='Offer received'?' checked':''}> Made an offer</label>${field('Offer amount','offer',b.offer||'','number','min="0" step="0.01" inputmode="decimal"')}<label>Feedback / offer terms<textarea name="note" rows="4" maxlength="3000">${esc(b.note)}</textarea></label><p class="os-muted">An offer does not change the campaign stage or record a sale. Add a dated action to chase this buyer.</p>`;
-    }else if(kind==='link'){title='Add campaign link';fields=field('Link label','label',d.label,'text','required maxlength="120"')+field('Web address','url',d.url,'url','required maxlength="1500" placeholder="https://"');}
+    }else if(kind==='vendor-call'){title='Log vendor call';fields=`<p>${esc(d.name)} · ${esc(l.address)}</p><p class="os-muted">Outcome and note are shared in campaign History.</p><label>Outcome<select name="outcome">${['Connected','No answer','Left voicemail','Cancelled'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Conversation note<textarea name="note" maxlength="2000" rows="5"></textarea></label>`;editor.vendor=d;editor.callId=d.callId||newId();}else if(kind==='link'){title='Add campaign link';fields=field('Link label','label',d.label,'text','required maxlength="120"')+field('Web address','url',d.url,'url','required maxlength="1500" placeholder="https://"');}
     else {title='Add team update';fields=`<label>Update<textarea name="message" rows="6" maxlength="2000" required>${esc(d.message)}</textarea></label>`;}
     root().innerHTML=`<div class="os-detail-nav">${button('‹ Cancel','cancel-editor')}<strong>${title}</strong></div><form id="osEditor" class="os-editor" data-kind="${kind}">${fields}<p id="osFormError" class="os-overdue" role="alert"></p><div class="os-editor-actions"><button type="submit" class="primary">Save ${kind==='listing'?'campaign':kind==='stage'?'stage':kind==='task'?'action':kind==='buyer'?'buyer':kind==='link'?'link':'update'}</button>${button('Cancel','cancel-editor')}</div></form>`;
     if(l&&kind==='listing')root().insertAdjacentHTML('beforeend',archiveControl(l));
@@ -298,7 +309,7 @@ export function createOperatingSystem(env){
     for(const input of form.querySelectorAll('.os-form-grid input')){input.parentElement.hidden=!keys.includes(input.name);input.required=['Sold','Settled'].includes(stage)&&['salePrice','exchangeDate'].includes(input.name)||stage==='Settled'&&input.name==='settlementDate';if(input.type==='date'&&input.name==='exchangeDate'&&['Sold','Settled'].includes(stage)||input.name==='settlementDate'&&stage==='Settled')input.max=env.today();else input.removeAttribute('max');}
   }
   function splitRow(s={}){return`<div class="os-split-row"><label>Agent<select name="splitUid">${memberOptions(s.uid)}</select></label><label>Allocation %<input name="splitPercent" type="number" min="0" max="100" step="0.01" value="${esc(s.percent??'')}" required></label>${button('Remove','remove-split')}</div>`}
-  function readForm(){const form=root()?.querySelector('#osEditor');if(!form)return null;const data=Object.fromEntries(new FormData(form));if(editor?.kind==='listing')data.owners=structuredClone(editor.owners||[]);data.splits=[...form.querySelectorAll('.os-split-row')].map(row=>({uid:row.querySelector('select').value,percent:Number(row.querySelector('input').value)}));return data}
+  function readForm(){const form=root()?.querySelector('#osEditor');if(!form)return null;const data={...(editor?.kind==='vendor-call'?{...editor.vendor,callId:editor.callId}:{}),...Object.fromEntries(new FormData(form))};if(editor?.kind==='listing')data.owners=structuredClone(editor.owners||[]);data.splits=[...form.querySelectorAll('.os-split-row')].map(row=>({uid:row.querySelector('select').value,percent:Number(row.querySelector('input').value)}));return data}
   function fillDraft(draft){const form=root().querySelector('#osEditor');for(const [key,value]of Object.entries(draft)){const field=form.elements.namedItem(key);if(field&&'value'in field)field.value=value}}
   function saveEditorDraft(){if(!editor||!context)return;viewDraft={...editor,data:readForm()};savePlace();}
   function cancelEditor(){editor=null;viewDraft=null;savePlace();render();root().scrollTop=selected?0:listScroll}
@@ -318,6 +329,10 @@ export function createOperatingSystem(env){
         if(l?.importDraft){if(!next.vendorName||next.vendorName==='Vendor details required')throw Error('Enter the vendor name.');next.importDraft=false;next=applyChecklist(next,env.today());detailTab='buyers';}
         if(!l&&data.starter)next=applyChecklist(next,env.today());
         next=appendHistory(next,context.uid,l?'Listing details updated':'Listing workspace created');
+      }else if(editing.kind==='vendor-call'){
+        const call={id:editing.callId,name:editing.vendor.name,outcome:data.outcome,note:text(data.note,2000),at:Date.now(),contactId:editing.vendor.contactOwnerUid===context.uid?editing.vendor.contactId:''};
+        if(call.outcome!=='Cancelled'){recordVendorCall(l.id,call);env.vendorOutcome?.(call);}
+        editor=null;viewDraft=null;selected=l.id;detailTab='activity';savePlace();render();return;
       }else if(editing.kind==='stage'){
         const clean=normaliseListing({...l,...data,splits:l.splits});
         next=transition({...clean,stage:l.stage},data.stage,env.today(),context.uid);
@@ -402,6 +417,7 @@ export function createOperatingSystem(env){
         const next=l.history.length<500?appendHistory(changed,context.uid,archive?'Campaign archived':'Campaign restored'):changed;
         enqueue(l,next);editor=null;viewDraft=null;selected='';savePlace();render();root().scrollTop=0;return;
       }
+      if(action==='vendor-call'){event.preventDefault();if(!l)return;const o=ownersFor(l).find(o=>o.phone===b.dataset.phone&&o.contactId===b.dataset.owner&&o.contactOwnerUid===b.dataset.ownerUid);if(!o)return;showEditor('vendor-call',l,'',{...o,callId:newId()});window.location.href='tel:'+o.phone.replace(/[^+\d]/g,'');return;}
       if(action==='call-phone'){event.preventDefault();env.callPhone(b.dataset.phone);return}
       if(action==='page'){page=id;selected='';editor=null;savePlace();render();return}
       if(action==='new'){open('listings');showEditor('listing');return}
@@ -520,7 +536,7 @@ export function createOperatingSystem(env){
     const linked=visible().filter(l=>!l.archived&&ownersFor(l).some(o=>o.contactId===id&&o.contactOwnerUid===context.uid));
     return button('‹ Campaigns','back')+`<section class="os-section"><h3>${esc(p.name)}</h3><p>Choose a property or open an existing campaign.</p><div class="os-contact-campaigns">${linked.map(l=>button(l.address,'open',l.id)).join('')}</div>${button('Create campaign','create-from-contact',id)}<label>Find an existing campaign<input type="search" data-link-campaign-contact="${esc(id)}" placeholder="Search property address"></label><div id="osLinkCampaignResults" class="os-lookup-results"></div></section>`;
   }
-  return {propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
+  return {vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
     open('listings');if(!context){env.toast('Choose Solo or a team in Profile first.');return}
     if(!env.contacts().some(p=>p.id===id))return;
     contactEntryId=id;render();
