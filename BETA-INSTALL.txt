@@ -1,9 +1,9 @@
-AGNT v2.8.0 | Compact workspace and GCI performance
-Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.8.0 · Beta.
+AGNT v2.9.0 | Property lookup and multiple campaign owners
+Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.9.0 · Beta.
 Firebase remains daily-accountability-be0ac. Apps Script and hourly forwarding need no updates.
 
 Firebase rules
-Publish the included firestore.rules to daily-accountability-be0ac. It adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
+No new Firebase rules are required for v2.9.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
 
 Goals
 Profile > GCI goals contains your current FY goal, excluding GST. The team owner also sees Team FY GCI goal. Goals save independently from daily activity targets. A zero/blank goal leaves progress unset. Goals are stored per financial year and are shared with the team for rankings. Team goal is set explicitly by the owner.
@@ -17,6 +17,9 @@ Target is the remaining gap: goal minus Actual, bounded at zero. Progress bars r
 Click an agent to see individual performance and the listings/sales behind the selected period, plus current open stock.
 
 Changes
-Compact Imports/New campaign row; circular search toggle beside stage/responsibility controls; simplified Chase/GCI headers; Performance-style GCI ring and five-column rankings; profile goals.
-Changed app.js, index.html, operating-system.js, operating-system.css, runtime.js, service-worker.js, operating-system-checks.mjs and firestore.rules. Added gci-data.js, gci-view.js, gci-goals.js and additive GCI rules.
-The beta app uses real main-Firebase records and goals. Local calculations and browser flows passed with mocked Firebase. Live goal permissions and physical iPhone remain to verify.
+The Property address field is the main campaign lookup. Type an address or owner name to find saved primary and additional properties. Choose a result to fill address, suburb, vendor name and mobile. Without a saved match, enter the property and owner details manually. Typed comma-separated addresses fill suburb on leaving the address field. Explicit existing suburb conflicts are preserved when opening older data for review.
+Add another owner searches saved contacts on demand. Owner name/mobile snapshots are shared with the campaign. Canonical private contact history remains accessible only to the contact's owner UID. Multiple owner links do not duplicate campaigns, buyers, GCI or commission allocations.
+Add to campaigns on contact cards offers linked campaigns, creation and searching existing campaigns to confirm an owner link. Import alerts use a flat count with an orange left rail.
+Changed app.js, operating-system.js, operating-system-data.js, operating-system.css, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this guide. Added campaign-contacts.js.
+Firebase config and rules, authentication, Firestore paths, email imports and Apps Script are unchanged from v2.8.0. Existing revision checks and offline queue are retained.
+Checks passed with mocked Firebase in Chromium, including owner save/remove/link, property/address fill, imported-buyer workflow, GCI and responsive light/dark layouts. Physical iPhone and live Firebase writes remain to verify after installing beta.
