@@ -152,3 +152,15 @@ html body #app #listingsView .os-split-row button{padding-inline:4px;font-size:1
 .os-call-brief .os-facts dt{max-width:65%}
 .os-brief-chase{width:100%;text-align:left;min-height:44px;background:transparent;color:inherit;border:0;border-top:1px solid currentColor;font:inherit;font-weight:600}
 .os-brief-chase span{float:right}
+
+#listingsView .os-import-review{border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-import-review>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 0;list-style:none;cursor:pointer}
+#listingsView .os-import-review>summary::-webkit-details-marker{display:none}
+#listingsView .os-import-review .buyer-match-alert{margin:0}
+#listingsView .os-import-chevron{color:var(--ds-muted);font-size:22px}
+#listingsView .os-import-review[open] .os-import-chevron{transform:rotate(90deg)}
+#listingsView .os-create-row{display:flex;justify-content:flex-end;padding-top:14px}
+#listingsView .os-browse-filters{margin-top:12px}
+#listingsView .os-archive-controls{border-top:1px solid var(--ds-rule);margin-top:24px;padding:12px 0}
+html body #app #listingsView .os-archive-controls button{color:var(--ds-muted);padding-left:0}
+#listingsView .os-import-review>summary:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}

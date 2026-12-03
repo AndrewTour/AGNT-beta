@@ -43,8 +43,8 @@ async function installWorker({missing='',corrupt=''}={}){
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.6.2-campaigns-beta').size,25);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.6.2-campaigns-beta'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.7.0-campaigns-beta').size,25);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.7.0-campaigns-beta'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
 await assert.rejects(installWorker({corrupt:'runtime.js'}),/Runtime script mismatch/);
 console.log('PASS: actual service-worker complete app-shell installation, SDK cache, offline navigation and rejection of missing/mismatched release assets.');
@@ -89,3 +89,11 @@ assert.deepEqual(brief.missingFollowups.map(row=>row.buyer.id),['offer']);
 assert.equal(brief.rows[1].followup.dueDate,'2026-12-03');
 assert.equal(buyerCallBrief({buyers:[],tasks:[]}).highestOffer,0);
 console.log('PASS: vendor call brief, buyer priority and outstanding follow-ups.');
+
+const archived=normaliseListing({...base,archived:true,archivedAt:123,archivedBy:'a'});
+assert.equal(archived.archived,true);
+assert.equal(normaliseListing(base).archived,false);
+assert.equal(actionQueue([{...archived,tasks:[{id:'due',title:'Call',dueDate:today,status:'open',assignedToUid:'a'}]}],{uid:'a',date:today}).length,0);
+assert.equal(gciSummary([archived],{period:'all',today}).forecast,listingGci(base));
+assert.equal(prepareOperation(archived,{...archived,notes:'retained'},{scope:'test',uid:'a',today,makeId:id}).record.archived,true);
+console.log('PASS: archive is preserved across normalisation/saves; actions hidden; historical GCI retained.');

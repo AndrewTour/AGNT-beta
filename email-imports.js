@@ -15,7 +15,7 @@ export function createEmailImports(env){
       ${connected?`<strong>${esc(status.email)}</strong><p>Forward visitor reports to <strong>agnt.marketpulse@gmail.com</strong>. Use Outlook’s Forward rule from this address. The original recipient must include your verified address.</p><p>New properties appear in Campaigns → Imports to review. Visitors attach automatically. Every team member can forward the same report.</p><button type="button" data-email-import="disable">Disconnect email imports</button>`:
       `<label>Work email<input id="emailImportAddress" type="email" autocomplete="email" value="${esc(status.email||c.email)}"></label><button type="button" data-email-import="start">Send verification code</button>
       ${status.requestId&&status.state!=='disabled'?`<label>Verification code<input id="emailImportCode" type="text" maxlength="8" autocomplete="one-time-code" autocapitalize="characters"></label><button type="button" data-email-import="verify">Verify work email</button>`:''}`}
-      ${!connected&&status.verifiedEmail?`<p>Currently connected · ${esc(status.verifiedEmail)}</p><button type="button" data-email-import="disable">Disconnect current email</button>`:''}<small>Checks run about every five minutes.</small>`;
+      ${!connected&&status.verifiedEmail?`<p>Currently connected · ${esc(status.verifiedEmail)}</p><button type="button" data-email-import="disable">Disconnect current email</button>`:''}<small>Verification checks every five minutes. Visitor reports import hourly.</small>`;
     root.querySelectorAll('button').forEach(b=>b.disabled=busy||!owner||(!c.teamId&&b.dataset.emailImport!=='disable'));
   }
   function syncContext(){
