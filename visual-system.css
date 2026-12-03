@@ -1000,14 +1000,42 @@ html body #app #myMarketHub #myMarketListCount {text-transform:none!important;le
 /* v1.46.7 — Leaderboard uses the Day Plan's clear, open row hierarchy. */
 html body #app #leaderboardModeShortcut {display:none!important}
 html body #app #insightsView #leaderboardInsights {display:block!important;height:auto!important;min-height:0!important;padding:0 0 24px!important;overflow:visible!important}
-html body #app #insightsView .leaderboard-period-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:0;border-bottom:1px solid var(--ds-rule)}
-html body #app #insightsView .leaderboard-mode-tabs {display:flex!important;gap:20px!important;width:auto!important;margin:0!important;padding:0!important;min-height:44px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-html body #app #insightsView .leaderboard-mode-tabs button {width:auto!important;min-height:44px!important;padding:8px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ds-muted)!important;font-size:12px!important;font-weight:500!important}
-html body #app #insightsView .leaderboard-mode-tabs button.active {color:var(--ds-ink)!important;box-shadow:inset 0 -2px var(--ds-ink)!important}
-html body #app #insightsView #leaderboardStatus {display:inline-flex!important;align-items:center;gap:6px;font-size:10px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:0!important;color:var(--ds-muted)!important;padding:0!important;border:0!important;background:transparent!important;white-space:normal!important}
-html body #app #insightsView #leaderboardStatus::before {content:'';width:5px;height:5px;border-radius:50%;flex:none;background:var(--ds-muted)}
-html body #app #insightsView #leaderboardStatus.live::before {background:var(--ds-success)}
-html body #app #insightsView #leaderboardStatus.error::before {background:var(--ds-danger)}
+html body #app .workspace-toolbar-row {display:contents}
+html body #app .leaderboard-period-bar {display:none}
+html body #app[data-workspace-screen="insightsView"] .workspace-toolbar-row {
+  --performance-control-gap:clamp(6px,2vw,16px);
+  display:flex;flex:0 0 auto;min-width:0;gap:var(--performance-control-gap);
+  margin:0 0 16px;border-bottom:1px solid var(--ds-rule);
+}
+html body #app[data-workspace-screen="insightsView"] #workspaceToolbar {
+  gap:var(--performance-control-gap);margin:0;border:0;overflow:visible;
+}
+html body #app[data-workspace-screen="insightsView"] .leaderboard-period-bar {
+  display:flex;align-items:center;flex:1 1 auto;min-width:0;gap:var(--performance-control-gap);
+}
+html body #app .leaderboard-period-bar::before {content:'';flex:none;width:1px;height:18px;background:var(--ds-rule)}
+html body #app .leaderboard-period-bar .leaderboard-mode-tabs {
+  display:flex!important;flex:none;gap:var(--performance-control-gap)!important;width:auto!important;margin:0!important;padding:0!important;
+  min-height:44px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html body #app .leaderboard-period-bar .leaderboard-mode-tabs button {
+  width:auto!important;min-height:44px!important;padding:8px 0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;color:var(--ds-muted)!important;font-size:12px!important;font-weight:500!important;white-space:nowrap;
+}
+html body #app .leaderboard-period-bar .leaderboard-mode-tabs button.active {color:var(--ds-ink)!important;box-shadow:inset 0 -2px var(--ds-ink)!important}
+html body #app .leaderboard-period-bar #leaderboardStatus {
+  display:inline-flex!important;align-items:center;gap:6px;min-width:0;margin-inline-start:auto;
+  font-size:10px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:0!important;color:var(--ds-muted)!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;white-space:normal!important;
+}
+html body #app .leaderboard-period-bar #leaderboardStatus::before {content:'';width:5px;height:5px;border-radius:50%;flex:none;background:var(--ds-muted)}
+html body #app .leaderboard-period-bar #leaderboardStatus.live::before {background:var(--ds-success)}
+html body #app .leaderboard-period-bar #leaderboardStatus.error::before {background:var(--ds-danger)}
+@media(max-width:350px){
+  html body #app[data-workspace-screen="insightsView"] .workspace-toolbar-row {--performance-control-gap:4px}
+  html body #app[data-workspace-screen="insightsView"] #workspaceToolbar button,
+  html body #app[data-workspace-screen="insightsView"] .leaderboard-mode-tabs button {font-size:11px!important}
+}
 html body #app #insightsView .leaderboard-dashboard {display:block!important;padding:0 0 16px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;min-height:0!important}
 html body #app #insightsView .leaderboard-period-summary {display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center}
 html body #app #insightsView #leaderboardRing {position:relative!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:72px!important;min-width:72px!important;height:72px!important;padding:0!important;border-radius:50%!important;background:conic-gradient(var(--ds-ink) calc(var(--score)*1%),var(--ds-rule) 0)!important;box-shadow:none!important;isolation:isolate;transform:none!important}
@@ -1047,7 +1075,6 @@ html body #app #insightsView #leaderboardList .leaderboard-performance-metric>i 
 html body #app #insightsView #leaderboardList .leaderboard-performance-metric>i>b {display:block!important;height:100%!important;background:var(--ds-secondary)!important;border-radius:0!important}
 html body #app #insightsView #leaderboardList .leaderboard-performance-metric.complete>i>b {background:var(--ds-success)!important}
 html body #app #insightsView #leaderboardList .leaderboard-row:focus-visible {outline:2px solid var(--ds-focus)!important;outline-offset:-2px!important}
-html body #app #insightsView #leaderboardNote {font-size:11px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important;padding:12px 0!important;margin:0!important;border:0!important}
 html body #app #insightsView .empty-state {padding:20px 0!important;border:0!important;background:transparent!important;text-align:left!important}
 @media(max-width:374px){html body #app #insightsView #leaderboardHeadline {font-size:18px!important}html body #app #insightsView #leaderboardList .leaderboard-row {column-gap:10px!important;grid-template-columns:20px minmax(0,1fr) 56px!important}}
 html body #app #insightsView #leaderboardList .leaderboard-row {height:auto!important;max-height:none!important;overflow:visible!important}
@@ -1247,6 +1274,9 @@ html body #authGate button.primary {background:var(--ds-ink)!important;color:var
 html body #authGate button.secondary {background:var(--ds-soft)!important;color:var(--ds-ink)!important;border-color:var(--ds-rule)!important}
 html body #authGate #localMode {min-height:44px!important;font-size:12px!important;color:var(--ds-muted)!important}
 html body #authGate #authMessage {font-size:12px!important;line-height:1.5!important}
+html body #authGate :is(#forgotPassword,#authResetBack) {min-height:44px!important;font-size:13px!important;color:var(--ds-ink)!important}
+html body #authGate :is(#authResetForm h1,#authResetForm p,#authResetForm button,#authResetMessage,#forgotPassword) {text-transform:none}
+html body #authGate #authResetMessage {display:block;margin-top:8px;font-size:12px!important;line-height:1.5!important;color:var(--ds-muted)!important}
 html body #returningSnapshotScreen {--morning-bg:var(--ds-canvas);--morning-ink:var(--ds-ink);--morning-muted:var(--ds-muted);--morning-border:var(--ds-rule);--morning-blue:var(--ds-info)}
 html body #returningSnapshotScreen .morning-live-content {align-content:start!important;gap:0!important;padding:0!important}
 html body #returningSnapshotScreen .morning-live-hero {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:16px!important;padding:20px 0!important;margin:0!important;min-height:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
@@ -1942,11 +1972,6 @@ html[data-theme] body #outcomeModal #outcomeOptions .outcome-option.selected :is
   color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important;
 }
 html[data-theme] body #outcomeModal #outcomeOptions .outcome-option.selected::after {content:none!important;display:none!important}
-html[data-theme] body #app #insightsView .leaderboard-period-bar {
-  position:sticky!important;top:0!important;z-index:2!important;background:var(--ds-canvas)!important;
-  flex-shrink:0!important;min-height:44px!important;padding:0!important;margin:0 0 16px!important;
-}
-html[data-theme] body #app #insightsView .leaderboard-mode-tabs {flex-shrink:0!important;overflow:visible!important}
 html[data-theme] body #app #prospectorTodayPanel>.prospecting-hero {
   grid-template-columns:minmax(0,1fr) 144px!important;gap:12px!important;
   padding:20px 0!important;margin:0!important;min-height:0!important;
@@ -1981,7 +2006,7 @@ html[data-theme] body #manualDiallerModal#manualDiallerModal {
   position:fixed!important;inset:0!important;z-index:2147480000!important;
   width:100%!important;height:var(--app-height,100dvh)!important;min-height:0!important;max-height:none!important;
   box-sizing:border-box!important;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))!important;
-  background:var(--ds-canvas)!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:var(--ds-canvas)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   overflow:hidden!important;overscroll-behavior:none!important;transform:none!important;animation:none!important;
 }
 html[data-theme] body #manualDiallerModal#manualDiallerModal.open {display:flex!important;align-items:stretch!important;justify-content:center!important}
@@ -2088,7 +2113,7 @@ html[data-theme] body #app #prospectingSession[data-session-kind="buyer"] .prosp
 
 /* v1.46.25: compact rankings header; rows scroll above installed-app navigation. */
 html body #app #insightsView #leaderboardInsights {display:flex!important;flex-direction:column!important;height:var(--leaderboard-available,100%)!important;min-height:0!important;padding-bottom:0!important;overflow:hidden!important}
-html body #app #insightsView .leaderboard-period-bar,html body #app #insightsView .leaderboard-dashboard {flex-shrink:0!important}
+html body #app #insightsView .leaderboard-dashboard {flex-shrink:0!important}
 html body #app #insightsView .leaderboard-card {display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;overflow:hidden!important;padding-top:12px!important}
 html body #app #insightsView .leaderboard-head {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important;flex-shrink:0!important}
 html body #app #insightsView #leaderboardDate {font-size:10px!important;font-weight:400!important;line-height:1.4!important;letter-spacing:0!important;margin-top:3px!important}
@@ -2097,7 +2122,6 @@ html body #app #insightsView .leaderboard-period-controls {display:flex!importan
 html body #app #insightsView .leaderboard-period-controls.hidden {display:none!important}
 html body #app #insightsView .leaderboard-period-controls button {width:auto!important;min-width:32px!important;min-height:36px!important;height:36px!important;padding:4px 8px!important;font-size:11px!important;border-radius:6px!important}
 html body #app #insightsView #leaderboardList {flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
-html body #app #insightsView #leaderboardNote {flex-shrink:0!important;font-size:10px!important;margin:8px 0!important}
 
 /* v1.46.32 — value movement belongs to the follow-up column. */
 html body #app #prospectorContactsPanel .people-record-timing-wrap {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;min-width:0!important}
@@ -2210,7 +2234,7 @@ html body .associate-completion-alert strong {display:block;font-size:13px;font-
 html body .associate-completion-alert span {display:block;margin-top:6px;color:var(--ds-muted);font-size:12px}
 html body .associate-completion-alert button:last-child {text-align:center;font-size:22px}
 
-/* v1.46.44 — Focus remains one page above the navigation in either theme. */
+/* v1.46.48 — Focus remains one page above the navigation in either theme. */
 html body #app #todayView.dashboard.active:not(.off-day-opportunity-mode) {
   flex:0 0 auto!important;height:var(--focus-available,100%)!important;max-height:100%!important;
   min-height:0!important;grid-template-rows:auto minmax(0,1fr)!important;overflow:hidden!important;
@@ -2253,34 +2277,109 @@ html body #app #todayView:not(.off-day-opportunity-mode) .metric-copy {
 }
 html body #app #todayView:not(.off-day-opportunity-mode) .metric-copy>span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-html body #app .scheduled-day-quick-menu .voice-entry {border-radius:50%!important;justify-self:center;width:44px!important;height:44px!important;min-height:44px!important;box-shadow:inset 0 0 0 1px var(--ds-rule)!important}
-.voice-overlay {position:fixed;inset:0;z-index:2147480100;background:var(--ds-canvas,#fff);color:var(--ds-ink,#18181b);overflow-y:auto;box-sizing:border-box;padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
-.voice-sheet {max-width:560px;margin:auto;font-family:var(--ds-font);display:grid;gap:18px}
-.voice-sheet header {display:flex;align-items:center;justify-content:space-between}.voice-sheet h2 {font-size:24px;margin:0}
-.voice-sheet p {font-size:13px;line-height:1.5;color:var(--ds-muted)}.voice-sheet label {display:grid;gap:8px;font-size:13px}
-.voice-sheet textarea {box-sizing:border-box;width:100%;font:inherit;font-size:16px;min-height:120px;padding:12px;border:1px solid var(--ds-rule);border-radius:8px;background:var(--ds-canvas);color:var(--ds-ink)}
-.voice-sheet button {font:inherit;min-height:44px;min-width:44px;padding:10px 14px;border:1px solid var(--ds-rule);border-radius:8px;background:var(--ds-soft);color:var(--ds-ink)}.voice-buttons {display:flex;flex-wrap:wrap;gap:10px}
-.voice-overlay[data-listening="true"] [data-status] {color:var(--ds-accent)}.voice-draft-summary {font-size:13px;line-height:1.5;color:var(--ds-muted);border-left:2px solid var(--ds-accent);padding-left:12px}
+/* Anchor the People shell to its pre-keyboard geometry in the native wrapper. */
+html.people-search-viewport body #app {
+  position:relative;
+  height:var(--app-height);min-height:var(--app-height);max-height:var(--app-height);
+}
+html.people-search-viewport body #app .tabbar {position:absolute;bottom:0}
+html.people-search-viewport body #contactAlphabet {
+  top:calc(var(--app-height) * .5 + min(var(--app-height) * .1,90px));
+  height:min(calc(var(--app-height) * .52),390px);
+  max-height:calc(var(--app-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 150px);
+}
 
-.voice-overlay {height:var(--sheet-height,100dvh);top:var(--sheet-top,0px);min-height:0}
+/* Tab feedback precedes route rendering. Keep the committed tab's accessibility state. */
+html body #app[data-pending-tab] .tabbar.workspace-navigation button.active {color:var(--ds-muted)!important}
+html body #app[data-pending-tab] .tabbar.workspace-navigation button.active::before {opacity:0!important}
+html body #app .tabbar.workspace-navigation button {--pending-tab-colour:var(--ds-accent)}
+html body #app .tabbar.workspace-navigation button[data-workspace-area="market"] {--pending-tab-colour:var(--ds-marketpulse)}
+html body #app[data-pending-tab="today"] .tabbar.workspace-navigation [data-workspace-area="today"],
+html body #app[data-pending-tab="people"] .tabbar.workspace-navigation [data-workspace-area="people"],
+html body #app[data-pending-tab="market"] .tabbar.workspace-navigation [data-workspace-area="market"],
+html body #app[data-pending-tab="performance"] .tabbar.workspace-navigation [data-workspace-area="performance"] {
+  color:var(--pending-tab-colour)!important;
+}
 
-/* Hold-to-speak and a focused action review, using the existing AGNT tokens. */
-.voice-entry,[data-hold] {touch-action:none!important;-webkit-touch-callout:none!important;user-select:none!important}
-.voice-conversation .voice-sheet {min-height:calc(var(--sheet-height,100dvh) - 80px);align-content:start;gap:20px}
-.voice-conversation header small {font-size:10px;letter-spacing:.12em;color:var(--ds-muted)}
-.voice-conversation h2 {margin-top:6px}.voice-conversation [data-status] {font-size:16px;color:var(--ds-secondary);min-height:24px;margin:0}
-.voice-capture {display:grid;justify-items:center;gap:14px;padding:36px 0 24px}.voice-capture[hidden]{display:none}
-.voice-capture button {width:80px;height:80px;border-radius:50%;background:var(--ds-soft);color:var(--ds-ink);border:1px solid var(--ds-rule)}
-.voice-capture svg {width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.voice-capture span {color:var(--ds-muted);font-size:12px}.voice-overlay[data-listening="true"] [data-hold] {background:var(--ds-accent);color:var(--ds-canvas);border-color:var(--ds-accent)}
-.voice-conversation details {border-top:1px solid var(--ds-rule);padding-top:16px}.voice-conversation summary {min-height:44px;font-size:13px;color:var(--ds-muted);cursor:pointer}
-.voice-conversation dl {margin:0}.voice-conversation dl>div {display:grid;grid-template-columns:95px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--ds-rule)}
-.voice-conversation dt {font-size:12px;color:var(--ds-muted)}.voice-conversation dd {margin:0;font-size:14px;overflow-wrap:anywhere}
-.voice-conversation [data-review] {display:grid;gap:14px}.voice-conversation input,.voice-conversation select {min-height:46px;font:inherit;font-size:16px;border:1px solid var(--ds-rule);border-radius:8px;padding:10px;background:var(--ds-canvas);color:var(--ds-ink);width:100%;box-sizing:border-box}
-.voice-conversation .voice-confirm {background:var(--ds-ink);color:var(--ds-canvas);width:100%;font-weight:500}
-.voice-secondary {display:flex;justify-content:space-between;gap:12px}.voice-secondary button {background:transparent;border:0;color:var(--ds-muted);font-size:12px}
-.voice-conversation button:disabled {opacity:.5}
+/* v1.46.62 — short, local motion in the existing app surfaces. */
+:root {
+  --agnt-motion-out:cubic-bezier(.22,1,.36,1);
+  --agnt-sheet-open:165ms;
+  --agnt-sheet-close:110ms;
+  --agnt-ring-sweep:200ms;
+}
+html body #bootGate[aria-hidden="true"],
+html body [data-motion-sheet][aria-hidden="true"] {pointer-events:none!important}
 
-/* Scope iOS hold suppression to voice controls, preserving editable text. */
-.voice-entry,.voice-entry *,[data-hold],[data-hold] *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
-.voice-conversation input,.voice-conversation textarea{-webkit-user-select:text;user-select:text}
+html body #app #todayView .metric-percent.metric-ring,
+html body #app #todayView #scoreBar {transition:none!important;animation:none!important}
+html body #app #todayView .metric.complete::before {animation:none!important}
+html body #app #todayView .metric-copy>strong>i {display:inline-block;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){
+  html:not(.keyboard-open) body #app #todayView .metric-percent.metric-ring[data-metric-sweep] {
+    transition:--actual var(--agnt-ring-sweep) var(--agnt-motion-out)!important;
+  }
+  html:not(.keyboard-open) body #app #todayView #scoreBar[data-metric-sweep] {
+    transition:width var(--agnt-ring-sweep) var(--agnt-motion-out)!important;
+  }
+  /* Both the close and its focus change are immediate. Discrete display keeps only the fading backdrop visible. */
+  @supports (transition-behavior:allow-discrete){
+    html:not(.keyboard-open) body [data-motion-sheet] {
+      opacity:0!important;
+      transition:opacity var(--agnt-sheet-close) var(--agnt-motion-out),display var(--agnt-sheet-close) allow-discrete!important;
+    }
+    html:not(.keyboard-open) body [data-motion-sheet][aria-hidden="false"] {
+      opacity:1!important;
+      transition-duration:var(--agnt-sheet-open)!important;
+    }
+    html:not(.keyboard-open) body [data-motion-sheet][aria-hidden="true"] > * {visibility:hidden}
+    html:not(.keyboard-open) body:has([data-motion-sheet][aria-hidden="false"]) [data-motion-sheet][aria-hidden="true"] {transition:none!important}
+    html:not(.keyboard-open) body :is(#outcomeModal,#followUpModal,#manualCallOutcomeModal)[data-motion-sheet][aria-hidden="true"] {background:var(--ds-canvas)!important}
+    html:not(.keyboard-open) body :is(#outcomeModal,#manualCallOutcomeModal,.hotspot-sms-decision-overlay)[data-motion-sheet][aria-hidden="false"] > :is(.action-sheet,.pipeline-refresh-card) {
+      translate:0 0;
+      transition:translate var(--agnt-sheet-open) var(--agnt-motion-out);
+    }
+    @starting-style {
+      html:not(.keyboard-open) body [data-motion-sheet][aria-hidden="false"] {opacity:0!important}
+      html:not(.keyboard-open) body :is(#outcomeModal,#manualCallOutcomeModal,.hotspot-sms-decision-overlay)[data-motion-sheet][aria-hidden="false"] > :is(.action-sheet,.pipeline-refresh-card) {translate:0 6px}
+    }
+  }
+}
+
+/* v1.46.63 — component feedback and deliberate period changes. */
+@property --score {
+  syntax:'<number>';
+  inherits:false;
+  initial-value:0;
+}
+html body #app .leaderboard-mode-tabs {position:relative}
+html body #app #leaderboardPeriodIndicator {
+  position:absolute;inset:auto auto 0 0;width:1px;height:2px;pointer-events:none;
+  background:var(--ds-ink);transform-origin:left center;
+  transform:translateX(var(--period-x,0px)) scaleX(var(--period-width,0));
+}
+html body #app .leaderboard-period-bar .leaderboard-mode-tabs[data-period-indicator] button.active {box-shadow:none!important}
+html body #app #dailyTimeline .timeline-task-check {display:grid!important;place-items:center;padding:0!important}
+html body #app .completion-check {display:block;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body #app .broadcast-success-mark .completion-check {width:24px;height:24px}
+html body #app .completion-check path {stroke-dasharray:1;stroke-dashoffset:0}
+@media (prefers-reduced-motion:no-preference){
+  html:not(.keyboard-open) body #app #leaderboardPeriodIndicator[data-slide] {transition:transform 170ms var(--agnt-motion-out)}
+  html:not(.keyboard-open) body #app #insightsView #leaderboardRing[data-period-sweep] {transition:--score var(--agnt-ring-sweep) var(--agnt-motion-out)!important}
+}
+
+html body #app #prospectingSession .seller-session-name {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px;
+}
+html body #app #prospectingSession .seller-session-name h2 {min-width:0;margin:0!important}
+html body #app #prospectingSession .seller-session-name .seller-session-profile {
+  position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;color:var(--ds-ink)!important;
+}
+html body #app #prospectingSession .seller-session-profile::before {
+  content:"";position:absolute;inset:4px;border:1px solid var(--ds-rule);border-radius:50%;background:var(--ds-soft);
+}
+html body #app #prospectingSession .seller-session-profile svg {
+  position:relative;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;
+}

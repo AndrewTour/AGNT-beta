@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate} from './operating-system-data.js';
+let sequence=0;const id=()=>String(++sequence),today='2026-12-02';
+const base=normaliseListing({id:'house',createdBy:'a',createdDate:today,address:'49 The Crescent',vendorName:'Vendor',leadUid:'a',estimate:1100000,feeRate:2,splits:[{uid:'a',percent:60},{uid:'b',percent:40}]});
+assert.equal(validateListing(base,today),'');assert(validateListing({...base,estimate:Infinity},today).includes('valid'));
+assert.equal(listingGci(base),20000);
+let listing=applyChecklist(base,today,id);assert.equal(listing.tasks.length,2);assert(listing.tasks.every(t=>t.assignedToUid==='a'));
+listing=transition(listing,'Listed',today,'a',id);assert.equal(listing.listedDate,today);assert.equal(listing.tasks.length,5);assert.equal(applyChecklist(listing,today,id).tasks.length,5);
+listing=transition(listing,'Live',today,'a',id);assert.equal(listing.launchDate,today);assert.equal(listing.tasks.length,8);
+const withAssociate=applyChecklist({...base,stage:'Listed',associateUid:'b'},today,id);assert(withAssociate.tasks.some(t=>t.assignedToUid==='b'));
+assert.equal(actionQueue([withAssociate],{uid:'b',date:today}).length,0);
+assert.equal(actionQueue([withAssociate],{uid:'b',date:'2026-12-03'}).length,2);
+const sold=normaliseListing({...base,id:'sold',stage:'Sold',salePrice:1650000,exchangeDate:today});
+const settled=normaliseListing({...sold,id:'settled',stage:'Settled',settlementDate:today});
+const conditional=normaliseListing({...base,id:'offer',stage:'Under Offer'});
+const lost=normaliseListing({...base,id:'lost',stage:'Lost'});
+let total=gciSummary([base,sold,settled,conditional,lost],{today,period:'fy'});
+assert.deepEqual([total.forecast,total.conditional,total.exchanged,total.settled],[20000,20000,30000,30000]);
+let agent=gciSummary([base,sold,settled,conditional],{today,period:'fy',mine:true,uid:'b'});
+assert.deepEqual([agent.forecast,agent.conditional,agent.exchanged,agent.settled],[8000,8000,12000,12000]);
+const old=normaliseListing({...sold,id:'old',exchangeDate:'2025-06-30'});assert.equal(gciSummary([old],{today,period:'fy'}).rows.length,0);
+assert.equal(gciSummary([old],{today,period:'all'}).rows.length,1);
+assert.equal(validateListing({...sold,exchangeDate:'2026-12-03'},today).includes('on or before'),true);
+assert(validateListing({...settled,settlementDate:'2026-12-01'},today).includes('before exchange'));
+assert(validateListing({...base,splits:[{uid:'a',percent:90}]},today).includes('100%'));
+assert(validateListing({...base,splits:[{uid:'a',percent:50},{uid:'a',percent:50}]},today).includes('once'));
+assert.equal(validDate('2026-02-30'),false);assert.equal(validDate('2024-02-29'),true);
+const op=prepareOperation(null,base,{uid:'a',scope:'team',today,makeId:id});assert.equal(op.expectedRevision,0);assert.equal(op.record.revision,1);assert.equal(op.record.lastOperationId,op.id);
+const edit=prepareOperation(op.record,{...op.record,notes:'offline edit'},{uid:'a',scope:'team',today,makeId:id});assert.equal(edit.expectedRevision,1);assert.equal(edit.record.revision,2);
+assert.equal(mergeVisible([base],[op,edit])[0].notes,'offline edit');
+assert.throws(()=>assertRevision(2,1),e=>e.code==='os/conflict');assert.doesNotThrow(()=>assertRevision(1,1));
+assert.throws(()=>prepareOperation(base,{...base,tasks:Array(151).fill({})},{uid:'a',scope:'team',today,makeId:id}),/capacity/);
+assert.equal(actionQueue([{...withAssociate,stage:'Lost'}],{mine:false}).length,0);
+assert.equal(actionQueue([{...withAssociate,tasks:withAssociate.tasks.map(t=>({...t,status:'done'}))}],{mine:false}).length,0);
+console.log('PASS: stage/checklist idempotency; associate fallback/delegation; due actions; date validation; GCI buckets/FY/allocations; offline revision ordering; conflict detection; capacity protection.');
+// Exercise the actual service-worker installation with every packaged app-shell asset.
+const fs=await import('node:fs/promises'),vm=await import('node:vm'),path=await import('node:path');
+const directory=path.dirname(new URL(import.meta.url).pathname),workerSource=await fs.readFile(directory+'/service-worker.js','utf8');
+async function installWorker({missing='',corrupt=''}={}){
+ const handlers={},data=new Map();
+ const caches={keys:async()=>[...data.keys()],delete:async key=>data.delete(key),open:async name=>{if(!data.has(name))data.set(name,new Map());const cache=data.get(name);return {put:async(key,response)=>cache.set(key,response),match:async key=>cache.get(key)}}};
+ const fetch=async address=>{const url=new URL(typeof address==='string'?address:address.url);if(url.origin==='https://www.gstatic.com')return new Response('mock firebase SDK');const relative=url.pathname.replace('/agnt/','');if(relative===missing)return new Response('missing',{status:404});const body=relative===corrupt?'wrong release':await fs.readFile(path.join(directory,relative));return new Response(body)};
+ const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
+ vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
+}
+const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.6.2-campaigns-beta').size,25);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.6.2-campaigns-beta'));
+await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
+await assert.rejects(installWorker({corrupt:'runtime.js'}),/Runtime script mismatch/);
+console.log('PASS: actual service-worker complete app-shell installation, SDK cache, offline navigation and rejection of missing/mismatched release assets.');
+
+worker.data.set('agnt-v1.46.65-siri',new Map());
+worker.data.set('agnt-beta:/agnt/:vprevious',new Map());
+worker.data.set('agnt-beta:/another-staging/:vprevious',new Map());
+let activation;worker.handlers.activate({waitUntil:p=>activation=p});await activation;
+assert(worker.data.has('agnt-v1.46.65-siri'));
+assert(worker.data.has('agnt-beta:/another-staging/:vprevious'));
+assert(!worker.data.has('agnt-beta:/agnt/:vprevious'));
+assert(worker.data.has('agnt-sdk-11.10.0'));
+console.log('PASS: staging activation preserves production, other staging scopes and shared SDK caches.');
+
+const {suggestedCampaignBuyers,nextCampaignStage,campaignNextDate}=await import('./operating-system-data.js');
+const buyer={id:'buyer',name:'Eligible buyer',buyerProfileActive:true,buyerStage:'Looking',buyerSuburbs:['Toongabbie'],buyerBudgetMin:1000000,buyerBudgetMax:1400000,temperature:'Hot'};
+const marketListing={...base,suburb:'Toongabbie'};
+assert.equal(suggestedCampaignBuyers(marketListing,[buyer],{uid:'a'}).length,1);
+for(const changed of [{buyerBudgetMax:1000000},{buyerSuburbs:['Parramatta']},{archived:true},{buyerStage:'Purchased'},{buyerProfileArchived:true}])assert.equal(suggestedCampaignBuyers(marketListing,[{...buyer,...changed}],{uid:'a'}).length,0);
+assert.equal(suggestedCampaignBuyers({...marketListing,estimate:0},[buyer],{uid:'a'}).length,0);
+assert.equal(suggestedCampaignBuyers(marketListing,[buyer],{uid:'a',excludedIds:new Set(['buyer'])}).length,0);
+assert.equal(suggestedCampaignBuyers({...marketListing,buyers:[{contactId:'buyer',contactOwnerUid:'a'}]},[buyer],{uid:'a'}).length,0);
+assert.equal(nextCampaignStage('Pitched'),'Pending');assert.equal(nextCampaignStage('Settled'),'');
+assert.deepEqual(campaignNextDate({...base,launchDate:'2026-12-05',auctionDate:'2026-12-20'},today),['Launch','2026-12-05']);
+assert.equal(actionQueue([{...withAssociate,stage:'Settled'}],{mine:false}).length,withAssociate.tasks.length);
+assert.equal(actionQueue([{...withAssociate,stage:'Withdrawn'}],{mine:false}).length,0);
+console.log('PASS: explicit buyer matching/exclusions/deduplication, next-stage/dates and post-settlement action continuity.');
+
+const {buyerCallBrief}=await import('./operating-system-data.js');
+const briefListing={buyers:[
+  {id:'withdrawn',name:'Former buyer',status:'Not proceeding',offer:1900000},
+  {id:'contract',name:'Contract buyer',status:'Contract requested'},
+  {id:'offer',name:'Offer buyer',status:'Negotiating',offer:1700000}],
+  tasks:[{relatedBuyerId:'contract',dueDate:'2026-12-06',status:'open'},
+    {relatedBuyerId:'contract',dueDate:'2026-12-03',status:'open'},
+    {relatedBuyerId:'offer',dueDate:'2026-12-01',status:'done'}]};
+const brief=buyerCallBrief(briefListing);
+assert.equal(brief.activeCount,2);
+assert.equal(brief.highestOffer,1700000);
+assert.deepEqual(brief.rows.map(row=>row.buyer.id),['offer','contract','withdrawn']);
+assert.deepEqual(brief.missingFollowups.map(row=>row.buyer.id),['offer']);
+assert.equal(brief.rows[1].followup.dueDate,'2026-12-03');
+assert.equal(buyerCallBrief({buyers:[],tasks:[]}).highestOffer,0);
+console.log('PASS: vendor call brief, buyer priority and outstanding follow-ups.');

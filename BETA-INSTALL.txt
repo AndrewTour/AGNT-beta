@@ -1,0 +1,54 @@
+AGNT v2.6.2 | Beta using main Firebase
+
+Firebase project: daily-accountability-be0ac
+Shared inbox: agnt.marketpulse@gmail.com
+Use your traditional AGNT login. Beta reads and writes the same records as the main app.
+
+1. App
+Upload the COMPLETE contents of AGNT-v2.6.2-Beta-App.zip to the GitHub repository serving your beta workspace. Preserve icons/ and android/. Reopen the beta app and confirm Profile shows v2.6.2 · Beta. If a native wrapper points at this beta URL, update that hosted workspace. This package is the web app source.
+
+2. Firebase
+In daily-accountability-be0ac > Firestore Database > Rules, publish the complete rules supplied, preserving any newer deployed changes. These are byte-identical to v2.6.0. Publishing to agnt-staging-cb6ce does not apply them to the main project. Reopen beta after publishing. Both Campaigns and Email imports should connect.
+
+3. Original Apps Script project
+Open the ORIGINAL AGNT MarketPulse Bridge signed into agnt.marketpulse@gmail.com.
+Replace all contents of OpenHome.gs with AGNT-v2.6.2-OpenHome.txt.
+Replace all contents of Registration.gs with AGNT-v2.6.2-Registration.txt, or add Registration if absent.
+Keep the existing Code.gs, Gmail API service, appsscript.json and FIREBASE_SERVICE_ACCOUNT_JSON. The existing credential must belong to daily-accountability-be0ac.
+Keep OPEN_HOME_REPORT_SENDER set to the original report sender.
+Remove OPEN_HOME_FORWARDERS and OPEN_HOME_CREATE_MISSING if present; they are unused.
+If reports go to a distribution address, OPEN_HOME_RECIPIENT_ALIASES may contain a JSON list of approved recipient addresses.
+Run prepareOpenHomeBetaTest. This pauses ONLY the open-home automatic trigger and creates the Gmail test/processed/review labels. The existing MarketPulse trigger continues.
+No web-app deployment is required.
+
+4. Register your work email
+In beta > Profile > Email imports, enter your work email and tap Send verification code.
+In the ORIGINAL script, run processEmailVerificationOnly. It sends pending codes without importing visitor reports.
+Enter the emailed code in beta and tap Verify work email.
+Run processEmailVerificationOnly again. Confirm Work email verified.
+The work email can differ from your AGNT login. It is registered against that login and current team automatically.
+
+5. Test one report
+Manually forward the original visitor report from your verified work address to agnt.marketpulse@gmail.com.
+Open the shared Gmail inbox and apply AGNT-OpenHome-Test to exactly ONE report message.
+Run previewTestOpenHomeReport. Verify the property, campaign ID and check-in count.
+Run importTestOpenHomeReport to import that one message. It removes the test label and adds the processed label.
+If the label covers multiple messages in a conversation, the function stops before importing. Label the single message instead.
+Check beta Campaigns > Imports to review or the existing campaign > People.
+Verify the vendor link and buyer visits. Applying the test label again and importing the same report should log duplicate.
+New-property imports require campaign completion. Buyers attach automatically. Personal Buyer Prospecting remains optional.
+
+6. Enable forwarding after the test
+Run setupOpenHomeForwarding in the ORIGINAL script. This enables the five-minute schedule, which processes ALL eligible unlabelled reports already in the inbox as well as future ones.
+Each agent verifies their work email inside AGNT and enables their Outlook forwarding rule. No administrator UID/team list is required.
+
+Undo isolated-staging setup
+Use this beta package instead of v2.6.1 Isolated Staging.
+If you created a separate AGNT Staging Email Bridge, run pauseOpenHomeForwarding there and stop using its plus-staging address for this beta test.
+Retain the original production script credentials and the regular agnt.marketpulse@gmail.com forwarding destination.
+Keep processed labels and import receipts. They prevent duplicate reports.
+Any work email verified only in agnt-staging-cb6ce must be verified again in the main-project beta account.
+No account deletion, team deletion or data clearing is needed.
+
+Validation
+Local parser, verification, routing, single-report test and browser checks use mock Firebase/Gmail. Live rule publication, permissions, verification email delivery and your report's actual forwarded layout still require the first operational test.

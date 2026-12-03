@@ -1,6 +1,6 @@
 {
-  "name": "AGNT",
-  "short_name": "AGNT",
+  "name": "AGNT Campaigns Beta",
+  "short_name": "AGNT Beta",
   "description": "Private daily accountability tracker for real estate agents with live sync.",
   "start_url": "./",
   "scope": "./",
@@ -23,4 +23,3 @@
     }
   ]
 }
-

@@ -9,10 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=1.46.47-workspace">
-<link rel="stylesheet" href="cleanup.css?v=1.46.47-workspace">
-<link rel="stylesheet" href="visual-system.css?v=1.46.47-workspace">
-<title>AGNT</title>
+<link rel="stylesheet" href="styles.css?v=2.6.2-campaigns-beta">
+<link rel="stylesheet" href="cleanup.css?v=2.6.2-campaigns-beta">
+<link rel="stylesheet" href="visual-system.css?v=2.6.2-campaigns-beta">
+<link rel="stylesheet" href="operating-system.css?v=2.6.2-campaigns-beta">
+<title>AGNT — Campaigns Beta</title>
 </head>
 <body>
 <div id="statusBarSurface" aria-hidden="true"></div>
@@ -25,9 +26,18 @@
     <input id="email" type="email" autocomplete="email" placeholder="Email" aria-label="Email" required>
     <input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" minlength="6" required>
     <button class="primary" type="submit">Sign in</button>
+    <button id="forgotPassword" class="text-btn" type="button">Forgot password?</button>
     <button id="createAccount" class="secondary" type="button">Create account</button>
     <button id="localMode" class="text-btn" type="button">Continue on this device only</button>
     <small id="authMessage"></small>
+  </form>
+  <form id="authResetForm" class="auth-card glass hidden" aria-labelledby="authResetTitle">
+    <h1 id="authResetTitle">Reset your password</h1>
+    <p>Enter the email you use to sign in to AGNT.</p>
+    <input id="authResetEmail" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Email" aria-label="Email" required>
+    <button id="authResetSubmit" class="primary" type="submit">Send reset link</button>
+    <button id="authResetBack" class="text-btn" type="button">Back to sign in</button>
+    <small id="authResetMessage" role="status" aria-live="polite" aria-atomic="true"></small>
   </form>
 </div>
 
@@ -284,7 +294,7 @@
   </section>
 </div>
 
-<div id="dayReviewOverlay" class="day-review-overlay hidden" aria-hidden="true">
+<div id="dayReviewOverlay" data-motion-sheet class="day-review-overlay hidden" aria-hidden="true">
   <section class="day-review-card" role="dialog" aria-modal="true" aria-labelledby="dayReviewTitle">
     <div class="day-review-head"><span>REVIEW DAY AND SEND STATS</span><strong id="dayReviewScore">0%</strong></div>
     <h2 id="dayReviewTitle">Day reviewed. Tomorrow is clearer.</h2>
@@ -331,7 +341,17 @@
   </header>
 
   <main>
-    <nav id="workspaceToolbar" class="workspace-toolbar" aria-label="Today views"></nav>
+    <div class="workspace-toolbar-row">
+      <nav id="workspaceToolbar" class="workspace-toolbar" aria-label="Today views"></nav>
+      <div class="leaderboard-period-bar">
+        <div class="leaderboard-mode-tabs" role="tablist" aria-label="Leaderboard period">
+          <span id="leaderboardPeriodIndicator" aria-hidden="true"></span>
+          <button id="leaderboardDayTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="leaderboardList" data-leaderboard-mode="day">Daily</button>
+          <button id="leaderboardWeekTab" type="button" role="tab" aria-selected="false" aria-controls="leaderboardList" data-leaderboard-mode="week">Weekly</button>
+        </div>
+        <div id="leaderboardStatus" class="leaderboard-live">LIVE</div>
+      </div>
+    </div>
     <section id="todayView" class="view active dashboard">
       <section class="score-week glass">
         <div class="score-overview">
@@ -350,7 +370,7 @@
         <nav class="scheduled-day-quick-menu" aria-label="Quick actions">
           <button type="button" data-off-day-quick="call" aria-label="Make a call" title="Make a call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.9 9.8 3c.7-.2 1.5.2 1.8.9l1.2 3.1c.2.6.1 1.2-.4 1.6l-1.7 1.5a14 14 0 0 0 3.2 3.2l1.5-1.7c.4-.5 1.1-.6 1.6-.4l3.1 1.2c.7.3 1.1 1.1.9 1.8l-.9 2.6c-.3.9-1.1 1.5-2.1 1.5C10.8 18.3 5.7 13.2 5.7 6c0-1 .6-1.8 1.5-2.1Z"/></svg></button>
           <button type="button" data-off-day-quick="appointment" aria-label="Book an appointment" title="Book an appointment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4.5 8.5h15M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5Z"/><path d="M12 11v6M9 14h6"/></svg></button>
-          <button type="button" data-off-day-quick="voice" class="voice-entry" aria-label="Voice control" title="Voice control"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
+          <button type="button" data-off-day-quick="task" aria-label="Add a task" title="Add a task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
           <button type="button" data-off-day-quick="calendar" aria-label="View calendar" title="View calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4.5 8.5h15M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5Z"/><path d="M8 12h2M12 12h2M16 12h1M8 16h2M12 16h2M16 16h1"/></svg></button>
           <button type="button" data-off-day-quick="broadcast" aria-label="Open Bulk SMS" title="Bulk SMS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></button>
         </nav>
@@ -368,19 +388,19 @@
 
       <section class="metrics glass">
         <article class="metric" data-metric="calls">
-          <div class="metric-copy"><span>CALLS</span><small id="callsTargetText">50 remaining</small><em id="callsPace">Start at 9:00am</em><strong><i id="callsValue">0</i><small id="callsTargetLabel">/50</small></strong></div>
+          <div class="metric-copy"><span>CALLS</span><small id="callsTargetText">50 Remaining</small><em id="callsPace">Start at 9:00am</em><strong><i id="callsValue">0</i><small id="callsTargetLabel">/50</small></strong></div>
           <div class="actions"><button data-action="minus" data-metric="calls">−</button><div id="callsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="calls">+</button></div>
         </article>
         <article class="metric" data-metric="connects">
-          <div class="metric-copy"><span>CONNECTS</span><small id="connectsTargetText">25 remaining</small><em id="connectsPace">Start at 9:00am</em><strong><i id="connectsValue">0</i><small id="connectsTargetLabel">/25</small></strong></div>
+          <div class="metric-copy"><span>CONNECTS</span><small id="connectsTargetText">25 Remaining</small><em id="connectsPace">Start at 9:00am</em><strong><i id="connectsValue">0</i><small id="connectsTargetLabel">/25</small></strong></div>
           <div class="actions"><button data-action="minus" data-metric="connects">−</button><div id="connectsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="connects">+</button></div>
         </article>
         <article class="metric" data-metric="data">
-          <div class="metric-copy"><span>DATA</span><small id="dataTargetText">10 remaining</small><em id="dataPace">Start at 9:00am</em><strong><i id="dataValue">0</i><small id="dataTargetLabel">/10</small></strong></div>
+          <div class="metric-copy"><span>DATA</span><small id="dataTargetText">10 Remaining</small><em id="dataPace">Start at 9:00am</em><strong><i id="dataValue">0</i><small id="dataTargetLabel">/10</small></strong></div>
           <div class="actions"><button data-action="minus" data-metric="data">−</button><div id="dataPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="data">+</button></div>
         </article>
         <article id="knockingMetricCard" class="metric knock" role="button" tabindex="0" aria-label="Open knocking progress and session history">
-          <div class="metric-copy"><span>KNOCKING</span><small id="knockTargetText">60 min remaining today</small><em id="knockRemaining">Start at 9:00am</em><strong id="knockValue">00:00</strong></div>
+          <div class="metric-copy"><span>KNOCKING</span><small id="knockTargetText">60 Min Remaining Today</small><em id="knockRemaining">Start at 9:00am</em><strong id="knockValue">00:00</strong></div>
           <div class="actions knock-actions"><div id="knockPercent" class="metric-percent metric-ring" role="img" aria-label="Knocking: 0% complete, expected pace 0%, target 60 minutes">0%</div><button id="timerButton" class="timer" type="button" aria-label="Start knocking timer"><svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 17 12l-8.5 5.5Z"/></svg></button><button id="resetKnock" class="reset" aria-label="Reset today’s knocking">↶</button></div>
         </article>
       </section>
@@ -438,6 +458,7 @@
         </section>
         <div class="schedule-plan-heading"><div><h3>Day plan</h3><p id="schedulePlanSummary"></p></div><button id="openTaskComposer" class="schedule-add-task" type="button"><span aria-hidden="true">+</span> Add task</button></div>
         <section id="associateAlerts" class="associate-schedule" aria-label="Associate completion updates" aria-live="polite" hidden></section>
+        <section id="osSchedule" aria-label="Your listing actions" hidden></section>
         <section id="associateSchedule" class="associate-schedule" aria-label="Associate daily tasks" hidden></section>
         <section id="dailyTimeline" class="daily-timeline glass" aria-label="Day plan" aria-live="polite"></section>
         <button id="openDayReview" class="open-day-review hidden" type="button"><span>DAY IN REVIEW</span><strong>Review Day and Send Stats</strong><b aria-hidden="true">›</b></button>
@@ -601,6 +622,7 @@
           <div class="ofi-duration-summary"><span>OPEN FOR INSPECTION</span><strong id="ofiDurationText">30 minute booking</strong><small id="ofiSchedulePreview">Select a time to preview the booking.</small></div>
           <label class="auction-toggle"><input id="appointmentAuction" type="checkbox"><span><b>Auction</b><small>OFI changes to 15 minutes and the auction starts immediately after.</small></span><i aria-hidden="true"></i></label>
         </div>
+        <p id="siriBookingHint" role="status" hidden></p>
         <div id="appointmentFormError" class="form-error hidden" role="alert"></div>
         <button id="appointmentSubmitButton" class="primary" type="submit">Book appointment</button>
       </form>
@@ -621,13 +643,6 @@
 
     <section id="insightsView" class="view leaderboard-only-view">
       <div id="leaderboardInsights" class="insights-page active">
-        <div class="leaderboard-period-bar">
-          <div class="leaderboard-mode-tabs" role="tablist" aria-label="Leaderboard period">
-            <button id="leaderboardDayTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="leaderboardList" data-leaderboard-mode="day">Daily</button>
-            <button id="leaderboardWeekTab" type="button" role="tab" aria-selected="false" aria-controls="leaderboardList" data-leaderboard-mode="week">Weekly</button>
-          </div>
-          <div id="leaderboardStatus" class="leaderboard-live">LIVE</div>
-        </div>
         <section class="leaderboard-dashboard glass" aria-label="Your progress for the selected period">
           <div class="leaderboard-period-summary">
             <div class="leaderboard-ring" id="leaderboardRing" role="img" style="--score:0"><strong id="leaderboardTopScore">0%</strong><span id="leaderboardRingLabel">Day</span></div>
@@ -652,7 +667,6 @@
             </div>
           </div>
           <div id="leaderboardList" class="leaderboard-list leaderboard-unified-list" aria-live="polite"><div class="empty">Waiting for team data…</div></div>
-          <p id="leaderboardNote" class="leaderboard-note">Ranked by overall completion. Tap an agent for their appointment summary.</p>
         </section>
       </div>
     </section>
@@ -939,7 +953,7 @@ Thanks,
             </section>
 
             <section id="broadcastStepSuccess" class="broadcast-step-page hidden" data-broadcast-step="4">
-              <div class="broadcast-success-mark" aria-hidden="true">✓</div>
+              <div class="broadcast-success-mark" aria-hidden="true"><svg class="completion-check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6" pathLength="1"/></svg></div>
               <header class="broadcast-step-heading broadcast-success-heading">
                 <span>SHORTCUT LAUNCHED</span>
                 <h3>Opened in AGNT Bulk SMS</h3>
@@ -1009,6 +1023,8 @@ Thanks,
 
 
 
+    <section id="listingsView" class="view" aria-label="Campaign workspace"></section>
+
     <section id="settingsView" class="view">
       <button class="workspace-back" type="button" data-workspace-route="profile-back">‹ Back</button>
       <div class="settings glass">
@@ -1032,6 +1048,7 @@ Thanks,
           <button id="leaveCurrentTeam" class="secondary team-leave-button hidden" type="button">Leave team</button>
           <button id="openTeamSetup" class="secondary" type="button">Choose setup</button>
         </fieldset>
+        <fieldset><legend>Email imports</legend><div id="emailImportSettings"></div></fieldset>
         <fieldset class="marketpulse-automation-settings">
           <legend>MarketPulse Automation</legend>
           <div class="marketpulse-automation-card">
@@ -1085,6 +1102,25 @@ Thanks,
             </label>
           </div>
         </fieldset>
+        <fieldset id="phoneNotificationSettings" hidden>
+          <legend>iPhone Notifications</legend>
+          <div id="nativeReminderOptions" hidden>
+            <label><input type="checkbox" id="agntLocalReminders"> Appointment, follow-up and task reminders</label>
+            <p>Appointments 30 minutes before, follow-ups at 9 am on their due date, tasks at their scheduled time.</p>
+            <label><input type="checkbox" id="agntReminderDetails"> Show client names and appointment addresses in notifications</label>
+            <button id="agntTestReminder" class="secondary" type="button" hidden>Send test reminder</button>
+            <p id="agntReminderTestStatus" role="status" aria-live="polite"></p>
+          </div>
+          <div id="agntPushOptions" hidden>
+            <label><input type="checkbox" id="agntNotifyMarket" checked> MarketPulse updates</label>
+            <label><input type="checkbox" id="agntNotifyTeam" checked> Team bookings</label>
+            <label><input type="checkbox" id="agntNotifyHourly" checked> Hourly Calls, Connects and Data pace</label>
+            <label><input type="checkbox" id="agntNotifyCompetition" checked> Leaderboard moves and daily targets</label>
+            <button id="agntSavePush" class="secondary" type="button">Enable or update alerts</button>
+            <button id="agntDisablePush" class="secondary" type="button">Turn off alerts</button>
+          </div>
+          <p id="agntNotifyStatus" role="status" aria-live="polite"></p>
+        </fieldset>
         <section id="associateTeamControls" class="associate-team-controls" hidden></section>
         <button id="saveSettings" class="primary">Save settings</button>
         <button id="exportData" class="secondary">Export backup</button>
@@ -1096,7 +1132,7 @@ Thanks,
         <label class="file-btn secondary">Import backup<input id="importData" type="file" accept="application/json"></label>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v1.46.47</small>
+        <small class="release-version">AGNT v2.6.2 · Beta</small>
       </div>
     </section>
   </main>
@@ -1105,6 +1141,7 @@ Thanks,
     <button class="active" type="button" data-view="todayView" data-workspace-area="today" aria-current="page"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M4 9h16m-11 6 2 2 5-5"/></svg></b><span>Today</span></button>
     <button type="button" data-view="prospectingView" data-workspace-area="people"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 4.5a3.5 3.5 0 0 1 0 7M18 15a5 5 0 0 1 3 5"/></svg></b><span>People</span></button>
     <button type="button" data-view="prospectingView" data-workspace-area="market"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 18.5 9 12l4 3.5L20.5 5M14.5 5h6v6"/></svg></b><span>Market</span></button>
+    <button type="button" data-view="listingsView" data-workspace-area="listings"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg></b><span>Campaigns</span></button>
     <button type="button" data-view="insightsView" data-workspace-area="performance"><b class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16v-5M12 16V4M18 16V8"/></svg></b><span>Performance</span></button>
   </nav>
 </div>
@@ -1116,7 +1153,7 @@ Thanks,
     <div id="calendarGrid" class="calendar-grid"></div>
   </div>
 </div>
-<div id="taskComposerModal" class="task-composer-modal hidden" aria-hidden="true">
+<div id="taskComposerModal" data-motion-sheet class="task-composer-modal hidden" aria-hidden="true">
   <section class="task-composer-card glass" role="dialog" aria-modal="true" aria-labelledby="taskComposerTitle">
     <div class="task-composer-head"><div><span>NEW TASK</span><h2 id="taskComposerTitle">Add a task</h2></div><button id="closeTaskComposer" type="button" aria-label="Close task">×</button></div>
     <form id="taskForm">
@@ -1129,11 +1166,12 @@ Thanks,
     </form>
   </section>
 </div>
-<div id="appointmentAssignmentModal" class="appointment-assignment-modal hidden" aria-hidden="true">
+<div id="appointmentAssignmentModal" data-motion-sheet class="appointment-assignment-modal hidden" aria-hidden="true">
   <section class="appointment-assignment-card glass" role="dialog" aria-modal="true" aria-labelledby="appointmentAssignmentTitle">
     <span class="appointment-assignment-kicker">ASSIGN APPOINTMENT</span>
     <h2 id="appointmentAssignmentTitle">Who is this appointment for?</h2>
     <p>The person booking it keeps the appointment stat.</p>
+    <p id="siriAssignmentHint" role="status" hidden></p>
     <label>Assigned to<select id="appointmentAssignmentSelect"><option value="">Me</option></select></label>
     <div class="appointment-assignment-actions"><button id="cancelAppointmentAssignment" class="secondary" type="button">Cancel</button><button id="confirmAppointmentAssignment" class="primary" type="button">Confirm booking</button></div>
   </section>
@@ -1147,7 +1185,7 @@ Thanks,
   </section>
 </div>
 
-<div id="sellerPriorityDeferralModal" class="modal action-sheet-modal seller-priority-deferral-modal" aria-hidden="true">
+<div id="sellerPriorityDeferralModal" data-motion-sheet class="modal action-sheet-modal seller-priority-deferral-modal" aria-hidden="true">
   <section class="action-sheet glass seller-priority-deferral-sheet" role="dialog" aria-modal="true" aria-labelledby="sellerPriorityDeferralTitle">
     <div class="action-sheet-handle"></div>
     <div class="action-sheet-head"><div><small>SELLER PRIORITY</small><h2 id="sellerPriorityDeferralTitle">Move to the next action?</h2></div><button id="closeSellerPriorityDeferral" type="button" class="action-sheet-close" aria-label="Close">×</button></div>
@@ -1163,7 +1201,7 @@ Thanks,
   </section>
 </div>
 
-<div id="followUpModal" class="modal action-sheet-modal" aria-hidden="true">
+<div id="followUpModal" data-motion-sheet class="modal action-sheet-modal" aria-hidden="true">
   <div class="action-sheet glass" role="dialog" aria-modal="true" aria-labelledby="followUpModalTitle">
     <div class="action-sheet-handle"></div>
     <div class="action-sheet-head">
@@ -1176,7 +1214,7 @@ Thanks,
   </div>
 </div>
 
-<div id="outcomeModal" class="modal action-sheet-modal" aria-hidden="true">
+<div id="outcomeModal" data-motion-sheet class="modal action-sheet-modal" aria-hidden="true">
   <div class="action-sheet glass outcome-sheet" role="dialog" aria-modal="true" aria-labelledby="outcomeModalTitle">
     <div class="action-sheet-handle"></div>
     <div class="action-sheet-head">
@@ -1200,7 +1238,7 @@ Thanks,
 </div>
 
 
-<div id="manualDiallerModal" class="modal manual-dialler-modal" aria-hidden="true">
+<div id="manualDiallerModal" data-motion-sheet class="modal manual-dialler-modal" aria-hidden="true">
   <section class="manual-dialler glass" role="dialog" aria-modal="true" aria-labelledby="manualDiallerTitle">
     <div class="manual-dialler-head"><button id="closeManualDialler" type="button" aria-label="Close keypad">×</button><div><small>QUICK CALL</small><h2 id="manualDiallerTitle">Call a number</h2></div><button id="manualDiallerHistoryToggle" type="button" aria-label="Call history">History</button></div>
     <div id="manualDiallerContact" class="manual-dialler-contact" aria-live="polite" aria-atomic="true" hidden></div>
@@ -1226,7 +1264,7 @@ Thanks,
   </section>
 </div>
 
-<div id="manualCallOutcomeModal" class="modal action-sheet-modal manual-call-outcome-modal" aria-hidden="true">
+<div id="manualCallOutcomeModal" data-motion-sheet class="modal action-sheet-modal manual-call-outcome-modal" aria-hidden="true">
   <section class="action-sheet glass manual-call-outcome-sheet" role="dialog" aria-modal="true" aria-labelledby="manualCallOutcomeTitle">
     <div class="action-sheet-handle"></div>
     <div class="action-sheet-head"><div><small>CALL OUTCOME</small><h2 id="manualCallOutcomeTitle">How did the call go?</h2><p id="manualCallOutcomeNumber"></p></div><button id="closeManualCallOutcome" type="button" class="action-sheet-close" aria-label="Close">×</button></div>
@@ -1257,7 +1295,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=1.46.47-workspace"></script>
-<script type="module" src="app.js?v=1.46.47-workspace"></script>
+<script src="runtime.js?v=2.6.2-campaigns-beta"></script>
+<script type="module" src="app.js?v=2.6.2-campaigns-beta"></script>
 </body>
 </html>
