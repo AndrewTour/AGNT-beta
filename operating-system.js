@@ -1,3 +1,5 @@
+import {gciPerformance} from './gci-data.js';
+import {gciDashboard} from './gci-view.js';
 import {collection,doc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import {STAGES,CLOSED,text,validDate,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief} from './operating-system-data.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5,7 +7,7 @@ const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
 export function createOperatingSystem(env){
   let context=null,key='',generation=0,unsubscribe=null,records=[],outbox=[],ready=false,denied=false,message='',busy=false,retryTimer=0;
-  let expanded=new Set(),listScroll=0,resumeScroll=0;
+  let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
   let page='listings',selected='',detailTab='overview',editor=null,viewDraft=null,search='',stage='Active',chaseDue=false,mine=false,period='fy',resume=false,restorePending=false;
   const root=()=>document.getElementById('listingsView');
   const same=token=>token===generation&&context&&env.context().uid===context.uid&&env.context().mode===context.mode&&(env.context().mode==='team'?env.context().teamId:'solo')===context.scope;
@@ -15,20 +17,21 @@ export function createOperatingSystem(env){
   const name=uid=>members().find(m=>m.uid===uid)?.name||(uid?'Former team member':'Unassigned');
   const ref=id=>context.mode==='team'?doc(env.db(),'teams',context.scope,'listings',id):doc(env.db(),'users',context.uid,'listings',id);
   function persist(nextRecords=records,nextOutbox=outbox){
-    const payload={records:nextRecords,outbox:nextOutbox,page,selected,detailTab,viewDraft,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
+    const payload={gciView,gciAgent,searchOpen,records:nextRecords,outbox:nextOutbox,page,selected,detailTab,viewDraft,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
     localStorage.setItem(key,JSON.stringify(payload));
   }
   function savePlace(){if(!context)return;try{persist()}catch{env.toast('Workspace state could not be saved on this device.')}}
   function stop(){
-    generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
+    generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
     if(root())root().replaceChildren();const schedule=document.getElementById('osSchedule');if(schedule){schedule.replaceChildren();schedule.hidden=true;}
   }
   function syncContext(){
+    env.goals?.syncContext();
     const c=env.context();const scope=c.mode==='team'?c.teamId:c.mode==='solo'?'solo':'';
     if(!c.uid||c.uid==='local'||!scope||!env.db()){if(context)stop();return}
     const nextKey='agnt:os:v1:'+c.uid+':'+scope;if(nextKey===key)return;
-    stop();context={uid:c.uid,scope,mode:c.mode};key=nextKey;const token=generation;
-    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached){records=(cached.records||[]).map(normaliseListing);outbox=(cached.outbox||[]).filter(op=>op.ownerUid===c.uid&&op.scope===scope);page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=cached.viewDraft||null;stage=cached.stage||'Active';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);}}
+    stop();env.goals?.syncContext();context={uid:c.uid,scope,mode:c.mode};key=nextKey;const token=generation;
+    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached){gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;records=(cached.records||[]).map(normaliseListing);outbox=(cached.outbox||[]).filter(op=>op.ownerUid===c.uid&&op.scope===scope);page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=cached.viewDraft||null;stage=cached.stage||'Active';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);}}
     catch{message='Workspace cache could not be read. Cloud records will load; do not clear app data if you have unsynced work.'}
     const collectionRef=c.mode==='team'?collection(env.db(),'teams',scope,'listings'):collection(env.db(),'users',c.uid,'listings');
     unsubscribe=onSnapshot(collectionRef,{includeMetadataChanges:true},snap=>{
@@ -80,10 +83,7 @@ export function createOperatingSystem(env){
   function header(){
     const issue=denied||!navigator.onLine||outbox.length||!ready||message;
     const sync=`<div class="os-sync${issue?' needs-attention':''}" role="status"><span aria-hidden="true"></span>${esc(status())}</div>`;
-    if(selected)return sync;
-    if(page==='listings')return issue?sync:'';
-    const title=page==='chase'?'Keep things moving':page==='gci'?'Know where you stand':'Your campaigns';
-    return `<div class="os-heading"><div><span class="os-eyebrow">${context?.mode==='team'?'TEAM WORKSPACE':'YOUR WORKSPACE'} · BETA</span><h2>${title}</h2></div>${button('New campaign','new','','primary')}</div>${sync}`;
+    return selected||issue?sync:'';
   }
   function render(){
     refreshPropertyHistory();
@@ -97,11 +97,11 @@ export function createOperatingSystem(env){
   function needsVendor(l){return !l.contactId&&l.buyers.some(b=>b.openHomeVisits?.length)}
   function importQueue(list,compact=false){
     const rows=list.filter(l=>!l.archived&&(l.importDraft||needsVendor(l)));
-    if(!rows.length)return '';
+    if(!rows.length)return compact?'<div></div>':'';
     const content=rows.map(l=>
       `<button type="button" class="os-listing-row" data-os="review-import" data-id="${esc(l.id)}"><span><strong>${esc(l.address)}</strong><small>${esc(l.suburb)} · ${l.importDraft?'Complete campaign details':'Link vendor from Contacts'}</small></span><span>›</span></button>`).join('');
     if(!compact)return `<section class="os-section"><h3>Imports to review</h3>${content}</section>`;
-    return `<details class="os-import-review" data-os-expand="imports"${expanded.has('imports')?' open':''}><summary><span class="buyer-match-alert"><b>${rows.length}</b>Imports to review</span><span class="os-import-chevron" aria-hidden="true">›</span></summary>${content}</details>`;
+    return `<details class="os-import-review" data-os-expand="imports"${expanded.has('imports')?' open':''}><summary><span class="buyer-match-alert"><b>${rows.length}</b>Imports to review</span></summary>${content}</details>`;
   }
   function archiveControl(l){
     return `<div class="os-archive-controls">${button(l.archived?'Restore campaign':'Archive campaign',l.archived?'restore-campaign':'archive-campaign',l.id)}</div>`;
@@ -140,7 +140,12 @@ export function createOperatingSystem(env){
   function listMarkup(){
     const all=visible(),filtered=filteredListings();
     const due=actionQueue(all,{uid:context.uid,mine,date:env.today()}),active=all.filter(l=>!l.archived&&!l.importDraft&&!CLOSED.has(l.stage));
-    return `<div class="os-command-summary"><div><strong>${active.length}</strong><span>active campaigns</span></div><button type="button" data-os="chase"><strong>${due.length}</strong><span>actions due <i aria-hidden="true">↗</i></span></button></div>${importQueue(all,true)}<div class="os-create-row">${button('New campaign','new','','primary')}</div><div class="os-filters os-browse-filters"><label class="os-search-label"><span class="os-visually-hidden">Find a campaign</span><input id="osSearch" type="search" value="${esc(search)}" placeholder="Search address or vendor"></label><label><span class="os-visually-hidden">Stage</span><select data-os-filter="stage" aria-label="Campaign stage">${['Active','All',...STAGES,'Archived'].map(v=>`<option${v===stage?' selected':''}>${v}</option>`).join('')}</select></label><label><span class="os-visually-hidden">Ownership</span><select data-os-filter="mine" aria-label="Campaign responsibility"><option value="team">${context.mode==='team'?'Team':'All campaigns'}</option><option value="mine"${mine?' selected':''}>Mine</option></select></label></div><p class="os-list-caption"><span id="osResultCount">${filtered.length}</span> campaigns${search?' found':''} · Priority first</p><div id="osListingRows">${listingRows(filtered)}</div>`;
+    const searchButton=`<button type="button" data-os="toggle-search" class="os-search-toggle" aria-label="${searchOpen?'Close campaign search':'Search campaigns'}" aria-expanded="${searchOpen}"${search?' data-has-query="true"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>`;
+    return `<div class="os-command-summary"><div><strong>${active.length}</strong><span>active campaigns</span></div><button type="button" data-os="chase"><strong>${due.length}</strong><span>actions due <i aria-hidden="true">↗</i></span></button></div>
+    <div class="os-campaign-tools">${importQueue(all,true)}${button('New campaign','new','','primary')}</div>
+    <div class="os-filters os-browse-filters"><label><span class="os-visually-hidden">Stage</span><select data-os-filter="stage" aria-label="Campaign stage">${['Active','All',...STAGES,'Archived'].map(v=>`<option${v===stage?' selected':''}>${v}</option>`).join('')}</select></label><label><span class="os-visually-hidden">Ownership</span><select data-os-filter="mine" aria-label="Campaign responsibility"><option value="team">${context.mode==='team'?'Team':'All campaigns'}</option><option value="mine"${mine?' selected':''}>Mine</option></select></label>${searchButton}
+    ${searchOpen?`<label class="os-search-label"><span class="os-visually-hidden">Find a campaign</span><input id="osSearch" type="search" value="${esc(search)}" placeholder="Search address or vendor"></label>`:''}</div>
+    <p class="os-list-caption"><span id="osResultCount">${filtered.length}</span> campaigns${search?' found':''} · Priority first</p><div id="osListingRows">${listingRows(filtered)}</div>`;
   }
   function filteredListings(){return visible().filter(l=>(stage==='Archived'?l.archived:!l.archived&&!l.importDraft&&(stage==='All'||stage==='Active'&&!CLOSED.has(l.stage)||l.stage===stage))&&(!mine||l.leadUid===context.uid||l.associateUid===context.uid)&&(!search||[l.address,l.suburb,l.vendorName].join(' ').toLowerCase().includes(search.toLowerCase()))).sort((a,b)=>{
     const due=l=>actionQueue([l],{mine:false})[0]?.task.dueDate||'9999-12-31';return due(a).localeCompare(due(b))||(b.updatedAt||0)-(a.updatedAt||0);
@@ -158,7 +163,21 @@ export function createOperatingSystem(env){
     return `<div class="os-filters"><label>Responsibility<select data-os-filter="mine"><option value="team">${context.mode==='team'?'Team chase':'All actions'}</option><option value="mine"${mine?' selected':''}>My chase</option></select></label><label>When<select data-os-filter="chase"><option value="all">All outstanding</option><option value="due"${chaseDue?' selected':''}>Due and overdue</option></select></label></div>${rows.length?groups.filter(([,items])=>items.length).map(([label,items])=>`<section class="os-section os-chase-group"><h3>${label}<span>${items.length}</span></h3>${taskRows(items)}</section>`).join(''):'<div class="os-empty"><h3>Your campaign chase is clear</h3><p>Assigned actions appear here as campaigns progress.</p></div>'}${personalFollowUpsMarkup()}`;
   }
   function personalFollowUpsMarkup(){const rows=env.followUps?.()||[];return `<section class="os-section"><h3>Your contact and appointment follow-ups</h3><p class="os-muted">Your existing AGNT follow-ups, read directly from their original records. These private details are not published to the team workspace.</p>${rows.map(row=>`<article class="os-task-row"><div><strong>${esc(row.name)}</strong><small>${esc(row.role)} · ${esc(dateLabel(row.dueDate))}</small><p>${esc(row.why)}</p></div>${button('Open follow-up','personal-followup',row.id)}</article>`).join('')||'<p class="os-muted">No existing follow-ups due.</p>'}</section>`;}
-  function gciMarkup(){const summary=gciSummary(visible(),{uid:context.uid,mine,period,today:env.today()});return`<div class="os-filters"><label>View<select data-os-filter="mine"><option value="team">${context.mode==='team'?'Team GCI':'Total GCI'}</option><option value="mine"${mine?' selected':''}>My allocated GCI</option></select></label><label>Period<select data-os-filter="period">${[['fy','This financial year'],['year','This calendar year'],['all','All time']].map(([v,t])=>`<option value="${v}"${period===v?' selected':''}>${t}</option>`).join('')}</select></label></div><div class="os-gci-summary">${[['forecast','Forecast'],['conditional','Under offer'],['exchanged','Exchanged, unsettled'],['settled','Settled']].map(([key,label])=>`<div><span>${label}</span><strong>${dollars(summary[key])}</strong></div>`).join('')}</div><details class="os-disclosure"><summary>How these figures work</summary><p class="os-muted">GCI excludes GST. A campaign is counted in one bucket only. Forecast and under offer use its creation date; exchanged uses exchange date; settled uses settlement date. Forecast is unweighted. A missing fee contributes $0.</p></details>${button('Export GCI CSV','export-gci')}${summary.rows.map(({listing:l,bucket,date,amount})=>`<button type="button" class="os-listing-row" data-os="open" data-id="${esc(l.id)}"><span><strong>${esc(l.address)}</strong><small>${esc(l.stage)} · ${esc(dateLabel(date))}</small><small>${esc(l.splits.map(s=>name(s.uid)+' '+s.percent+'%').join(' · '))}</small></span><span class="os-row-end"><b>${dollars(amount)}</b><small>${esc(bucket)}</small></span></button>`).join('')||'<div class="os-empty">No GCI records in this period.</div>'}`}
+  function gciMarkup(){
+    const people=new Map(members().map(m=>[m.uid,m]));
+    for(const l of visible())for(const split of l.splits)if(!people.has(split.uid))people.set(split.uid,{uid:split.uid,name:name(split.uid)});
+    for(const uid of env.goals?.agentIds()||[])if(!people.has(uid))people.set(uid,{uid,name:name(uid)});
+    const list=[...people.values()];
+    if(!list.some(m=>m.uid===gciAgent))gciAgent=context.uid;
+    const selectedPeriod=['month','year','fy'].includes(period)?period:'fy';
+    const options={period:selectedPeriod,today:env.today()};
+    const leaderboard=list.map(m=>({...m,...gciPerformance(visible(),{...options,uid:m.uid,annualTarget:env.goals?.target(m.uid)||0})}))
+      .sort((a,b)=>b.actual-a.actual||b.listedGci-a.listedGci||a.name.localeCompare(b.name));
+    const team=context.mode==='team'&&gciView==='team';
+    const summary=gciPerformance(visible(),{...options,uid:team?'':gciAgent,
+      annualTarget:team?(env.goals?.target('team')||0):(env.goals?.target(gciAgent)||0)});
+    return gciDashboard({team,teamAvailable:context.mode==='team',agent:gciAgent,period:selectedPeriod,members:list,summary,leaderboard,error:env.goals?.error()||''});
+  }
   function vendorCallBrief(l){
     if(!['Listed','Live','Under Offer'].includes(l.stage))return '';
     const brief=buyerCallBrief(l), milestone=campaignNextDate(l,env.today());
@@ -282,6 +301,13 @@ export function createOperatingSystem(env){
   }
   async function handle(event){
     const b=event.target.closest('[data-os]');if(!b)return;const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
+      if(action==='toggle-search'){
+        if(searchOpen){searchOpen=false;search='';}else searchOpen=true;
+        document.activeElement?.blur();savePlace();render();root().querySelector('#osSearch')?.focus({preventScroll:true});return;
+      }
+      if(action==='gci-view'){gciView=id;gciAgent=gciAgent||context.uid;savePlace();render();return;}
+      if(action==='gci-period'){period=id;savePlace();render();return;}
+      if(action==='gci-agent'){gciView='individual';gciAgent=id;savePlace();render();root().scrollTop=0;return;}
       if(action==='archive-campaign'||action==='restore-campaign'){
         if(!l)return;
         const archive=action==='archive-campaign';
@@ -376,6 +402,7 @@ export function createOperatingSystem(env){
   });
   document.addEventListener('focusout',event=>{if(event.target.id==='osSearch')setTimeout(render,0)});
   document.addEventListener('change',event=>{
+    if(event.target.matches('[data-gci-agent]')){gciAgent=event.target.value;savePlace();render();}
     if(event.target.id==='osProgressStage'){updateProgressFields();saveEditorDraft();}
     if(event.target.name==='leadUid'&&editor?.kind==='listing'&&!editor.base){
       const rows=root().querySelectorAll('.os-split-row');if(rows.length===1){const select=rows[0].querySelector('select'),percent=rows[0].querySelector('input');if(select.value===editor.autoSplitUid&&Number(percent.value)===100)select.value=event.target.value;}editor.autoSplitUid=event.target.value;saveEditorDraft();

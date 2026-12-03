@@ -1,8 +1,22 @@
-AGNT v2.7.0 | Team Workspace refinement
-Upload all files in this ZIP to the repository serving your beta app. Preserve icons/ and android/. Reopen beta and confirm Profile shows v2.7.0 · Beta.
-Firebase remains daily-accountability-be0ac. No Firebase rules, Apps Script, verification or forwarding changes are needed.
-The workspace summary is at the top. Imports to review is a compact expandable row with one count per campaign needing review. Search, responsibility/stage filters and New campaign remain below it.
-Archive campaign is at the bottom of a campaign, including its full edit form. Confirming hides it from the team's working list, import review and due-action queues. Its history, buyers, inspection visits and recorded GCI are retained. Use the Archived stage filter to open it and Restore campaign.
-All devices working on campaigns should use v2.7.0 so they display and preserve the new archive flag.
-Changed files: operating-system.js, operating-system-data.js, operating-system.css, app.js, email-imports.js, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this note.
-Validated locally using mocked Firebase: layout order, compact count, cancellation/confirmation, archive/restore, retained buyer history, light/dark and 320/375/390/430px layouts. Physical iPhone and live multi-device verification remain to be checked in beta.
+AGNT v2.8.0 | Compact workspace and GCI performance
+Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.8.0 · Beta.
+Firebase remains daily-accountability-be0ac. Apps Script and hourly forwarding need no updates.
+
+Firebase rules
+Publish the included firestore.rules to daily-accountability-be0ac. It adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
+
+Goals
+Profile > GCI goals contains your current FY goal, excluding GST. The team owner also sees Team FY GCI goal. Goals save independently from daily activity targets. A zero/blank goal leaves progress unset. Goals are stored per financial year and are shared with the team for rankings. Team goal is set explicitly by the owner.
+FY and Calendar each use the current FY annual goal. Monthly uses one twelfth. Pace scales the selected period goal to today's calendar date.
+
+GCI definitions
+Actual is exchanged GCI in the selected period, including settled records counted once. Individual amounts follow the campaign's splits. All amounts exclude GST.
+Listed GCI is current open Listed/Live/Under Offer stock, regardless of the selected actuals period. Projection is actual plus open stock, with no probability weighting. Archived historical sales retain actual GCI. Incomplete imports are excluded. Missing fees contribute zero.
+Listed count uses confirmed listedDate. Sold count uses exchangeDate. Team counts a property once. Agents count a property when they have a recorded commission share.
+Target is the remaining gap: goal minus Actual, bounded at zero. Progress bars retain the original goal as their denominator.
+Click an agent to see individual performance and the listings/sales behind the selected period, plus current open stock.
+
+Changes
+Compact Imports/New campaign row; circular search toggle beside stage/responsibility controls; simplified Chase/GCI headers; Performance-style GCI ring and five-column rankings; profile goals.
+Changed app.js, index.html, operating-system.js, operating-system.css, runtime.js, service-worker.js, operating-system-checks.mjs and firestore.rules. Added gci-data.js, gci-view.js, gci-goals.js and additive GCI rules.
+The beta app uses real main-Firebase records and goals. Local calculations and browser flows passed with mocked Firebase. Live goal permissions and physical iPhone remain to verify.
