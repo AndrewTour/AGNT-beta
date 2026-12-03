@@ -1,9 +1,9 @@
-AGNT v2.9.0 | Property lookup and multiple campaign owners
-Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.9.0 · Beta.
+AGNT v2.10.0 | Tasks grouped by property
+Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.10.0 · Beta.
 Firebase remains daily-accountability-be0ac. Apps Script and hourly forwarding need no updates.
 
 Firebase rules
-No new Firebase rules are required for v2.9.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
+No new Firebase rules are required for v2.10.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
 
 Goals
 Profile > GCI goals contains your current FY goal, excluding GST. The team owner also sees Team FY GCI goal. Goals save independently from daily activity targets. A zero/blank goal leaves progress unset. Goals are stored per financial year and are shared with the team for rankings. Team goal is set explicitly by the owner.
@@ -23,3 +23,7 @@ Add to campaigns on contact cards offers linked campaigns, creation and searchin
 Changed app.js, operating-system.js, operating-system-data.js, operating-system.css, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this guide. Added campaign-contacts.js.
 Firebase config and rules, authentication, Firestore paths, email imports and Apps Script are unchanged from v2.8.0. Existing revision checks and offline queue are retained.
 Checks passed with mocked Firebase in Chromium, including owner save/remove/link, property/address fill, imported-buyer workflow, GCI and responsive light/dark layouts. Physical iPhone and live Firebase writes remain to verify after installing beta.
+
+Task workspace refinement
+Chase is now Tasks. Each property appears once with its outstanding task count, assigned agents and due summary. Expand the property to complete or edit the existing tasks. My tasks / Team tasks and All outstanding / Due and overdue filter the checklist and counts together. Groups remain open through live updates, navigation and reopening on the same account. Completed tasks leave the outstanding list immediately. Archived campaigns remain excluded.
+Changed operating-system.js, operating-system.css and release/cache references in app.js, index.html, runtime.js, service-worker.js, operating-system-checks.mjs, plus this guide. No Firebase, rules, Apps Script or task record changes.
