@@ -33,26 +33,41 @@ export function createGciGoals(env){
     for(const button of host.querySelectorAll('[data-save-gci-goal]')){
       const ownerUid=button.dataset.saveGciGoal;
       button.dataset.revision=String(records.find(r=>r.fy===fy&&r.ownerUid===ownerUid)?.revision||0);
+      button.dataset.fy=fy;
     }
   }
   document.addEventListener('click',async event=>{
     const button=event.target.closest('[data-save-gci-goal]');if(!button||saving)return;
-    syncContext();if(!context)return;
+    syncContext();if(!context||!button.isConnected)return;
     const ownerUid=button.dataset.saveGciGoal;
     if(ownerUid!==context.uid&&!(ownerUid==='team'&&context.role==='owner'))return;
     const input=document.getElementById(ownerUid==='team'?'gciTeamGoal':'gciOwnGoal');
+    if(!input)return;
     const amount=Number(input.value),revision=Number(button.dataset.revision),fy=fiscalYear(env.today());
+    if(button.dataset.fy!==fy){env.toast('The financial year changed. Review the new FY before saving.');renderProfile();return;}
     if(!input.checkValidity()||!Number.isFinite(amount)||amount<0||amount>1000000000){env.toast('Enter a GCI goal from $0 to $1 billion.');return;}
     const token=generation,actor=context.uid,parts=collectionParts();saving=true;button.disabled=true;
+    let saved=false;
     try{
       await runTransaction(env.db(),async tx=>{
         const ref=doc(env.db(),...parts,fy+'__'+ownerUid),snap=await tx.get(ref);
         if((snap.exists()?snap.data().revision||0:0)!==revision)throw Error('This goal changed on another device. Reload Profile and review it.');
         tx.set(ref,{ownerUid,fy,amount,revision:revision+1,updatedBy:actor,updatedAt:Date.now()});
       });
+      saved=true;
       if(token===generation){error='';env.toast('GCI goal saved');}
     }catch(e){if(token===generation)error=e.message||'Goal could not save. Check your connection.';}
-    finally{if(token===generation){saving=false;document.activeElement?.blur();notify();}}
+    finally{
+      if(token===generation){
+        saving=false;
+        const host=document.getElementById('gciGoalSettings');
+        // A failed remote save must keep the entered value; a late completion must not blur another screen.
+        for(const save of host?.querySelectorAll('[data-save-gci-goal]')||[])save.disabled=false;
+        const status=host?.querySelector('[role="status"]');
+        if(status)status.textContent=error;
+        if(saved)notify();else env.changed();
+      }
+    }
   });
   return {syncContext,stop,renderProfile,target,error:()=>error,
     agentIds:()=>records.filter(r=>r.fy===fiscalYear(env.today())&&r.ownerUid!=='team').map(r=>r.ownerUid)};

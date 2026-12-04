@@ -1,3 +1,97 @@
+AGNT v2.25.0 | Field Reliability Beta
+Exact baseline: AGNT-v2.24.0-Unified-Market-UI-Beta.zip
+Baseline SHA-256: a0564e98192189245c81436d8bef1158d2df186ad7936a2239a9a8fce95c46f8
+
+Install
+Extract the complete ZIP. Replace the existing beta repository's app files at
+their current paths, preserving icons/ and android/ (do not flatten them).
+Use the existing GitHub Pages workflow; no build step. Close other installed
+AGNT windows and reopen to let a waiting update activate. Check v2.25.0 in
+Profile / Settings. This package has not been pushed or deployed.
+
+What changed and why
+- Today > Schedule > Campaign work: Open Tasks now shows campaign actions due
+  by the selected schedule date, not a different day's queue. Back to Schedule
+  returns to that date. The existing block, due count and separate Tasks view
+  remain; no embedded checklist or Campaigns row redesign.
+- Bookings: adding/editing a LAP reads the latest day again after contact
+  linking, so a concurrent local update is not overwritten. A late save does
+  not take over a newer editor. Date/time inputs deliberately cleared no
+  longer refill on a redraw. Contact fields are correctly optional for an
+  OFI. Past follow-up and future purchase dates are rejected. Outlook export
+  uses real appointment duration (15-minute auction OFI, 30-minute ordinary
+  OFI, 60-minute regular booking), avoids the accidental second calendar file,
+  and shows a clear popup-blocked retry rather than claiming an export worked.
+  Opening Outlook does not prove the user saved an Outlook event.
+- Campaigns > People / Imports to Review / Archive: resumed campaign drafts
+  restore checked and unchecked fields. Archiving no longer clears another
+  campaign's draft. Legacy Mark review complete stays available, but cannot
+  bypass required details on a new import; real completion retains imported
+  inspection visits. Blocked saves on archived/import records expose the same
+  existing draft export and discard actions. Contact/Buyer follow-up recording
+  is guarded against repeated submits; a late save leaves a newer overlay open.
+- Market > Overview / MarketPulse / Hotspotting: explicit property links open
+  even when the current Overview filter excludes the property, and Back keeps
+  that filter. Sale prices and dates come from the sale report, not the latest
+  unrelated price or auction report. An auction result on its own is not shown
+  as a sale. A sold report with guide only shows Price undisclosed. Price
+  increases are labelled as increases and MarketPulse keeps selected filters
+  and open report details on refresh/re-entry within the signed-in session.
+  Completed Hotspotting sessions no longer inflate the ready count. Existing
+  freshness, ownership and estimate evidence warnings stay available.
+- Profile > GCI goals: failed saves keep the entered amount for retry, do not
+  steal focus from another screen, and cannot use an outdated financial-year
+  editor. Existing allocation and period logic remains.
+- Startup and layout: a blocked app module or startup timeout exposes one
+  deliberate Retry loading action; no background reload. The redundant
+  expanded hit area on the Overview's existing 44px MarketPulse button no
+  longer causes the Market view to scroll sideways at narrow widths.
+
+Validation
+- Node JS syntax; existing model checks (dates, stages, tasks, GCI, revision
+  and offline operations); focused booking, outcome and export fixtures;
+  GCI boundary/allocations with calendar, monthly and Australian FY dates.
+- Local Chromium with mock Firebase and safe records: navigation, relevant
+  editor and return flows, date-scoped campaign tasks, team assignment write
+  path, outcome validation, canonical follow-up and campaign review/draft
+  recovery, Market evidence and retry, GCI save failure. Light and dark
+  smoke tests at 320, 390 and 430 CSS px. Measured tested form inputs at 16px+
+  and key booking and navigation controls at 44px+; tested Schedule scrolling.
+- Worker VM: all 30 app assets, missing Android or icon rejection, bad release
+  rejection and other scopes' cache protection. Actual Chromium worker with
+  mock SDK: clean install, an open 2.24.0 page retaining its worker until
+  closed, re-entry into 2.25.0, and offline reload with cached Android help.
+- Complete ZIP structure and CRC, relative asset/import closure, manifest,
+  PNG icon dimensions, release marker consistency, and byte-for-byte checks on
+  protected configuration and files.
+
+Remaining checks / next decision
+- No physical iPhone, live account, live multi-device sync, production
+  Outlook or incoming Apps Script email tested. In an isolated test team,
+  check a new Home Screen install and an existing phone update, an OFI export,
+  and a genuinely new Homepass email. Existing deployment remains unchanged.
+- Campaign links recorded before certain contact merges can still reference the
+  retired contact ID. A separate same-UID alias-resolution pass should cover
+  old vendor links, buyer recommendations and history with legacy fixtures.
+  No migration or cross-team lookup was attempted here.
+- No Firebase config, Auth, Firestore rules/indexes/paths, ID or storage-key
+  migration, Apps Script, manifest/icons or deployment settings changes are
+  required. Firebase, GitHub and messaging services were not modified.
+
+Full changed-file list (relative to v2.24.0)
+BETA-INSTALL.txt               New release/debrief plus original release guide
+app.js                        Booking, follow-ups, Market and visible version
+design-cohesion.css            Startup retry and Market button overflow
+gci-goals.js                  Goal save recovery and stale FY editor checks
+index.html                    Startup retry markup and versioned references
+operating-system-checks.mjs   New version and Android cache/routing regressions
+operating-system.js           Scheduled Tasks route, campaign drafts/review
+runtime.js                    Startup retry and diagnostic release marker
+schedule-checks.mjs            New focused appointment/Outlook regressions
+service-worker.js             Release identification only; logic unchanged
+
+Previous release notes (retained verbatim)
+============================================================
 AGNT v2.24.0 | Matching Market collections
 Built on confirmed v2.23.0.
 

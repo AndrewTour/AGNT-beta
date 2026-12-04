@@ -211,6 +211,8 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.mar
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(#marketReviewDate,#marketReviewStatus){font-size:11px!important;font-weight:400!important;letter-spacing:0!important;line-height:1.45!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #marketReviewDate{display:block;margin-bottom:5px}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-pulse{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:0!important}
+/* The Overview shortcut already has a 44px hit box; the legacy extra hit area overflowed this row. */
+html[data-theme] body #app #prospectorMarketPanel .my-market-pulse::before{content:none}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-counts,.market-review-counts){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;padding:8px 0!important;margin:0!important;border:0!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-review-counts{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-counts,.market-review-counts)>span{display:flex!important;flex-direction:column;align-items:start!important;gap:3px!important;min-width:0!important;padding:0!important;border:0!important;font-size:11px!important;font-weight:400!important;color:var(--ds-muted)!important;line-height:1.4!important}
@@ -253,3 +255,12 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #backFromMarketPulseData{padding:6px 0!important;margin:0 0 8px!important;border:0!important;background:transparent!important;min-height:44px!important;font-size:12px!important;font-weight:400!important;color:var(--ds-secondary)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-refine>summary{display:flex!important;flex-wrap:nowrap!important;gap:10px!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-market-refine>summary>small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Startup recovery is a single action, only visible after a load failure. */
+.boot-gate .boot-retry{
+  min-height:44px;min-width:44px;padding:0 14px;font:inherit;font-size:.875rem;
+  font-weight:700;color:inherit;background:transparent;border:1px solid currentColor;
+  border-radius:8px;cursor:pointer;
+}
+.boot-gate .boot-retry[hidden]{display:none}
+.boot-gate #bootStatus{max-width:min(290px,calc(100vw - 32px));text-align:center}
