@@ -43,8 +43,8 @@ async function installWorker({missing='',corrupt=''}={}){
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.27.0-campaigns-beta').size,30);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.27.0-campaigns-beta'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.28.0-campaigns-beta').size,30);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.28.0-campaigns-beta'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'android/setup.html'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'android/AGNT-Bulk-SMS.prf.xml'}),/Asset request failed/);
@@ -103,3 +103,20 @@ assert.equal(actionQueue([{...archived,tasks:[{id:'due',title:'Call',dueDate:tod
 assert.equal(gciSummary([archived],{period:'all',today}).forecast,listingGci(base));
 assert.equal(prepareOperation(archived,{...archived,notes:'retained'},{scope:'test',uid:'a',today,makeId:id}).record.archived,true);
 console.log('PASS: archive is preserved across normalisation/saves; actions hidden; historical GCI retained.');
+
+// Unrelated successful writes must not compare the entire prospecting archive.
+const {createSyncHealth}=await import('./sync-health.js');
+const auditHealth=createSyncHealth();let auditComparisons=0,auditMatch=false;
+const auditReconcile={serverVerified:true,pending:false,matches:()=>{auditComparisons++;return auditMatch}};
+assert.equal(auditHealth.reconcileProspecting(auditReconcile),false);assert.equal(auditComparisons,0);
+auditHealth.finish(auditHealth.start('prospecting'),new Error('Cloud data changed'));
+const auditWrite=auditHealth.start('days');
+assert.equal(auditHealth.reconcileProspecting(auditReconcile),false);
+auditHealth.finish(auditWrite);
+assert.equal(auditHealth.reconcileProspecting({...auditReconcile,pending:true}),false);
+assert.equal(auditHealth.reconcileProspecting({...auditReconcile,serverVerified:false}),false);
+assert.equal(auditComparisons,0);
+assert.equal(auditHealth.reconcileProspecting(auditReconcile),false);assert.equal(auditComparisons,1);
+auditMatch=true;assert.equal(auditHealth.reconcileProspecting(auditReconcile),true);
+assert.equal(auditHealth.reconcileProspecting(auditReconcile),false);assert.equal(auditComparisons,2);
+console.log('PASS: no archive comparison without a verifiable conflict; mismatches persist and exact matches reconcile.');

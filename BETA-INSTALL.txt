@@ -1,3 +1,33 @@
+AGNT v2.28.0 | Faster Metric Taps Beta
+Built only from AGNT-v2.27.0-Leaner-Background-Sync-Beta.zip.
+Baseline ZIP SHA-256: e04808d43cb44c7c678ab57a06eb8f43abf70fba429cc5b4248e926ce341900f
+
+What changed and where to check
+- Today > Calls, Connects and Data: tap + or − repeatedly. Only the changed row and shared score update in the tap handler. Digits stay still instead of restarting a bounce; the ring and score bar keep their existing easing and still honour Reduce Motion. Trend, ranking, momentum and Right Now refresh after the tap burst without replacing the timer.
+- The local day save re-encodes changed records and reuses unchanged records when it writes the existing history checkpoint. The same user-scoped storage keys, complete JSON history, previous backup, dirty markers, retry path and Firestore write remain. Non-metric writers still rebuild the canonical checkpoint. No new storage keys, formats, or offline features.
+- MarketPulse/Hotspotting: reuse each event’s fresh matches and session progress across the list, ready count and bulk SMS availability. The actual send workflow still checks current matches and permission as before. Drop a duplicate Market rerender on cloud updates and repeated contact matching in the prospecting Today summary.
+- Schedule: use the campaign-work block already calculated by the day plan when showing the unplaced status. Removed the second render of the retired Schedule host inside the same pass. Campaign work layout, task count and routing are unchanged.
+- Sync status: only compare the full prospecting archive if there is a verified conflict that is eligible to be cleared. Mismatches, pending work and read/write errors still block reconciliation.
+
+Validation and limitations
+- Throttled local Chromium with mocked Firebase, a team fixture, 730 days and 1,000 contacts. Nine touchscreen taps per run: median handler-to-counter update 110 ms → 42 ms, median tap-to-next-render-frame callback 229 ms → 77 ms, with nine mocked day writes on each build. These are controlled timings, not physical iPhone timings or live Firebase latency.
+- Isolated profiling checks on mocked Chromium (60 Hotspotting events, 1,000 contacts, 6,000 interactions): reusing matching/progress calculations cut median list render time from 1,292 ms to 829 ms with identical card order, availability and counts. A separate archived-prospecting fixture avoided about 96 ms of needless comparison per check when no conflict existed. Both measure the individual change under fixture load, not expected production times.
+- Tested a 22-action metric burst, unchanged history and backup, recovery after reload, account-key isolation, Reduce Motion, and 320/390/430px light and dark layouts. Also ran Campaigns, Schedule, booking/return, Market and GCI browser regressions and the module checks for archive, conflict, schedule and worker behaviour.
+- ZIP verified for syntax, local imports/assets, manifest/icon dimensions, all 30 cache entries, version consistency and complete CRC. Browser worker upgrade and offline shell tested with mocks, not a live account.
+- Remaining audit items: some Market-only actions still use the general save path; prospecting can prepare a large snapshot before it is needed. Left these alone until targeted recovery/dirty-state tests cover immediate app close, pending imports and failed saves. The existing live leaderboard publication and cloud schemas were not changed.
+
+Changed files
+- app.js: targeted Today updates, compatible checkpoint encoding, repeated Market/Schedule work removed, conditional reconciliation, version.
+- sync-health.js: compare archive snapshots lazily only for eligible conflicts.
+- operating-system-checks.mjs: conflict guard regression check and version.
+- index.html, runtime.js, service-worker.js: release/version and cache markers.
+- prospecting-storage.js: release marker only; no archive-engine behaviour change.
+- BETA-INSTALL.txt: this debrief, with prior release notes retained.
+
+No Firebase Console, auth, Firestore path/rules/index, Apps Script, Android files or GitHub Pages settings changes are required. Nothing deployed or pushed.
+
+--- Previous release notes ---
+
 AGNT v2.27.0 | Leaner Background Sync Beta
 Built only from AGNT v2.26.0 Stability & Responsiveness Beta.
 Baseline ZIP SHA-256: a5d7be8faef0e8c50f50a248246521073729f1757b155c53a6ad8f921a504448

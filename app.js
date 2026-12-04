@@ -407,7 +407,7 @@ function cacheVerifiedTeamState(){
 function forgetCachedTeamState(userId=uid){try{localStorage.removeItem(teamStateCacheKey(userId))}catch{}}
 function resetMarketPulseAutomationState(){marketPulseAutomation={state:'unavailable',email:'',lastImportedAt:0,lastImportedDate:'',lastImportedCount:0,lastImportedNewCount:0,error:''};marketPulseInboxQueue=Promise.resolve();marketPulseInboxQueuedIds=new Set();marketPulseIdentityRegistrationPending=false}
 function resetDailyBriefingSyncState(){dailyBriefingDaysReady=false;dailyBriefingMarketReady=false;dailyBriefingFallback=false;clearTimeout(returningSnapshotTimer);clearInterval(returningSnapshotCountdownTimer);returningSnapshotTimer=returningSnapshotCountdownTimer=null;returningSnapshotEndsAt=0;document.body?.classList.remove('daily-briefing-open');$('#app')?.removeAttribute('inert');const screen=$('#returningSnapshotScreen');screen?.classList.add('hidden');screen?.classList.remove('is-leaving','is-running');screen?.setAttribute('aria-hidden','true')}
-function resetState(){marketRetentionDay='';marketRetentionExpiredIds=new Set();resetAccountTransientState();clearWorkflowReturns();resetDailyBriefingSyncState();resetMarketPulseAutomationState();invalidateSellerPriorityCache({schedule:false});days={};targets={...DEFAULTS};workDays=[...DEFAULT_WORK_DAYS];agentName='';agentMobile='';calendarPreference='outlook';appearancePreference=normaliseAppearance(safeAppearance());applyAppearance(appearancePreference,{persist:false});leaderboardEntries=[];marketPulseEvents=[];marketPulseHistory=[];marketPulseLedger=[];selectedBroadcastContext=null;selectedKnockingStreetKey='';accountMode='unconfigured';teamId=null;teamRole=null;teamName='';teamJoinCode='';teamLayerStatus='idle';teamLayerError='';teamOnboardingActive=false;teamSetupBusy=false;teamSetupReturnFocus=null;pendingTeamJoin=null;teamMembers=[];teamMembersStatus='idle';teamMembersError='';teamMembersDataSignature='';subscribedMembershipTeamId='';subscribedMembersTeamId='';appointmentAssignees=[];assignedTeamAppointments=[];assignedTeamTasks=[];pendingTeamAppointmentNotice=null;teamAppointmentNoticeOpen=false;teamAppointmentNoticeReturnState=null;dismissedTeamAppointmentNotices=new Set();subscribedAppointmentTeamId='';pendingAppointmentAssignment=null;teamManagerOpen=false;teamManagerReturnFocus=null;pendingTeamMemberRemoval=null;teamMemberActionBusy=false;teamLeaveBusy=false;teamLeaveReturnFocus=null;teamInviteRefreshBusy=false;teamInviteRefreshReturnFocus=null;teamDeleteBusy=false;teamDeleteReturnFocus=null;subscribedTeamId='';teamLeaderboardDataSignature='';leaderboardListRenderMarkup='';buyerQuickFilter='All';buyerBrowseMode='active';buyerFilterState=defaultBuyerFilters();pendingBuyerEditorContext=null;prospectTodayMode='dashboard';marketReviewFilter='all';marketPageMode='hub';myMarketFilter='current';myMarketSuburb='';myMarketCategory='';myMarketLimit=30;myMarketDetailKey='';myMarketListScroll=0;if($('#myMarketEstimateContact'))$('#myMarketEstimateContact').value='';marketPulseReturnTarget='hotspotting';homeQuickProspectorReturn=false;appointmentHistoryMode=null;appointmentQuickReturnHome=false;selectedDate=todayKey();appointmentDate=selectedDate;maintenanceDayKey=todayKey()}
+function resetState(){marketRetentionDay='';marketRetentionExpiredIds=new Set();resetAccountTransientState();clearWorkflowReturns();resetDailyBriefingSyncState();resetMarketPulseAutomationState();invalidateSellerPriorityCache({schedule:false});days={};dayCheckpointSource=null;dayCheckpointRows.clear();targets={...DEFAULTS};workDays=[...DEFAULT_WORK_DAYS];agentName='';agentMobile='';calendarPreference='outlook';appearancePreference=normaliseAppearance(safeAppearance());applyAppearance(appearancePreference,{persist:false});leaderboardEntries=[];marketPulseEvents=[];marketPulseHistory=[];marketPulseLedger=[];selectedBroadcastContext=null;selectedKnockingStreetKey='';accountMode='unconfigured';teamId=null;teamRole=null;teamName='';teamJoinCode='';teamLayerStatus='idle';teamLayerError='';teamOnboardingActive=false;teamSetupBusy=false;teamSetupReturnFocus=null;pendingTeamJoin=null;teamMembers=[];teamMembersStatus='idle';teamMembersError='';teamMembersDataSignature='';subscribedMembershipTeamId='';subscribedMembersTeamId='';appointmentAssignees=[];assignedTeamAppointments=[];assignedTeamTasks=[];pendingTeamAppointmentNotice=null;teamAppointmentNoticeOpen=false;teamAppointmentNoticeReturnState=null;dismissedTeamAppointmentNotices=new Set();subscribedAppointmentTeamId='';pendingAppointmentAssignment=null;teamManagerOpen=false;teamManagerReturnFocus=null;pendingTeamMemberRemoval=null;teamMemberActionBusy=false;teamLeaveBusy=false;teamLeaveReturnFocus=null;teamInviteRefreshBusy=false;teamInviteRefreshReturnFocus=null;teamDeleteBusy=false;teamDeleteReturnFocus=null;subscribedTeamId='';teamLeaderboardDataSignature='';leaderboardListRenderMarkup='';buyerQuickFilter='All';buyerBrowseMode='active';buyerFilterState=defaultBuyerFilters();pendingBuyerEditorContext=null;prospectTodayMode='dashboard';marketReviewFilter='all';marketPageMode='hub';myMarketFilter='current';myMarketSuburb='';myMarketCategory='';myMarketLimit=30;myMarketDetailKey='';myMarketListScroll=0;if($('#myMarketEstimateContact'))$('#myMarketEstimateContact').value='';marketPulseReturnTarget='hotspotting';homeQuickProspectorReturn=false;appointmentHistoryMode=null;appointmentQuickReturnHome=false;selectedDate=todayKey();appointmentDate=selectedDate;maintenanceDayKey=todayKey()}
 function safeJsonParse(value,fallback){try{return JSON.parse(value)}catch{return fallback}}
 const CONTACT_DRAFT_FIELDS=['name','phone','email','address','source','stage','temperature','motivation','sellingTimeframe','tags','nextFollowUp','notes'];
 function contactDraftStorageKey(userId=uid){return`${storagePrefix(userId)}contact-draft-v1`}
@@ -501,7 +501,7 @@ function flushCloudVisuals(){
     if(changes.has('profile'))renderAll();else if(changes.has('days'))renderDayViews();
     if(changes.has('prospecting')){
       const view=activeViewId();
-      if(view==='prospectingView'){if(!changes.has('profile'))renderProspecting();renderMarketPulse()}
+      if(view==='prospectingView'&&!changes.has('profile'))renderProspecting();
       if(view==='appointmentsView'&&!changes.has('profile')&&!changes.has('days'))renderAppointments();
       if(!changes.has('profile')&&!changes.has('days')){
         if(view==='todayView')renderToday();
@@ -570,12 +570,27 @@ async function restoreProspectingDevice(owner){
     if(cached){if(!['prospects','interactions','marketPulseEvents','marketPulseHistory'].every(key=>Array.isArray(cached[key])))throw new Error('Invalid device archive');prospects=normaliseProspects(cached.prospects);prospectInteractions=normaliseProspectInteractions(cached.interactions);marketPulseEvents=normaliseMarketPulseEvents(cached.marketPulseEvents);marketPulseHistory=normaliseMarketPulseHistory(cached.marketPulseHistory);marketPulseLedger=normaliseLedger(cached.marketPulseLedger);deviceArchiveEnabled.add(owner)}
   }catch(err){if(uid===owner&&accountStateEpoch===epoch)deviceArchiveReadFailures.add(owner);console.error('Device archive load failed',err);toast('Device archive unavailable. AGNT will check cloud sync before importing.')}
 }
-function saveLocal(scope='all'){
+// Keep the existing days and backup JSON format. Only reuse encoded rows for
+// manual metric saves; other writers still normalise and checkpoint all rows.
+let dayCheckpointSource=null,dayCheckpointRows=new Map();
+function serialiseDayCheckpoint(reuseRows=false){
+  const previous=reuseRows&&dayCheckpointSource===days?dayCheckpointRows:null;
+  const next=new Map(),parts=[];
+  for(const [key,day] of Object.entries(days)){
+    if(!validDateKey(key))continue;
+    const old=previous?.get(key);
+    const row=old&&old.day===day?old:{day,json:JSON.stringify(key)+':'+JSON.stringify(normaliseDayRecord(day,key))};
+    next.set(key,row);parts.push(row.json);
+  }
+  dayCheckpointSource=days;dayCheckpointRows=next;
+  return '{'+parts.join(',')+'}';
+}
+function saveLocal(scope='all',{reuseDayRows=false}={}){
   agntReminderDirty=true;
   const prefix=storagePrefix(uid);let ok=true;
   const put=(name,read)=>{if(!writeRecord(prefix+name,read))ok=false};
   if(scope==='all'||scope==='days'){
-    put('days',()=>{const value=JSON.stringify(normaliseDaysMap(days));let previous=null;try{previous=localStorage.getItem(prefix+'days')}catch{}
+    put('days',()=>{const value=serialiseDayCheckpoint(reuseDayRows);let previous=null;try{previous=localStorage.getItem(prefix+'days')}catch{}
       if(previous&&previous!==value)writeOptionalRecord(prefix+'days-backup',()=>previous);return value});
     put('dirty-days',()=>JSON.stringify([...dirtyDayKeys]));
   }
@@ -888,7 +903,10 @@ async function persistDayToCloud(k,clean,{quiet=false}={}){
 async function saveDay(k,{quiet=false,awaitCloud=true,render=true,changedMetric=''}={}){
   if(!validDateKey(k))return;
   const clean={...dayData(k),clientUpdatedAt:Date.now()};days[k]=clean;markDayDirty(k);
-  saveLocal('days');if(render)renderDayViews({changedMetric});
+  const metricTap=render&&Boolean(changedMetric)&&activeViewId()==='todayView'&&k===selectedDate;
+  saveLocal('days',{reuseDayRows:Boolean(changedMetric)});
+  if(metricTap)renderTodayMetricChange(changedMetric);
+  else if(render)renderDayViews();
   if(window.webkit?.messageHandlers?.agntReminderTools)queueMicrotask(()=>updateAGNTPhoneNotifications());
   if(!cloud)return;
   const queuedUid=uid,queuedUser=currentUser,queuedEpoch=accountStateEpoch,previous=daySaveChains.get(k)||Promise.resolve();
@@ -1130,18 +1148,6 @@ async function changeMetric(metric,delta){if(!canEditDate(selectedDate))return l
 async function toggleTimer(){if(!canEditDate(selectedDate))return lockedToast();const d=dayData(selectedDate);if(d.timerStartedAt){d.knockSeconds=liveKnockSeconds(d);d.timerStartedAt=null;addEvent(d,'knock','Knocking paused')}else{d.timerStartedAt=Date.now();d.alarmPlayed=false;addEvent(d,'knock','Knocking started')}days[selectedDate]=d;haptic(18);await saveDay(selectedDate,{awaitCloud:false});ensureTick()}
 async function resetKnock(){if(!canEditDate(selectedDate))return lockedToast();if(!confirm('Reset knocking time for this date?'))return;const d=dayData(selectedDate);d.knockSeconds=0;d.timerStartedAt=null;d.alarmPlayed=false;addEvent(d,'knock','Knocking reset');days[selectedDate]=d;await saveDay(selectedDate);ensureTick()}
 async function finaliseExpiredTimers({awaitCloud=false}={}){const today=todayKey();for(const [k,raw] of Object.entries(days)){if(k<today&&raw?.timerStartedAt){const d=dayData(k);d.knockSeconds=liveKnockSeconds(d);d.timerStartedAt=null;d.alarmPlayed=true;addEvent(d,'knock','Knocking stopped automatically at day close');days[k]=d;await saveDay(k,{quiet:true,awaitCloud,render:false})}}}
-const metricNumberMotion=new WeakMap();
-function updateMetricNumber(id,value,animate){
-  const node=$(id),previous=node.textContent;
-  if(previous===String(value))return;
-  metricNumberMotion.get(node)?.cancel();
-  node.textContent=value;
-  if(!animate||!canPlayWorkspaceMotion()||!node.animate)return;
-  const offset=Number(previous)<value?2:-2;
-  metricNumberMotion.set(node,node.animate([{opacity:.76,translate:`0 ${offset}px`},{opacity:1,translate:'0 0'}],{
-    duration:140,easing:WORKSPACE_MOTION_EASE
-  }));
-}
 function updateMetricRing(ring,actual,pace,animate=false){
   const previous=ring.style.getPropertyValue('--actual');
   if(previous!==String(actual)){
@@ -1362,23 +1368,11 @@ function updateBackTodayVisibility(viewId=activeViewId()){
   const button=$('#backToday'),dateView=['todayView','scheduleView','appointmentsView'].includes(viewId),viewedDate=viewId==='appointmentsView'?appointmentDate:selectedDate,required=dateView&&viewedDate!==todayKey();if(!button)return;
   button.classList.toggle('hidden',!dateView);button.classList.toggle('is-placeholder',dateView&&!required);button.disabled=!required;button.setAttribute('aria-hidden',String(!required));button.tabIndex=required?0:-1;
 }
-function renderToday({changedMetric=''}={}){
-  const d=dayData(selectedDate),score=completion(selectedDate),kt=rollingKnockTarget(selectedDate),secs=liveKnockSeconds(d),wk=weekSummary();
-  const past=isPastDate(selectedDate),scheduled=isWorkDayKey(selectedDate),locked=past||!scheduled,offDayOpportunityMode=!past&&!scheduled&&selectedDate===todayKey();
-  updateTopbar();
-  updateBackTodayVisibility();
-  $('#lockBadge').classList.toggle('hidden',!past);$('#lockBadge').textContent='LOCKED';
-  $('#dayScheduleStatus')?.classList.toggle('hidden',scheduled||past);
-  $('#todayView').classList.toggle('date-locked',locked);
-  $('#todayView').classList.toggle('off-day-opportunity-mode',offDayOpportunityMode);
-  $('.dashboard .score-week')?.classList.toggle('hidden',offDayOpportunityMode);
-  $('.dashboard .metrics')?.classList.toggle('hidden',offDayOpportunityMode);
-  $('#offDayConversations')?.classList.toggle('hidden',!offDayOpportunityMode);
-  if(offDayOpportunityMode)renderOffDayHome();
+function renderTodayScore(score,changedMetric=''){
   if($('#welcomeMessage')){
     const trackState=dayTrackState(selectedDate);
     const labels={on:'ON TRACK',risk:'AT RISK',off:'OFF TRACK'};
-    $('#welcomeMessage').textContent=labels[trackState];
+    setRenderedText('#welcomeMessage',labels[trackState]);
     $('#welcomeMessage').classList.toggle('track-on',trackState==='on');
     $('#welcomeMessage').classList.toggle('track-risk',trackState==='risk');
     $('#welcomeMessage').classList.toggle('track-off',trackState==='off');
@@ -1390,21 +1384,58 @@ function renderToday({changedMetric=''}={}){
     scoreBar.style.width=scoreWidth;
   }
   scoreBar.classList.toggle('complete',score>=100);
-  for(const m of ['calls','connects','data']){
+}
+function renderTodayMetricRow(m,d,past,scheduled,animate=false){
     const val=d[m],target=targets[m],p=pct(val,target),rem=Math.max(0,target-val);
-    updateMetricNumber(`#${m}Value`,val,changedMetric===m);
-    $(`#${m}TargetLabel`).textContent=`/${target}`;
-    $(`#${m}TargetText`).textContent=past?'Final Result':(!scheduled?'No Target Today':metricRemainingText(val,target));
+    setRenderedText(`#${m}Value`,val);
+    setRenderedText(`#${m}TargetLabel`,`/${target}`);
+    setRenderedText(`#${m}TargetText`,past?'Final Result':(!scheduled?'No Target Today':metricRemainingText(val,target)));
     const ring=$(`#${m}Percent`);
     const paceNow=new Date(),pacePct=(selectedDate===todayKey()&&scheduled)?(paceNow>=workdayEnd(paceNow)?100:Math.min(100,Math.round(expectedAt(m,target,paceNow)/Math.max(1,target)*100))):0;
     setRenderedText(`#${m}Percent`,`${p}%`);
     ring.classList.add('metric-ring');
-    updateMetricRing(ring,p,pacePct,changedMetric===m);
+    updateMetricRing(ring,p,pacePct,animate);
     ring.setAttribute('role','img');
     ring.setAttribute('aria-label',`${m.charAt(0).toUpperCase()+m.slice(1)}: ${p}% complete, expected pace ${pacePct}%, target ${target}`);
-    $(`#${m}Pace`).textContent=past?'Day Locked':(!scheduled?'Not Scheduled':metricPaceText(val,target,m));
+    setRenderedText(`#${m}Pace`,past?'Day Locked':(!scheduled?'Not Scheduled':metricPaceText(val,target,m)));
     document.querySelector(`[data-metric="${m}"]`).classList.toggle('complete',rem===0);
-  }
+}
+let todayMetricDetailTimer=null;
+function renderTodayMetricChange(metric){
+  const date=selectedDate,owner=uid,epoch=accountStateEpoch,day=dayData(date);
+  renderTodayMetricRow(metric,day,isPastDate(date),isWorkDayKey(date),true);
+  renderTodayScore(completion(date),metric);
+  // Keep the number and its progress visible during a tap burst. Refresh
+  // supporting context once, only if that same account/day is still on screen.
+  clearTimeout(todayMetricDetailTimer);
+  todayMetricDetailTimer=setTimeout(()=>{
+    todayMetricDetailTimer=null;
+    if(owner!==uid||epoch!==accountStateEpoch||date!==selectedDate||activeViewId()!=='todayView')return;
+    renderTodayMetricDetails();
+  },120);
+}
+function renderTodayMetricDetails(){
+  renderDayTrend();
+  renderLeaderboardPosition();
+  setRenderedText('#momentumWhisper',momentumWhisper());
+  renderNowCard();
+}
+function renderToday({changedMetric=''}={}){
+  clearTimeout(todayMetricDetailTimer);todayMetricDetailTimer=null;
+  const d=dayData(selectedDate),score=completion(selectedDate),kt=rollingKnockTarget(selectedDate),secs=liveKnockSeconds(d);
+  const past=isPastDate(selectedDate),scheduled=isWorkDayKey(selectedDate),locked=past||!scheduled,offDayOpportunityMode=!past&&!scheduled&&selectedDate===todayKey();
+  updateTopbar();
+  updateBackTodayVisibility();
+  $('#lockBadge').classList.toggle('hidden',!past);$('#lockBadge').textContent='LOCKED';
+  $('#dayScheduleStatus')?.classList.toggle('hidden',scheduled||past);
+  $('#todayView').classList.toggle('date-locked',locked);
+  $('#todayView').classList.toggle('off-day-opportunity-mode',offDayOpportunityMode);
+  $('.dashboard .score-week')?.classList.toggle('hidden',offDayOpportunityMode);
+  $('.dashboard .metrics')?.classList.toggle('hidden',offDayOpportunityMode);
+  $('#offDayConversations')?.classList.toggle('hidden',!offDayOpportunityMode);
+  if(offDayOpportunityMode)renderOffDayHome();
+  renderTodayScore(score,changedMetric);
+  for(const m of ['calls','connects','data'])renderTodayMetricRow(m,d,past,scheduled,changedMetric===m);
   $('#knockValue').textContent=fmtTimer(secs);
   $('#knockTargetText').textContent=past?'Final Result':(!scheduled?'No Target Today':knockRemainingText(Math.floor(secs/60),kt));
   $('#knockRemaining').textContent=past?'Day Locked':(!scheduled?'Not Scheduled':knockPaceText(Math.floor(secs/60),kt));
@@ -1420,18 +1451,15 @@ function renderToday({changedMetric=''}={}){
   }
   const timerButton=$('#timerButton');
   const timerRunning=!!d.timerStartedAt&&!locked;
-  timerButton.innerHTML=timerRunning
+  setRenderedMarkup(timerButton,timerRunning
     ? '<svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="6" width="3.25" height="12" rx="1"/><rect x="13.25" y="6" width="3.25" height="12" rx="1"/></svg>'
-    : '<svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 17 12l-8.5 5.5Z"/></svg>';
+    : '<svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 17 12l-8.5 5.5Z"/></svg>');
   timerButton.setAttribute('aria-label',past?'Knocking timer locked':(!scheduled?'Knocking timer unavailable today':(timerRunning?'Pause knocking timer':'Start knocking timer')));
   timerButton.title=past?'Locked':(!scheduled?'Off day':(timerRunning?'Pause':(knockingSessionActive?'Resume Session':'Start')));
   if(!timerRunning&&knockingSessionActive)timerButton.setAttribute('aria-label','Resume knocking session');
   timerButton.classList.toggle('running',timerRunning);
   $$('[data-action], #timerButton, #resetKnock').forEach(el=>{el.disabled=locked;el.setAttribute('aria-disabled',String(locked))});
-  renderDayTrend();
-  renderLeaderboardPosition();
-  if($('#momentumWhisper'))$('#momentumWhisper').textContent=momentumWhisper();
-  renderNowCard();
+  renderTodayMetricDetails();
 }
 function recentWorkKeys(endKey=selectedDate,count=8){
   const out=[],d=parseKey(endKey);
@@ -2294,7 +2322,6 @@ function timelinePlanItemMarkup(item,status){
   return `<article class="timeline-item ${status} ${escapeHtml(item.kind)} plan-item${status==='current'?' time-active':''}" data-plan-id="${escapeHtml(item.id)}"><time><b>${escapeHtml(timelineTimeLabel(item.minutes))}</b><i>${escapeHtml(timelineTimeLabel(item.minutes+(item.duration||15)))}</i></time>${markerHtml}<div class="timeline-plan-copy"><div class="schedule-row-labels"><span class="timeline-item-kicker">${escapeHtml(coachSentenceCase(kicker).replace(/marketpulse/gi,'MarketPulse'))}</span>${scheduleStatusMarkup(status,item)}</div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.meta)}</small>${buyerDetails}${timelinePlanStreetsMarkup(item.streets)}${actions}</div></article>`;
 }
 let dayPlanPriorityContext;
-function campaignWorkloadUnplaced(date){return !!operatingSystem.scheduleWorkload(date)&&(!document.querySelector('[data-plan-id="campaign-work"]')||!!document.querySelector('[data-plan-id="campaign-work"][data-unplaced]'));}
 function renderTimeline(){agntReminderDirty=true;
   associateProfiles.renderSchedule();
   if(sellerPriorityDecisionPending)return;
@@ -2331,8 +2358,7 @@ function renderTimeline(){agntReminderDirty=true;
     return `<article class="timeline-item ${status} ${item.kind}${timeActive}"><time>${escapeHtml(timelineTimeLabel(item.minutes))}</time>${markerHtml}<div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.meta)}</small>${call}</div></article>`;
   }).join(''):'<div class="empty"><strong>Schedule clear</strong><small>Appointments and follow-ups for this date will appear here.</small></div>';
   setRenderedMarkup($('#dailyTimeline'),html);
-  operatingSystem.renderSchedule();
-  if(campaignWorkloadUnplaced(selectedDate))$('#schedulePlanSummary').textContent+=' · campaign work unplaced';
+  if(summary&&items.some(item=>item.kind==='campaign-work'&&item.unplaced))summary.textContent+=' · campaign work unplaced';
 
 }
 
@@ -4356,14 +4382,15 @@ function renderMarketPulse(){
   renderedHotSpottingDay=sydneyDateKey();
   const events=hotSpottingQueueEvents(marketPulseEvents,renderedHotSpottingDay),matchesByEvent=new Map(events.map(event=>[event,marketMatches(event)]));
   events.sort((a,b)=>{const ap=hotSpottingPriority(a,matchesByEvent.get(a).length),bp=hotSpottingPriority(b,matchesByEvent.get(b).length);return bp.score-ap.score||b.createdAt-a.createdAt});
-  const matched=events.reduce((n,event)=>n+matchesByEvent.get(event).length,0),remaining=events.reduce((n,event)=>{const matches=matchesByEvent.get(event),progress=marketSessionProgress(event,matches);return n+progress.remaining},0);
+  const progressByEvent=new Map(events.map(event=>[event,marketSessionProgress(event,matchesByEvent.get(event))]));
+  const matched=events.reduce((n,event)=>n+matchesByEvent.get(event).length,0),remaining=events.reduce((n,event)=>n+progressByEvent.get(event).remaining,0);
   $('#marketPulseEventCount').textContent=events.length;
   $('#marketPulseMatchSummary').textContent=events.length?`${events.length} market event${events.length===1?'':'s'} · ${matched} matching contact${matched===1?'':'s'}`:'Paste an email to find matching contacts.';
   const readyCount=$('#hotSpottingReadyCount'),readyLabel=$('#hotSpottingReadyLabel');if(readyCount)readyCount.textContent=remaining;if(readyLabel)readyLabel.textContent=remaining===1?'client ready':'clients ready';
   const previousMarkup=renderedMarkup.get(list);
   const expandedEvents=new Set([...list.querySelectorAll('.market-pulse-completed-disclosure[open]')].map(details=>details.parentElement.dataset.marketEventId));
   setRenderedMarkup(list,events.length?events.map(event=>{
-    const matches=matchesByEvent.get(event),progress=marketSessionProgress(event,matches),eventRemaining=progress.remaining,marketFollowUps=progress.complete?0:matches.filter(person=>!progress.workedIds.has(person.id)&&marketTriggeredFollowUp(event,person.id)).length,recency=relativeEventRecency(event),priority=hotSpottingPriority(event,matches.length),buttonLabel=progress.active?'Active Session':'Start Session',buttonClass=progress.active?'primary market-session-active-btn':'primary market-session-start-btn',bulkSmsReady=marketPulseBulkSmsHasMobile(event.id),details=`${marketEventDetailHtml(event)}${marketFollowUps?`<div class="market-followup-ready"><strong>${marketFollowUps}</strong><span>requested market follow-up${marketFollowUps===1?'':'s'} ready first</span></div>`:''}<div class="hotspot-opportunity-summary"><span><strong>${eventRemaining}</strong> remaining</span><span><strong>${formatEstimatedTime(estimatedMinutes(eventRemaining))}</strong> session</span><span class="priority-${priority.label.toLowerCase()}"><strong>${priority.label}</strong> priority</span><span><strong>${recency.label}</strong> event</span></div>`;
+    const matches=matchesByEvent.get(event),progress=progressByEvent.get(event),eventRemaining=progress.remaining,marketFollowUps=progress.complete?0:matches.filter(person=>!progress.workedIds.has(person.id)&&marketTriggeredFollowUp(event,person.id)).length,recency=relativeEventRecency(event),priority=hotSpottingPriority(event,matches.length),buttonLabel=progress.active?'Active Session':'Start Session',buttonClass=progress.active?'primary market-session-active-btn':'primary market-session-start-btn',bulkSmsReady=!progress.complete&&matches.some(person=>!progress.workedIds.has(person.id)&&usableBulkSmsPhone(person)),details=`${marketEventDetailHtml(event)}${marketFollowUps?`<div class="market-followup-ready"><strong>${marketFollowUps}</strong><span>requested market follow-up${marketFollowUps===1?'':'s'} ready first</span></div>`:''}<div class="hotspot-opportunity-summary"><span><strong>${eventRemaining}</strong> remaining</span><span><strong>${formatEstimatedTime(estimatedMinutes(eventRemaining))}</strong> session</span><span class="priority-${priority.label.toLowerCase()}"><strong>${priority.label}</strong> priority</span><span><strong>${recency.label}</strong> event</span></div>`;
     if(progress.complete){const completionMeta=[`${progress.called} call${progress.called===1?'':'s'}`,`${progress.sms} SMS`,progress.skipped?`${progress.skipped} skipped`:''].filter(Boolean).join(' · ');return`<article class="market-pulse-card market-session-complete-card" data-market-event-id="${escapeHtml(event.id)}">${marketPulseCardHeadingMarkup(event)}<details class="market-pulse-completed-disclosure"><summary><span><strong>Completed</strong><small>${completionMeta}</small></span><i aria-hidden="true">›</i></summary><div class="market-pulse-card-content">${details}</div></details></article>`}
     return`<article class="market-pulse-card${progress.active?' market-session-active-card':''}" data-market-event-id="${escapeHtml(event.id)}">${marketPulseCardHeadingMarkup(event)}<div class="market-pulse-card-content">${details}<div class="market-pulse-card-actions"><button class="${buttonClass}" type="button" data-start-market-session="${escapeHtml(event.id)}" ${matches.length?'':'disabled'}>${matches.length?buttonLabel:'No Matching Contacts'}</button><button class="secondary market-bulk-sms-btn" type="button" data-market-bulk-sms="${escapeHtml(event.id)}" aria-label="Open Bulk SMS" title="Bulk SMS" ${bulkSmsReady?'':'disabled'}>${bulkSmsMessageIconMarkup()}</button><button class="secondary market-session-skip-btn" type="button" data-skip-market-session="${escapeHtml(event.id)}" aria-label="Skip and complete Market Updates session for ${escapeHtml(event.address)}">Skip</button></div></div></article>`
   }).join(''):'<div class="prospect-empty"><strong>No market updates opportunities yet</strong><small>Paste today’s email below, then tap Find Opportunities.</small></div>');
@@ -5291,7 +5318,8 @@ function marketPulseBulkSmsContacts(eventId=''){
   const matches=marketMatches(event),worked=marketSessionProgress(event,matches).workedIds;
   return matches.filter(person=>!worked.has(person.id)).sort((a,b)=>Number(Boolean(marketTriggeredFollowUp(event,b.id)))-Number(Boolean(marketTriggeredFollowUp(event,a.id)))||a.name.localeCompare(b.name,'en-AU'))
 }
-function marketPulseBulkSmsHasMobile(eventId=''){return marketPulseBulkSmsContacts(eventId).some(person=>String(primaryProspectPhone(person)||'').replace(/\D/g,'').length>=9)}
+function usableBulkSmsPhone(person){return String(primaryProspectPhone(person)||'').replace(/\D/g,'').length>=9}
+function marketPulseBulkSmsHasMobile(eventId=''){return marketPulseBulkSmsContacts(eventId).some(usableBulkSmsPhone)}
 function marketPulseBulkSmsTemplate(event={}){const property=[event.address,event.suburb].filter(Boolean).join(', '),name=hotSpotSmsAgentName();return`Hi {{FirstName}},\n\n${name} from McGrath here. Just a quick heads up that ${property} ${hotSpotSmsEventPhrase(event)}${hotSpotSmsPricePhrase(event)}${hotSpotSmsMovementPhrase(event)}${hotSpotSmsAuctionPhrase(event)}.\n\nIf you have any questions or would like to know what this means for your property, please don’t hesitate to let me know.\n\nThanks,\n${name} | McGrath`}
 function openMarketPulseBulkSms(eventId=''){const broadcastEntry=captureWorkflowPlace();
   const event=marketPulseBulkSmsEvent(eventId),contacts=marketPulseBulkSmsContacts(eventId);if(!event)return toast('This MarketPulse activity is no longer available');if(!contacts.length)return toast('Every matching contact has already been worked');if(!marketPulseBulkSmsHasMobile(eventId))return toast('No remaining contact has a valid mobile number');
@@ -5509,7 +5537,7 @@ function renderProspecting(){
   const today=todayKey(),active=activeProspects(),overdue=active.filter(p=>p.nextFollowUp&&p.nextFollowUp<today).length,due=active.filter(p=>p.nextFollowUp===today).length,hot=active.filter(p=>p.temperature==='Hot').length,followUps=dueProspectFollowUps(),pipeline=getDailyProspectPipeline(),remainingPipeline=pipeline.filter(id=>!prospectContactedToday(id));
   $('#prospectingOverdue').textContent=overdue;$('#prospectingToday').textContent=due;$('#prospectingHot').textContent=hot;$('#prospectingDueCount').textContent=remainingPipeline.length;$('#prospectingDueLabel').textContent=remainingPipeline.length===1?'client ready':'clients ready';
   const pipelineSessionActive=prospectSessionActive&&!cleanText(prospectSessionContext?.eventId,160),pipelineSessionComplete=Boolean(pipeline.length)&&remainingPipeline.length===0,pipelineSessionButton=$('#startProspectingSession');if(pipelineSessionButton){pipelineSessionButton.textContent=pipelineSessionComplete?'Session Complete':pipelineSessionActive?'Active Session':'Start Session';pipelineSessionButton.classList.remove('market-session-start-btn','market-session-active-btn','market-session-complete-btn');pipelineSessionButton.classList.add(pipelineSessionComplete?'market-session-complete-btn':pipelineSessionActive?'market-session-active-btn':'market-session-start-btn');pipelineSessionButton.disabled=pipelineSessionComplete}
-  const hotSpottingEvents=hotSpottingQueueEvents().filter(event=>marketMatches(event).length),hotSpottingRemaining=hotSpottingEvents.map(event=>{const matches=marketMatches(event),progress=marketSessionProgress(event,matches);return progress.remaining}),hotSpottingReady=hotSpottingRemaining.reduce((total,remaining)=>total+remaining,0),hotSpottingComplete=Boolean(hotSpottingEvents.length)&&hotSpottingRemaining.every(remaining=>remaining===0),hotSpottingActive=!hotSpottingComplete&&hotSpottingEvents.some(event=>Boolean(event.sessionStartedAt)&&!event.sessionCompletedAt),hotSpottingButton=$('#openHotSpotting');if($('#hotSpottingReadyCount'))$('#hotSpottingReadyCount').textContent=hotSpottingReady;if($('#hotSpottingReadyLabel'))$('#hotSpottingReadyLabel').textContent=hotSpottingReady===1?'client ready':'clients ready';if(hotSpottingButton){hotSpottingButton.textContent='View updates';hotSpottingButton.classList.remove('market-session-start-btn','market-session-active-btn','market-session-complete-btn');hotSpottingButton.classList.add(hotSpottingComplete?'market-session-complete-btn':hotSpottingActive?'market-session-active-btn':'market-session-start-btn')}
+  const hotSpottingMatches=hotSpottingQueueEvents().map(event=>({event,matches:marketMatches(event)})).filter(row=>row.matches.length),hotSpottingEvents=hotSpottingMatches.map(row=>row.event),hotSpottingRemaining=hotSpottingMatches.map(({event,matches})=>marketSessionProgress(event,matches).remaining),hotSpottingReady=hotSpottingRemaining.reduce((total,remaining)=>total+remaining,0),hotSpottingComplete=Boolean(hotSpottingEvents.length)&&hotSpottingRemaining.every(remaining=>remaining===0),hotSpottingActive=!hotSpottingComplete&&hotSpottingEvents.some(event=>Boolean(event.sessionStartedAt)&&!event.sessionCompletedAt),hotSpottingButton=$('#openHotSpotting');if($('#hotSpottingReadyCount'))$('#hotSpottingReadyCount').textContent=hotSpottingReady;if($('#hotSpottingReadyLabel'))$('#hotSpottingReadyLabel').textContent=hotSpottingReady===1?'client ready':'clients ready';if(hotSpottingButton){hotSpottingButton.textContent='View updates';hotSpottingButton.classList.remove('market-session-start-btn','market-session-active-btn','market-session-complete-btn');hotSpottingButton.classList.add(hotSpottingComplete?'market-session-complete-btn':hotSpottingActive?'market-session-active-btn':'market-session-start-btn')}
   const streak=currentCallStreakSummary();if($('#currentCallStreak'))$('#currentCallStreak').textContent=streak.count;if($('#currentCallStreakMeta'))$('#currentCallStreakMeta').textContent=streak.meta;if($('#agntLiveInsight'))$('#agntLiveInsight').textContent=prospectLiveInsight({overdue,due,hot,remainingPipeline:remainingPipeline.length,hotSpottingReady});
   if($('#pipelineWorkState'))$('#pipelineWorkState').textContent=pipelineSessionActive?`${Math.max(0,prospectSessionIds.length-prospectSessionIndex)} remaining · session active`:pipelineSessionComplete?'Daily pipeline cleared':remainingPipeline.length?`${remainingPipeline.length} remaining · ${formatEstimatedTime(estimatedMinutes(remainingPipeline.length,180))}`:'No pipeline queue waiting';
   if($('#hotSpottingWorkState'))$('#hotSpottingWorkState').textContent=hotSpottingActive?'Live street session in progress':hotSpottingComplete?'All current opportunities completed':hotSpottingReady?`${hotSpottingEvents.length} opportunit${hotSpottingEvents.length===1?'y':'ies'} · ${formatEstimatedTime(estimatedMinutes(hotSpottingReady))}`:'No matching neighbours yet';
@@ -5686,7 +5714,7 @@ async function flushProspectingSave(){
 
 // Resolve only a verified prospecting conflict; a successful read alone is insufficient.
 function reconcileProspectingSync(remoteSignature=lastProspectingSignature,serverVerified=prospectingCloudReady){
-  const context=syncDiagnosticContext(),matches=Boolean(remoteSignature)&&stableSnapshotString(JSON.parse(remoteSignature))===stableSnapshotString(JSON.parse(prospectingSignature()));
+  const context=syncDiagnosticContext(),matches=()=>Boolean(remoteSignature)&&stableSnapshotString(JSON.parse(remoteSignature))===stableSnapshotString(JSON.parse(prospectingSignature()));
   if(syncHealth.reconcileProspecting({matches,serverVerified:serverVerified&&cloud&&Boolean(currentUser),pending:context.prospectingDirty||context.prospectingQueued||context.pendingOperations||context.pendingDays})){
     const health=syncHealth.snapshot({...context,syncError:false});
     syncHasError=Object.values(health.channels).some(row=>row.readError||row.writeError);
@@ -6687,7 +6715,6 @@ function handleAppSuspend(){
   $$('[data-metric-sweep]').forEach(ring=>ring.removeAttribute('data-metric-sweep'));
   $('#leaderboardRing')?.removeAttribute('data-period-sweep');
   $('#leaderboardPeriodIndicator')?.removeAttribute('data-slide');
-  for(const metric of ['calls','connects','data'])metricNumberMotion.get($(`#${metric}Value`))?.cancel();
   resumeEpoch++;persistOpenContactDraft();if(buyerSession.active)saveBuyerSession();if(pendingProspectingPayload)flushProspectingSave();
 }
 async function handleAppResume(){
@@ -7541,7 +7568,7 @@ $('#settingsView').addEventListener('change',event=>{const field=event.target;if
 $('#saveSettings').onclick=async()=>{const fields=['callsTarget','connectsTarget','dataTarget','weeklyKnockTarget'];const invalid=fields.find(id=>{const value=Number($('#'+id).value);return !Number.isSafeInteger(value)||value<=0});if(invalid){toast('Enter a whole number greater than zero for every target.');$('#'+invalid).focus();return}const savingOwner=uid,savingEpoch=accountStateEpoch;const selectedWorkDays=normaliseWorkDays($$('[name=workDay]:checked').map(el=>Number(el.value)));if(!selectedWorkDays.length)return toast('Choose at least one tracking day');agentName=$('#agentName').value.trim()||displayAgentName();agentMobile=cleanText($('#agentMobile').value,50);targets={calls:+$('#callsTarget').value||50,connects:+$('#connectsTarget').value||25,data:+$('#dataTarget').value||10,weeklyKnock:+$('#weeklyKnockTarget').value||240};workDays=selectedWorkDays;calendarPreference=$('[name=calendarPreference]:checked')?.value==='apple'?'apple':'outlook';appearancePreference=normaliseAppearance($('[name=appearancePreference]:checked')?.value);applyAppearance(appearancePreference);settingsDraftFields.clear();await saveTargets();if(uid!==savingOwner||accountStateEpoch!==savingEpoch)return;if(cloud&&accountMode==='team'&&teamId&&uid){try{await setDoc(doc(db,'teams',teamId,'members',uid),{name:agentName,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.error('Team profile name sync failed',err)}}renderAll();toast('Settings saved')};
 $('#signOut').onclick=async()=>{clearActiveSession();await stopPhoneNotifications().catch(()=>{});if(auth?.currentUser)await firebaseSignOut(auth);location.reload()};
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.27.0',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.28.0',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -7659,7 +7686,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'2.27.0',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'2.28.0',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const raw=JSON.parse(await file.text());if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){console.error('Backup import failed',err);toast('Backup could not be read')}};

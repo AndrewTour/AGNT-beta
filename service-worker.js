@@ -1,4 +1,4 @@
-const RELEASE='2.27.0-campaigns-beta';
+const RELEASE='2.28.0-campaigns-beta';
 const CACHE_PREFIX='agnt-beta:'+new URL('./',self.location.href).pathname+':v';
 const CACHE=`${CACHE_PREFIX}${RELEASE}`;
 const SDK_CACHE='agnt-sdk-11.10.0';
@@ -15,9 +15,9 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   await Promise.all(ASSETS.map(async path=>{
     const response=await boundedFetch(new URL(path,self.location.href).href,{cache:'reload'});
     if(path==='./index.html'&&!(await response.clone().text()).includes(`app.js?v=${RELEASE}`))throw new Error('Release HTML mismatch');
-    if(path.startsWith('./app.js?')&&!(await response.clone().text()).includes("appVersion:'2.27.0'"))throw new Error('Release script mismatch');
-    if(path.startsWith('./runtime.js?')&&!(await response.clone().text()).includes("version='2.27.0'"))throw new Error('Runtime script mismatch');
-    if(path==='./prospecting-storage.js'&&!(await response.clone().text()).includes('AGNT archive engine 2.27.0'))throw new Error('Archive engine release mismatch');
+    if(path.startsWith('./app.js?')&&!(await response.clone().text()).includes("appVersion:'2.28.0'"))throw new Error('Release script mismatch');
+    if(path.startsWith('./runtime.js?')&&!(await response.clone().text()).includes("version='2.28.0'"))throw new Error('Runtime script mismatch');
+    if(path==='./prospecting-storage.js'&&!(await response.clone().text()).includes('AGNT archive engine 2.28.0'))throw new Error('Archive engine release mismatch');
     if(['./market-retention.js','./archive-cleanup.js'].includes(path)&&!(await response.clone().text()).includes('AGNT v1.46.48'))throw new Error('Storage release mismatch');
     await cache.put(path,response);
   }));
