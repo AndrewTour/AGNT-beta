@@ -1,9 +1,9 @@
-AGNT v2.16.0 | Tasks grouped by property
-Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.16.0 · Beta.
+AGNT v2.17.0 | Tasks grouped by property
+Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.17.0 · Beta.
 Firebase remains daily-accountability-be0ac. Apps Script and hourly forwarding need no updates.
 
 Firebase rules
-No new Firebase rules are required for v2.16.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
+No new Firebase rules are required for v2.17.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
 
 Goals
 Profile > GCI goals contains your current FY goal, excluding GST. The team owner also sees Team FY GCI goal. Goals save independently from daily activity targets. A zero/blank goal leaves progress unset. Goals are stored per financial year and are shared with the team for rankings. Team goal is set explicitly by the owner.
@@ -57,3 +57,11 @@ Campaign row restoration and manual review
 Restored listingRows to the v2.14.0 layout everywhere it is reused: next task inline under the property, no added quick-completion checkbox. Existing grouped Tasks disclosures and their internal task checkboxes are unchanged. Vendor call follow-ups and conversation styling remain.
 Mark review complete is available beneath each review queue entry and in campaign detail/editor controls. It writes reviewCompleted plus agent/time, adds a history entry and clears importDraft. It removes the campaign from inferred review warnings without fabricating fees/dates, completing tasks or changing sale stage. Underlying GCI calculations still use recorded values. Reopen review restores inferred review checks. The flag survives normal saves, normalisation, offline queue and subsequent importer partial updates. Existing revision checks apply. No Firebase rules or Apps Script changes.
 Changed operating-system.js, operating-system-data.js, operating-system.css, release/cache references, and this guide.
+
+Connected daily workflow
+Today > Day plan uses the existing campaign-priorities section, with property disclosures, My work/Team visibility, overdue/due tasks, inspection buyers needing first follow-up and campaign dates in the next seven days. Archived/incomplete imports are excluded. Post-settlement tasks remain visible. Past dates show task history read-only and do not show live callback work. Entry-aware Back returns to Today and restores its container scroll.
+People in each campaign retains its existing buyer rows and Update/Book/follow-up actions. Call opens a campaign buyer outcome form: note, interest, contract taken, offer and optional assigned/date callback. No answer/voicemail require a dated task. Cancelled creates no history/metrics. Call results and tasks share the existing revision-checked campaign save. Owned linked contacts also receive the conversation and existing metric logging. Other users' private contacts are not opened or updated. New inspection dates/times reopen first-follow-up status; task callbacks remain separately outstanding until completed. No automatic buyer promotion or offer-to-sale conversion.
+Task edit retains the same UI, validates current-team responsibility, and records previous/new assignee and due date in History. Existing completion records retain completedBy/time.
+The approved Campaigns rows, stage/GCI controls, grouped Tasks, manual review override, voice-free operation, Firebase config/rules/paths and Apps Script are retained. No backend deployment required.
+Changed operating-system.js, operating-system.css, app.js, release/cache references in index.html/runtime.js/service-worker.js/operating-system-checks.mjs and this guide.
+Validation uses mocked Firebase in Chromium; live account and physical iPhone verification remain after installing beta.

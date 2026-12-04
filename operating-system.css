@@ -305,3 +305,9 @@ html body #app #listingsView .os-sale-toggle>button[aria-pressed="true"]{color:v
 #listingsView .os-review-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0}
 #listingsView .os-review-controls small{color:var(--ds-muted);font-size:11px}
 html body #app #listingsView .os-review-complete{min-height:44px;padding:8px 0;font-size:12px;color:var(--ds-secondary)}
+
+#osSchedule .os-today-property{border-bottom:1px solid var(--ds-rule);padding:8px 0}
+#osSchedule .os-today-property>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--ds-ink)}
+#osSchedule .os-today-property>summary strong{font-size:13px;font-weight:550}
+#osSchedule .os-today-property>summary small{display:block;font-size:10px;color:var(--ds-muted);margin-top:4px}
+#osSchedule .os-today-property>button{display:block;min-height:44px;text-align:left;font-size:12px}
