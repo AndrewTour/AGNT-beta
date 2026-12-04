@@ -1,9 +1,9 @@
-AGNT v2.14.0 | Tasks grouped by property
-Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.14.0 · Beta.
+AGNT v2.15.0 | Tasks grouped by property
+Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.15.0 · Beta.
 Firebase remains daily-accountability-be0ac. Apps Script and hourly forwarding need no updates.
 
 Firebase rules
-No new Firebase rules are required for v2.14.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
+No new Firebase rules are required for v2.15.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
 
 Goals
 Profile > GCI goals contains your current FY goal, excluding GST. The team owner also sees Team FY GCI goal. Goals save independently from daily activity targets. A zero/blank goal leaves progress unset. Goals are stored per financial year and are shared with the team for rankings. Team goal is set explicitly by the owner.
@@ -45,3 +45,10 @@ Changed visual-system.css, index.html, release references in app.js/runtime.js/s
 Stage GCI glance
 Pitched/Pending/Listed/Live/Sold/Settled show a grey GCI total at the far right of the responsibility/search row. All and Archived show no total. Uses existing excluding-GST commission calculation. Team counts each visible campaign once. Mine totals the signed-in user commission share on the campaigns returned by the existing lead/associate responsibility filter. Search narrows the total with the results. Live includes Under Offer. Sold/Settled use actual sale price; earlier stages use the estimate. Unset fees contribute zero. Sold/Settled toggle occupies its own compact line to keep the total anchored beside responsibility/search on narrow screens.
 Changed operating-system.js/operating-system.css, release/cache references in app.js/index.html/runtime.js/service-worker.js/operating-system-checks.mjs and this guide. No Firebase/rules/scripts changes.
+
+Campaign continuity refinement
+Campaign list shows the earliest outstanding task, agent and due date, with a quick completion checkbox. Overdue then today then future work sorts first. Completing a task reveals the next task. The existing task editor opens from the task title.
+Vendor call logging offers an optional follow-up task, responsible agent and due date. Campaign call history and follow-up save together in the existing revision-checked operation, keyed to the call receipt to avoid duplicates. Standard contact log campaign selections also support an optional task. Vendor conversation entries have a distinct label and accent in History.
+The existing compact review list now includes missing owner links, suburb, commission, expected price when percentage fees require it, listed date once listed and launch date once live. Archived/Lost/Withdrawn are excluded. Incomplete imports retain their completion workflow. Opening review expands the relevant form section and focuses the first applicable field. Existing data is retained; review flags are derived from current records. Missing fees show GCI incomplete rather than inventing a fee.
+Search is retained with stage/responsibility state. Quick completion preserves scroll position. Existing pending-save status is retained and campaign rows show queued saves. No rules, Firebase config, identity, paths or Apps Script changes.
+Changed operating-system.js, operating-system.css, app.js and release/cache references in index.html/runtime.js/service-worker.js/operating-system-checks.mjs plus this guide.

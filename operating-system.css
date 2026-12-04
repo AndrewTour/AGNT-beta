@@ -298,3 +298,13 @@ html body #app #listingsView .os-sale-toggle>button[aria-pressed="true"]{color:v
 #listingsView .os-segment-gci strong{font-size:16px;line-height:1.25;font-weight:550;font-variant-numeric:tabular-nums;letter-spacing:-.3px;color:var(--ds-muted)}
 #listingsView .os-browse-filters .os-sale-toggle{flex-basis:100%;order:-1}
 @media(max-width:350px){#listingsView .os-browse-filters label:not(.os-search-label){flex-basis:96px}#listingsView .os-segment-gci strong{font-size:14px}}
+
+#listingsView .os-campaign-record{border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-campaign-record>.os-listing-row{border-bottom:0;padding-bottom:10px}
+#listingsView .os-campaign-next{display:flex;gap:10px;align-items:flex-start;padding:0 0 18px}
+#listingsView .os-campaign-next>span{min-width:0;flex:1}
+html body #app #listingsView .os-campaign-next>span>button{padding:0;min-height:28px;display:block;text-align:left;border-radius:0;font-size:13px;line-height:1.4;color:var(--ds-ink);overflow-wrap:anywhere}
+#listingsView .os-campaign-next small{display:block;font-size:10px;line-height:1.5;color:var(--ds-muted)}
+#listingsView .os-campaign-next .os-overdue,#listingsView .os-missing-fee{color:var(--ds-accent)}
+#listingsView .os-vendor-history .os-history-dot{background:var(--ds-accent)}
+#listingsView .os-history-label{display:block;font-size:12px;font-weight:550;color:var(--ds-accent);margin-top:6px}
