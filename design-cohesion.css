@@ -264,3 +264,11 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-mark
 }
 .boot-gate .boot-retry[hidden]{display:none}
 .boot-gate #bootStatus{max-width:min(290px,calc(100vw - 32px));text-align:center}
+
+/* Large People lists keep every result searchable and selectable. Browsers
+   that support content visibility can defer layout/paint of offscreen rows. */
+@supports (content-visibility:auto) and (contain-intrinsic-block-size:auto 84px){
+  html body #app #prospectContactList[data-long-people-list]>.people-record-row{
+    content-visibility:auto;contain-intrinsic-block-size:auto 84px;
+  }
+}

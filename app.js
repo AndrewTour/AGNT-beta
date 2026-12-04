@@ -81,7 +81,7 @@ const operatingSystem=createOperatingSystem({
   followUps:()=>todayFollowUpQueueModel(),
   excludedContacts:()=>[...new Set(prospectInteractions.filter(row=>row.outcome==='Do not contact').map(row=>row.prospectId))],
   openFollowUp:id=>{const row=todayFollowUpQueueModel().find(row=>row.id===id);if(!row)return;if(row.type==='appointment'){updateAppointmentOutcome(row.recordId,row.sourceDate);return}openProspectLog(row.recordId,false,{returnMode:'listings'});switchView('prospectingView');},
-  navigate:()=>switchView('listingsView'),
+  navigate:({prepared=false}={})=>switchView('listingsView',{visitListings:!prepared}),
   scheduleChanged:()=>{if($('#scheduleView')?.classList.contains('active'))renderTimeline();},
   returnToday:scroll=>{setTodayPage('overview');switchView('scheduleView');const host=$('#scheduleView');if(host)host.scrollTop=scroll;},
   vendorOutcome:call=>{
@@ -1201,11 +1201,12 @@ function pageHeaderState(id=activeViewId()){
   }
   const label=document.querySelector(`.tabbar button[data-view="${id}"] span`)?.textContent||'AGNT';
   if(id==='prospectingView'){
-    const overdue=activeProspects().filter(p=>p.nextFollowUp&&p.nextFollowUp<todayKey()).length,due=activeProspects().filter(p=>p.nextFollowUp===todayKey()).length,sellers=sellerPipelineProspects().length;
     if(prospectSection==='contacts'){const count=prospectContactsMode==='archived'?archivedProspects().length:activeProspects().length;return{title:prospectContactsMode==='archived'?'Archived':'Contacts',subtitle:count?`${count} contact${count===1?'':'s'} ${prospectContactsMode==='archived'?'archived.':'ready to work.'}`:prospectContactsMode==='archived'?'No archived contacts.':'Build the database one conversation at a time.'}};
     if(prospectSection==='buyers'){const count=filteredBuyers().length,total=activeBuyerProspects().length;return{title:'Buyers',subtitle:count!==total?`${count} of ${total} buyers match the current search.`:total?`${total} active buyer${total===1?'':'s'} ready to work.`:'Capture buyer requirements from the next conversation.'}};
-    if(prospectSection==='pipeline')return{title:'Pipeline',subtitle:sellers?`${sellers} active seller${sellers===1?'':'s'} across your pipeline.`:'Qualify the next seller opportunity.'};
+    if(prospectSection==='pipeline'){const sellers=sellerPipelineProspects().length;return{title:'Pipeline',subtitle:sellers?`${sellers} active seller${sellers===1?'':'s'} across your pipeline.`:'Qualify the next seller opportunity.'}}
     if(prospectSection==='market')return marketPageMode==='hub'?{title:'My Market',subtitle:'Listings, results and your local relationships.'}:marketPageMode==='marketpulse'?{title:'MarketPulse',subtitle:'Review today’s property activity.'}:{title:'Market Updates',subtitle:'Turn today’s market updates into calls.'};if(prospectSection==='broadcast')return{title:'Broadcast',subtitle:'Build and review an SMS campaign.'};if(prospectSection==='insights')return{title:label,subtitle:'See what creates conversations and appointments.'};
+    const day=todayKey();let overdue=0,due=0;
+    for(const person of activeProspects()){if(!person.nextFollowUp)continue;if(person.nextFollowUp<day)overdue++;else if(person.nextFollowUp===day)due++;}
     if(overdue)return{title:'Reach',subtitle:`${overdue} overdue follow-up${overdue===1?'':'s'} need attention.`};
     if(due)return{title:'Reach',subtitle:`${due} follow-up${due===1?'':'s'} due today.`};
     return{title:'Reach',subtitle:'Follow-ups clear — create the next opportunity.'};
@@ -3634,7 +3635,14 @@ function appointmentMatchesProspect(a,p){
 function listingAppointmentsForProspect(p,appointments=allAppointmentEntries()){return appointments.filter(({appointment:a})=>appointmentType(a)==='LAP'&&appointmentMatchesProspect(a,p)).sort((a,b)=>appointmentTimestamp(a.appointment,a.sourceDate)-appointmentTimestamp(b.appointment,b.sourceDate))}
 function latestListingAppointmentForProspect(p){const entries=listingAppointmentsForProspect(p);return entries.find(({appointment:a,sourceDate})=>appointmentTimestamp(a,sourceDate)>=Date.now())||entries.at(-1)||null}
 function pipelineTimeframeForProspect(p){if(p.sellingTimeframe)return p.sellingTimeframe;return listingAppointmentsForProspect(p).some(({appointment})=>!appointmentOutcomeIsClosed(appointment.outcome))?'Now':''}
-function sellerPipelineProspects(){return activeProspects().filter(p=>SELLING_TIMEFRAMES.includes(pipelineTimeframeForProspect(p)))}
+function sellerPipelineProspects(){
+  let appointments;
+  return activeProspects().filter(p=>{
+    if(p.sellingTimeframe)return SELLING_TIMEFRAMES.includes(p.sellingTimeframe);
+    appointments??=allAppointmentEntries().filter(({appointment})=>appointmentType(appointment)==='LAP'&&!appointmentOutcomeIsClosed(appointment.outcome));
+    return appointments.some(({appointment})=>appointmentMatchesProspect(appointment,p));
+  });
+}
 function pipelineSortValue(p){if(pipelineSort==='recent')return -(Number(p.updatedAt)||0);if(pipelineSort==='name')return p.name.toLowerCase();return p.nextFollowUp||'9999-12-31'}
 function filteredPipelineProspects(timeframe){
   const q=cleanText($('#prospectSearch')?.value||'',120).toLowerCase();
@@ -4017,8 +4025,10 @@ function assertMyMarketImportCapacity(history,events){
   // history cap: validation and publication occur before inbox acknowledgement.
   if(!Array.isArray(history)||!Array.isArray(events))throw new Error('Invalid market data');
 }
+let sydneyDateFormatter;
 function sydneyDateKey(now=new Date()){
-  const parts=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=type=>parts.find(part=>part.type===type).value;
+  sydneyDateFormatter??=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'});
+  const parts=sydneyDateFormatter.formatToParts(now),get=type=>parts.find(part=>part.type===type).value;
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 function renderRetainedMarketTotals(){
@@ -5438,7 +5448,7 @@ function renderProspectorInsights(){
 }
 
 function renderContactsList(){
-  const list=filteredProspects();setRenderedText('#peopleContactsTotal',String(list.length));setRenderedMarkup($('#prospectContactList'),list.length?list.map(p=>prospectCard(p,{contactsView:true})).join(''):'<div class="prospect-empty"><strong>No matching contacts</strong><small>Try another search, add a contact or import a CSV.</small></div>');
+  const list=filteredProspects(),host=$('#prospectContactList');host?.toggleAttribute('data-long-people-list',list.length>120);setRenderedText('#peopleContactsTotal',String(list.length));setRenderedMarkup(host,list.length?list.map(p=>prospectCard(p,{contactsView:true})).join(''):'<div class="prospect-empty"><strong>No matching contacts</strong><small>Try another search, add a contact or import a CSV.</small></div>');
   const alphabet=$('#contactAlphabet'),letters=new Set(list.map(p=>contactInitialLetter(p.name)));if(alphabet){setRenderedMarkup(alphabet,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(letter=>`<button type="button" data-contact-jump="${letter}" aria-label="Jump to ${letter}" ${letters.has(letter)?'':'disabled'}>${letter}</button>`).join(''));alphabet.classList.toggle('hidden',!list.length||Boolean(cleanText($('#prospectSearch')?.value||'',120)))}
   const count=$('#prospectContactCount');if(count)count.textContent=`${list.length} contact${list.length===1?'':'s'} · Sorted A–Z`;
   const archivedMode=prospectContactsMode==='archived',heading=$('#prospectContactsHeading'),eyebrow=$('#prospectContactsEyebrow'),archiveToggle=$('#toggleArchivedContacts'),importButton=$('.prospect-import-button'),archivedBack=$('#backFromArchivedContacts');if(heading)heading.textContent=archivedMode?'Archived contacts':'Your database';if(eyebrow)eyebrow.textContent=archivedMode?'ARCHIVED':'CONTACTS';if(archiveToggle)archiveToggle.textContent=archivedMode?'Contacts':`Archived (${archivedProspects().length})`;if(importButton)importButton.classList.toggle('hidden',archivedMode);if(archivedBack)archivedBack.classList.toggle('hidden',!archivedMode);
@@ -5448,7 +5458,34 @@ function renderContactsList(){
 function setCurrentContactLetter(letter){const alphabet=$('#contactAlphabet');if(!alphabet)return;for(const button of alphabet.children){const active=button.dataset.contactJump===letter;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current')}}
 function updateContactLetterHighlight(){const list=$('#prospectContactList'),scroller=$('#prospectingView');if(!list||!scroller||prospectSection!=='contacts'||!list.children.length)return;const threshold=Math.max(scroller.getBoundingClientRect().top,scroller.querySelector('.prospecting-toolbar')?.getBoundingClientRect().bottom||0)+12,rows=list.children;let low=0,high=rows.length-1;while(low<high){const mid=(low+high)>>1;if(rows[mid].getBoundingClientRect().bottom>threshold)high=mid;else low=mid+1}setCurrentContactLetter(rows[low].dataset.contactLetter||'')}
 let contactLetterFrame=0;function scheduleContactLetterHighlight(){if(contactLetterFrame)return;contactLetterFrame=requestAnimationFrame(()=>{contactLetterFrame=0;updateContactLetterHighlight()})}
-function jumpToContactLetter(letter){if(!/^[A-Z]$/.test(letter))return;const row=$('#prospectContactList')?.querySelector(`[data-contact-letter="${letter}"]`),scroller=$('#prospectingView');if(!row||!scroller)return;setCurrentContactLetter(letter);const offset=row.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop-(scroller.querySelector('.prospecting-toolbar')?.getBoundingClientRect().height||0)-8;scroller.scrollTo({top:Math.max(0,offset),behavior:'instant'})}
+let contactAnchorSequence=0;
+function contactScrollAnchor(scroller){
+  const list=$('#prospectContactList[data-long-people-list]'),bounds=scroller?.getBoundingClientRect(),toolbar=scroller?.querySelector('.prospecting-toolbar')?.getBoundingClientRect();
+  if(!list?.firstElementChild||!bounds||getComputedStyle(list.firstElementChild).contentVisibility!=='auto')return null;
+  const y=Math.max(bounds.top,toolbar?.bottom||0)+14;
+  const row=document.elementFromPoint(bounds.left+bounds.width/2,y)?.closest('#prospectContactList>.people-record-row');
+  const id=row?.dataset.openProspect||row?.dataset.selectProspect;
+  return id?{id,offset:row.getBoundingClientRect().top-bounds.top}:null;
+}
+function placeContactAnchor(row,scroller,offset){
+  const token=++contactAnchorSequence,owner=uid;
+  let attempts=4;
+  const place=()=>{
+    if(token!==contactAnchorSequence||uid!==owner||activeViewId()!=='prospectingView'||prospectSection!=='contacts'||!row.isConnected)return;
+    const delta=row.getBoundingClientRect().top-scroller.getBoundingClientRect().top-offset;
+    if(Math.abs(delta)<1)return;
+    scroller.scrollTo({top:Math.max(0,scroller.scrollTop+delta),behavior:'instant'});
+    if(--attempts>0)requestAnimationFrame(place);
+  };
+  place();
+}
+function jumpToContactLetter(letter){
+  if(!/^[A-Z]$/.test(letter))return;
+  const row=$('#prospectContactList')?.querySelector(`[data-contact-letter="${letter}"]`),scroller=$('#prospectingView');
+  if(!row||!scroller)return;
+  setCurrentContactLetter(letter);
+  placeContactAnchor(row,scroller,(scroller.querySelector('.prospecting-toolbar')?.getBoundingClientRect().height||0)+8);
+}
 const contactAlphabet=$('#contactAlphabet');if(contactAlphabet){
   // Keep the index in viewport coordinates while the Contacts view scrolls.
   document.body.append(contactAlphabet);
@@ -5460,6 +5497,8 @@ const contactAlphabet=$('#contactAlphabet');if(contactAlphabet){
   contactAlphabet.addEventListener('pointermove',event=>{if(event.pointerId===draggingPointer){event.preventDefault();followPointer(event.clientY)}});
   for(const type of ['pointerup','pointercancel'])contactAlphabet.addEventListener(type,event=>{if(event.pointerId===draggingPointer){draggingPointer=null;lastLetter=''}});
   $('#prospectingView')?.addEventListener('scroll',scheduleContactLetterHighlight,{passive:true});
+  for(const type of ['touchstart','wheel'])$('#prospectingView')?.addEventListener(type,()=>{contactAnchorSequence++;},{passive:true});
+
 }
 function renderProspecting(){
   if(!$('#prospectingView')?.classList.contains('active'))return;
@@ -6506,6 +6545,14 @@ async function startCloudSession(user,{promptTeamSetup=false}={}){
 }
 
 function adoptCurrentDay({force=false}={}){const current=todayKey();if(!force&&current===maintenanceDayKey)return false;maintenanceDayKey=current;selectedDate=current;appointmentDate=current;return true}
+function activeRolloverWorkflow(){
+  const view=activeViewId();
+  return (view==='appointmentsView'&&Boolean(workspaceBookingEditor||editingAppointment||pendingProspectAppointmentFlow))
+    ||Boolean(pendingOutcomeAppointment||pendingFollowUpAppointment||pendingAppointmentAssignment)
+    ||(view==='prospectingView'&&Boolean($('#prospectDetail:not(.hidden) form, #prospectingSession:not(.hidden)')))
+    ||(view==='listingsView'&&Boolean($('#listingsView form')));
+}
+function adoptUninterruptedDay(){return !activeRolloverWorkflow()&&adoptCurrentDay()}
 function dismissBootGate(boot){
   if(!boot||boot.classList.contains('hidden')||boot.getAttribute('aria-hidden')==='true')return;
   boot.setAttribute('aria-hidden','true');
@@ -6645,11 +6692,11 @@ function handleAppSuspend(){
 }
 async function handleAppResume(){
   if(document.hidden||!startupReady||$('#app')?.classList.contains('hidden'))return;
-  const epoch=resumeEpoch,owner=uid;updateAppViewport();const rolled=adoptCurrentDay();resumePendingExternalAction();
+  const epoch=resumeEpoch,owner=uid;updateAppViewport();resumePendingExternalAction();
   try{await finaliseExpiredTimers()}catch(err){console.error('Lifecycle maintenance failed',err)}
   if(document.hidden||epoch!==resumeEpoch||uid!==owner)return;
   flushCloudVisuals();
-  if(rolled){renderAll();switchView('todayView')}
+  if(adoptUninterruptedDay()){switchView('todayView')}
   else{
     if(activeViewId()==='todayView')renderToday();
     else if(activeViewId()==='scheduleView')renderTimeline();
@@ -6804,12 +6851,16 @@ function requestWorkspaceRoute(route){
       if(!next.tab){openWorkspaceRoute(next.route);return}
       if(workspaceScrollOwner!==uid){workspaceTabScroll.clear();workspaceScrollOwner=uid;}
       const from=currentWorkspaceRoot(),origin=$('.view.active');
-      if(from)workspaceTabScroll.set(from.split(':',1)[0],{key:from,top:origin?.scrollTop||0});
+      if(from)workspaceTabScroll.set(from.split(':',1)[0],{key:from,top:origin?.scrollTop||0,anchor:from.startsWith('people:')?contactScrollAnchor(origin):null});
       openWorkspaceRoute(next.route,{deferListCleanup:true});
       const to=currentWorkspaceRoot(),destination=$('.view.active');
       if(to&&to!==from&&destination){
         const saved=workspaceTabScroll.get(to.split(':',1)[0]);
-        destination.scrollTop=saved?.key===to?saved.top:0;
+        const anchor=saved?.key===to?saved.anchor:null;
+        const selector=anchor?CSS.escape(anchor.id):'';
+        const row=selector?destination.querySelector(`#prospectContactList :is([data-open-prospect="${selector}"],[data-select-prospect="${selector}"])`):null;
+        if(row)placeContactAnchor(row,destination,anchor.offset);
+        else destination.scrollTop=saved?.key===to?saved.top:0;
         playWorkspaceMotion(destination,'tab');
       }
     });
@@ -6863,7 +6914,7 @@ function applyWorkspaceRoute(route,entry=captureWorkflowPlace()){
     workflowEntries.profile=entry;workspaceProfileReturnView=activeViewId();switchView('settingsView');return;
   }
   if(route==='profile-back'){if(returnWorkflowEntry('profile'))return;switchView(workspaceProfileReturnView,{bookingMode:workspaceBookingEditor?'editor':'browse'});return}
-  if(route==='today'||route==='focus'){switchView('todayView');return}
+  if(route==='today'||route==='focus'){adoptCurrentDay();switchView('todayView');return}
   if(route==='schedule'||route==='log'||route==='trends'){
     setTodayPage(route==='trends'?'insights':route==='log'?'log':'overview',{render:false});switchView('scheduleView');return;
   }
@@ -6898,7 +6949,7 @@ function applyWorkspaceRoute(route,entry=captureWorkflowPlace()){
   }
 }
 
-function switchView(id,{bookingMode='editor'}={}){if(activeViewId()==='listingsView'&&id!=='listingsView')operatingSystem.leaving();if(activeViewId()!==id)cancelWorkspaceMotion();if(!workspaceNavigationDepth){cancelPendingWorkspaceRoute();releaseInactiveWorkspaceLists(id==='prospectingView'?(prospectSection==='market'?(marketPageMode==='hub'?'market':marketPageMode):prospectSection):id);}if(id==='appointmentsView')workspaceBookingEditor=bookingMode!=='browse';if(!document.getElementById(id)?.classList.contains('view'))id='todayView';$$('.view').forEach(v=>setWorkspaceClass(v,'active',v.id===id));updateTopbar(id);updateBackTodayVisibility(id);if(id==='todayView')renderToday();if(id==='scheduleView'){setTodayPage(todayPage);if(todayPage==='overview')renderTimeline();}if(id==='appointmentsView'){$('#appointmentMainContent')?.classList.toggle('hidden',Boolean(appointmentHistoryMode));$('#appointmentHistoryScreen')?.classList.toggle('hidden',!appointmentHistoryMode);renderAppointments()}if(id==='prospectingView')renderProspecting();if(id==='insightsView')renderInsights();if(id==='settingsView')renderSettings();if(id==='listingsView')operatingSystem.visit();syncWorkspaceChrome(id)}
+function switchView(id,{bookingMode='editor',visitListings=true}={}){if(activeViewId()==='listingsView'&&id!=='listingsView')operatingSystem.leaving();if(activeViewId()!==id)cancelWorkspaceMotion();if(!workspaceNavigationDepth){cancelPendingWorkspaceRoute();releaseInactiveWorkspaceLists(id==='prospectingView'?(prospectSection==='market'?(marketPageMode==='hub'?'market':marketPageMode):prospectSection):id);}if(id==='appointmentsView')workspaceBookingEditor=bookingMode!=='browse';if(!document.getElementById(id)?.classList.contains('view'))id='todayView';$$('.view').forEach(v=>setWorkspaceClass(v,'active',v.id===id));updateTopbar(id);updateBackTodayVisibility(id);if(id==='todayView')renderToday();if(id==='scheduleView'){setTodayPage(todayPage);if(todayPage==='overview')renderTimeline();}if(id==='appointmentsView'){$('#appointmentMainContent')?.classList.toggle('hidden',Boolean(appointmentHistoryMode));$('#appointmentHistoryScreen')?.classList.toggle('hidden',!appointmentHistoryMode);renderAppointments()}if(id==='prospectingView')renderProspecting();if(id==='insightsView')renderInsights();if(id==='settingsView')renderSettings();if(id==='listingsView'&&visitListings)operatingSystem.visit();syncWorkspaceChrome(id)}
 function returnToActiveTabRoot(id){
   if(id==='prospectingView'){
     const detail=$('#prospectDetail'),form=detail?.classList.contains('hidden')?null:detail?.querySelector('form');
@@ -7490,7 +7541,7 @@ $('#settingsView').addEventListener('change',event=>{const field=event.target;if
 $('#saveSettings').onclick=async()=>{const fields=['callsTarget','connectsTarget','dataTarget','weeklyKnockTarget'];const invalid=fields.find(id=>{const value=Number($('#'+id).value);return !Number.isSafeInteger(value)||value<=0});if(invalid){toast('Enter a whole number greater than zero for every target.');$('#'+invalid).focus();return}const savingOwner=uid,savingEpoch=accountStateEpoch;const selectedWorkDays=normaliseWorkDays($$('[name=workDay]:checked').map(el=>Number(el.value)));if(!selectedWorkDays.length)return toast('Choose at least one tracking day');agentName=$('#agentName').value.trim()||displayAgentName();agentMobile=cleanText($('#agentMobile').value,50);targets={calls:+$('#callsTarget').value||50,connects:+$('#connectsTarget').value||25,data:+$('#dataTarget').value||10,weeklyKnock:+$('#weeklyKnockTarget').value||240};workDays=selectedWorkDays;calendarPreference=$('[name=calendarPreference]:checked')?.value==='apple'?'apple':'outlook';appearancePreference=normaliseAppearance($('[name=appearancePreference]:checked')?.value);applyAppearance(appearancePreference);settingsDraftFields.clear();await saveTargets();if(uid!==savingOwner||accountStateEpoch!==savingEpoch)return;if(cloud&&accountMode==='team'&&teamId&&uid){try{await setDoc(doc(db,'teams',teamId,'members',uid),{name:agentName,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.error('Team profile name sync failed',err)}}renderAll();toast('Settings saved')};
 $('#signOut').onclick=async()=>{clearActiveSession();await stopPhoneNotifications().catch(()=>{});if(auth?.currentUser)await firebaseSignOut(auth);location.reload()};
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.25.0',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.27.0',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -7608,7 +7659,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'2.25.0',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'2.27.0',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const raw=JSON.parse(await file.text());if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){console.error('Backup import failed',err);toast('Backup could not be read')}};
@@ -7623,7 +7674,7 @@ document.addEventListener('click',closeSyncPopover);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSyncPopover()});
 window.addEventListener('online',()=>{renderBuyerSessionHero();if(cloud){clearSyncError();setSync('','Connecting');renderLeaderboardStatus();renderTeamSettings();renderTeamManager();scheduleLeaderboardPublish();if(readProspectingDirtyAt())queueProspectingSave().catch(err=>console.error('Prospecting reconnect sync failed',err));for(const k of [...dirtyDayKeys]){const clean=dayData(k);if(clean.clientUpdatedAt)persistDayToCloud(k,{...clean},{quiet:true}).catch(()=>{})}}});window.addEventListener('offline',()=>{refreshSyncStatus();renderLeaderboardStatus();renderTeamSettings();renderTeamManager();renderBuyerSessionHero()});
 if('serviceWorker'in navigator)window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./service-worker.js');await reg.update()}catch(err){console.warn('Offline cache registration failed',err)}});
-setInterval(()=>{if(document.hidden||!startupReady||$('#app')?.classList.contains('hidden'))return;const rolled=adoptCurrentDay(),currentDay=todayKey();if(renderedHotSpottingDay&&activeViewId()==='prospectingView'&&renderedHotSpottingDay!==sydneyDateKey()&&prospectSection==='market'&&marketPageMode!=='hub')renderMarketPulse();if(rolled){invalidateSellerPriorityCache({delay:200});finaliseExpiredTimers().then(()=>{renderAll();switchView('todayView')}).catch(err=>console.error('Daily maintenance failed',err))}if(selectedDate===currentDay){if($('#todayView')?.classList.contains('active'))renderNowCard();if($('#scheduleView')?.classList.contains('active'))renderTimeline()}maybeShowDayReview();updateAppViewport();if(cloud)scheduleLeaderboardPublish()},30000);
+setInterval(()=>{if(document.hidden||!startupReady||$('#app')?.classList.contains('hidden'))return;const dayChanged=maintenanceDayKey!==todayKey(),currentDay=todayKey();if(renderedHotSpottingDay&&activeViewId()==='prospectingView'&&renderedHotSpottingDay!==sydneyDateKey()&&prospectSection==='market'&&marketPageMode!=='hub')renderMarketPulse();if(dayChanged&&!activeRolloverWorkflow()){const owner=uid,epoch=resumeEpoch;finaliseExpiredTimers().then(()=>{if(owner!==uid||epoch!==resumeEpoch||document.hidden||!adoptUninterruptedDay())return;invalidateSellerPriorityCache({delay:200});switchView('todayView')}).catch(err=>console.error('Daily maintenance failed',err))}if(selectedDate===currentDay){if($('#todayView')?.classList.contains('active'))renderNowCard();if($('#scheduleView')?.classList.contains('active'))renderTimeline()}if(!activeRolloverWorkflow())maybeShowDayReview();updateAppViewport();if(cloud)scheduleLeaderboardPublish()},30000);
 init().catch(err=>{console.error('AGNT initialisation failed',err);$('#bootGate')?.classList.add('hidden');setAuthScreenActive(true);$('#authGate')?.classList.remove('hidden');showAuthMessage('AGNT could not finish loading. Please try again.')});
 
 configureBulkSmsPlatform();

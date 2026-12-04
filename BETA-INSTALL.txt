@@ -1,3 +1,134 @@
+AGNT v2.27.0 | Leaner Background Sync Beta
+Built only from AGNT v2.26.0 Stability & Responsiveness Beta.
+Baseline ZIP SHA-256: a5d7be8faef0e8c50f50a248246521073729f1757b155c53a6ad8f921a504448
+
+What changed
+- Prospecting archive preparation no longer builds each large UTF-8 chunk one
+  character at a time. It slices text at the same byte boundaries and reuses
+  identical chunk hashes within the current archive. The manifest version,
+  hashes, ordering, document paths and device storage keys are unchanged.
+- An incoming archive reads and verifies each unique chunk once. Reads and
+  publish checks run up to four at a time instead of one at a time. Completed
+  fields drop raw chunk text after its last reference. New requests stop after
+  an invalidated account/session or a failed batch; already-started requests
+  settle before failure returns. Missing, corrupt or incomplete data is still
+  rejected. There is no cross-account or persistent verification cache.
+- Publication still retains the recovery manifest and waits for every chunk to
+  succeed before the existing conflict-checked transaction moves the head.
+  No optimistic bypass of a server integrity check was added.
+- The service worker validates the archive module's release marker alongside
+  the existing app/runtime markers, so it cannot install a mixed bundle with
+  the old archive engine. Android files, asset paths, screens and motion are
+  unchanged.
+
+Benchmarks, v2.26.0 → v2.27.0
+Local Node fixtures; three runs per dataset, median, 12 ms injected per mocked
+read/operation. This is the archive step, not full startup, a live Firebase
+test, iPhone timings or a bill forecast. Write figures include archive
+preparation, mock chunk checks, one new chunk, and recovery/head operations.
+
+- 1,000 contacts / 2,000 interactions: hydration 91 → 31 ms; one-note
+  publication 152 → 69 ms; unique lookups per pass 7 → 5.
+- 5,000 contacts / 10,000 interactions: hydration 297 → 100 ms; one-note
+  publication 500 → 149 ms; unique lookups per pass 23 → 21.
+- Actual new chunk writes stayed at one in these edit fixtures; most of the
+  gain came from faster text preparation and bounded overlap, not skipping
+  verification on unique chunks. No live usage or cost claim.
+
+Validation
+- Checked exact byte boundaries and manifest/hash identity with v2.26.0,
+  including multibyte text and partial history recovery. Both versions decoded
+  the other's saved layout in the fixture.
+- Checked missing/corrupt/invalid data, account switch, four-request cap,
+  failed and drained batches, save head not moving after failure, recovery
+  compatibility and worker rejection of an old/mismatched archive engine.
+- Checked Chromium fresh startup and local v2.26.0 → v2.27.0 worker handover
+  and offline reload; UI regression checks light/dark at 320, 390 and 430 CSS px.
+- No real Firebase writes, live sync measurements, physical iPhone or Android
+  tests. Existing deployments and existing user records were not touched.
+
+Install
+Extract the complete ZIP into the existing beta workflow, keeping the supplied
+directories. No build step. No Firebase configuration, Auth, Firestore rules/
+paths/indexes, Apps Script, Android setup, manifest/icons or Pages settings
+changes are needed.
+
+Changed files (against v2.26.0)
+- prospecting-storage.js: faster exact splitting, deduped archive chunks and
+  bounded archive reads/checks and writes.
+- archive-io-checks.mjs: new integrity, sequencing and compatibility fixtures.
+- service-worker.js: archive module version guard and release/cache increment.
+- operating-system-checks.mjs: fresh-version and archive mismatch assertions.
+- app.js, index.html, runtime.js: release markers only.
+- BETA-INSTALL.txt: new debrief; prior notes retained verbatim.
+
+Previous release notes
+============================================================
+AGNT v2.26.0 | Stability & Responsiveness Beta
+Built only from AGNT v2.25.0 Field Reliability Beta.
+Baseline ZIP SHA-256: 6ffec443efda3506669cee7f451510f96ca3baf189c3d3208b82390118af3711
+
+What changed
+- People and Market no longer calculate the seller pipeline to show headings
+  that do not use it. The Sellers list reuses one active listing-appointment
+  scan per pass instead of recreating it for every contact. Shared Sydney date
+  formatting reuses its formatter.
+- Large contact lists let supporting browsers defer layout/paint of offscreen
+  rows. No record cap, redesign, paging requirement or search restriction.
+  A–Z jumps and return-to-list scrolling settle against the actual record;
+  browsers without the CSS support keep normal full rendering.
+- Campaign entry no longer renders and saves the same workspace twice.
+  Metadata-only snapshots do not rebuild records or replace the screen.
+  Changed records still refresh normally and pending edits keep their durable
+  outbox. The redundant GCI target subscription at startup was removed.
+- A date rollover waits behind an active booking, appointment outcome,
+  contact/campaign editor or prospecting session. The draft underneath keeps
+  its original values and date. Returning to Today uses the new calendar day.
+- The approved navigation, look, motion timings, keyboard and Reduce Motion
+  settings, task block and Campaigns layout remain unchanged.
+
+Benchmarks
+People: 3,703 ms to 559 ms (85% lower).
+Campaigns: 678 ms to 296 ms (56% lower).
+Market: 575 ms to 119 ms (79% lower).
+Today: 114 ms to 119 ms (effectively unchanged in this small sample).
+Local Chromium, 390 CSS px, mock Firebase, same synthetic 1,000 contacts,
+730 day records and 101 campaigns, 4× CPU throttle, five activations per route.
+Median pointer-down to destination frame boundary; not INP, not iPhone
+timings, not live Firebase. No promise of the same speedup on a real device.
+
+Validation
+- Local browser: 1,000 contacts searchable/selectable, A–Z jump to last row,
+  return to list scroll, record open and bulk selection. Booking draft survived
+  a simulated Sydney day rollover; Today advanced when explicitly opened.
+- Mocked Campaign listener: one render on entry; metadata-only notifications
+  did not rerender; a changed listing did.
+- Existing browser smoke checks and workflows (Campaigns/Contacts, Market/GCI,
+  Schedule/booking/assignments/Outlook), light and dark at 320/390/430 CSS px.
+- JavaScript syntax, model and offline-worker tests, cache identity, manifests,
+  icons, asset paths and ZIP integrity validated. Local Chromium offline
+  reload and active-worker handover tested. Not tested on a physical iPhone,
+  with live Firebase or against a deployed v2.26.0 beta.
+
+Install
+Extract the complete replacement ZIP and preserve existing directories in the
+existing GitHub Pages workflow. No build step. The Android files and paths are
+byte-identical to v2.25.0; no Android workflow changes. No Firebase, Firestore
+rules, indexes, Auth, data shape, storage-key, Apps Script or Pages settings
+changes are required. No deployment or repo change was performed. Whole
+Prospecting archive sync and live billing measurements are deferred.
+
+Changed files (against v2.25.0)
+- app.js: reduce derived work, large-list scroll anchors, rollover guard, version.
+- design-cohesion.css: opt-in offscreen rendering for large contact lists.
+- operating-system.js: single Campaign entry, snapshot no-op guard, fewer
+  unnecessary date calculations and GCI listener starts.
+- index.html, runtime.js, service-worker.js, operating-system-checks.mjs:
+  matching release/cache version references only.
+- BETA-INSTALL.txt: this debrief, plus retained release notes.
+
+Previous release notes (retained verbatim)
+============================================================
 AGNT v2.25.0 | Field Reliability Beta
 Exact baseline: AGNT-v2.24.0-Unified-Market-UI-Beta.zip
 Baseline SHA-256: a0564e98192189245c81436d8bef1158d2df186ad7936a2239a9a8fce95c46f8

@@ -28,16 +28,17 @@ export function createOperatingSystem(env){
     if(root())root().replaceChildren();const schedule=document.getElementById('osSchedule');if(schedule){schedule.replaceChildren();schedule.hidden=true;}
   }
   function syncContext(){
-    env.goals?.syncContext();
     const c=env.context();const scope=c.mode==='team'?c.teamId:c.mode==='solo'?'solo':'';
     if(!c.uid||c.uid==='local'||!scope||!env.db()){if(context)stop();return}
-    const nextKey='agnt:os:v1:'+c.uid+':'+scope;if(nextKey===key)return;
+    const nextKey='agnt:os:v1:'+c.uid+':'+scope;if(nextKey===key){env.goals?.syncContext();return;}
     stop();env.goals?.syncContext();context={uid:c.uid,scope,mode:c.mode};key=nextKey;const token=generation;
     try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached){planPreferences=cached.planPreferences&&typeof cached.planPreferences==='object'?cached.planPreferences:{};todayTeam=!!cached.todayTeam;returnToday=!!cached.returnToday;todayScroll=Number(cached.todayScroll)||0;search=typeof cached.search==='string'?cached.search:'';chaseDue=!!cached.chaseDue;expanded=new Set((cached.taskGroups||[]).filter(k=>typeof k==='string'&&(k.startsWith('property:')||k.startsWith('today:'))));gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;records=(cached.records||[]).map(normaliseListing);outbox=(cached.outbox||[]).filter(op=>op.ownerUid===c.uid&&op.scope===scope);page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=cached.viewDraft||null;stage=cached.stage==='Active'?'All':cached.stage||'All';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);}}
     catch{message='Workspace cache could not be read. Cloud records will load; do not clear app data if you have unsynced work.'}
     const collectionRef=c.mode==='team'?collection(env.db(),'teams',scope,'listings'):collection(env.db(),'users',c.uid,'listings');
     unsubscribe=onSnapshot(collectionRef,{includeMetadataChanges:true},snap=>{
-      if(!same(token))return;records=snap.docs.map(d=>normaliseListing({...d.data(),id:d.id}));ready=true;denied=false;
+      if(!same(token))return;
+      if(ready&&!denied&&typeof snap.docChanges==='function'&&snap.docChanges().length===0){flush();return;}
+      records=snap.docs.map(d=>normaliseListing({...d.data(),id:d.id}));ready=true;denied=false;
       try{persist()}catch{message='Cloud records loaded. Device storage is full; new edits cannot be saved until space is available.'}
       render();renderSchedule();env.scheduleChanged?.();flush();
     },error=>{if(!same(token))return;ready=true;denied=error.code==='permission-denied';message=denied?'Listing access is unavailable. Apply the campaign sharing rules included in this release, or ask your team owner to check membership.':'Listing sync is unavailable. Saved work remains on this device.';render();renderSchedule()});
@@ -46,7 +47,7 @@ export function createOperatingSystem(env){
   function status(){return denied?message:!navigator.onLine?'Offline · changes saved on this device':outbox.some(o=>o.state==='blocked')?'Some changes need review':outbox.length?`${outbox.length} change${outbox.length===1?'':'s'} waiting to sync`:!ready?'Connecting to campaigns…':message||'Campaigns up to date'}
   function later(){clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(context)flush()},15000)}
   async function flush(){
-    if(busy||!context||denied||!navigator.onLine)return;busy=true;const token=generation;
+    if(busy||!context||denied||!navigator.onLine||!outbox.some(op=>op.state==='pending'))return;busy=true;const token=generation;
     try{for(;;){
       if(!same(token))return;const op=outbox.find(o=>o.state==='pending');if(!op)break;
       try{
@@ -73,12 +74,13 @@ export function createOperatingSystem(env){
     const nextOutbox=[...outbox,op];persist(records,nextOutbox);outbox=nextOutbox;message='';renderSchedule();env.scheduleChanged?.();flush();return op.record;
   }
   function updateListing(l,change,label){const next=appendHistory({...l,...change},context.uid,label);enqueue(l,next);render();}
-  function open(nextPage=page,id=''){
-    contactEntryId='';syncContext();if(id&&!selected)listScroll=root()?.scrollTop||0;page=nextPage;selected=id;editor=null;detailTab='overview';resume=true;savePlace();env.navigate();render();if(root())root().scrollTop=0;
+  function open(nextPage=page,id='',beforeRender){
+    contactEntryId='';syncContext();if(id&&!selected)listScroll=root()?.scrollTop||0;page=nextPage;selected=id;editor=null;detailTab='overview';resume=true;
+    beforeRender?.();env.navigate({prepared:true});render();if(root())root().scrollTop=0;savePlace();
   }
   function visit(){syncContext();resume=true;savePlace();render();}
   function leaving(){if(!context)return;resume=false;returnToday=false;savePlace()}
-  function restore(){syncContext();if(!restorePending)return false;restorePending=false;if(resume){env.navigate();render();if(root())root().scrollTop=resumeScroll;return true}return false}
+  function restore(){syncContext();if(!restorePending)return false;restorePending=false;if(resume){env.navigate({prepared:true});render();if(root())root().scrollTop=resumeScroll;return true}return false}
   function memberOptions(value='',blank=false){return`${blank?'<option value="">No associate · lead handles actions</option>':''}${!blank&&!value?'<option value="">Choose an agent</option>':''}${value&&!members().some(m=>m.uid===value)?`<option value="${esc(value)}">${esc(name(value))}</option>`:''}${members().map(m=>`<option value="${esc(m.uid)}"${m.uid===value?' selected':''}>${esc(m.name)}</option>`).join('')}`}
   function field(label,key,value='',type='text',extra=''){return`<label>${esc(label)}<input name="${key}" type="${type}" value="${esc(value)}" ${extra}></label>`}
   function button(label,action,value='',className=''){return`<button type="button" class="${className}" data-os="${action}" data-id="${esc(value)}">${esc(label)}</button>`}
@@ -167,8 +169,8 @@ export function createOperatingSystem(env){
   function filteredListings(){return visible().filter(l=>(stage==='Archived'?l.archived:!l.archived&&!l.importDraft&&(stage==='All'||stage==='Active'&&!CLOSED.has(l.stage)||stage==='Live'&&l.stage==='Under Offer'||l.stage===stage))&&(!mine||l.leadUid===context.uid||l.associateUid===context.uid)&&(!search||[l.address,l.suburb,l.vendorName].join(' ').toLowerCase().includes(search.toLowerCase()))).sort((a,b)=>{
     const due=l=>actionQueue([l],{mine:false})[0]?.task.dueDate||'9999-12-31';return due(a).localeCompare(due(b))||(b.updatedAt||0)-(a.updatedAt||0);
   })}
-  function listingRows(list){return list.length?list.map(l=>{
-    const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<env.today()).length,next=queue[0]?.task,date=campaignNextDate(l,env.today()),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');
+  function listingRows(list){const today=env.today();return list.length?list.map(l=>{
+    const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<today).length,next=queue[0]?.task,date=campaignNextDate(l,today),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');
     return `<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong><small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>${next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>'}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
   }).join(''):`<div class="os-empty"><span class="os-empty-mark" aria-hidden="true">↗</span><h3>${visible().length?'No matching campaigns':'Your next listing starts here'}</h3><p>${visible().length?'Try another address, stage or responsibility.':'Bring the vendor, team and next steps into one place. Start from a contact or add a campaign.'}</p>${visible().length?'':button('Create your first campaign','new','','primary')}</div>`}
   const initials=value=>String(value).split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
@@ -597,7 +599,7 @@ export function createOperatingSystem(env){
     const linked=visible().filter(l=>!l.archived&&ownersFor(l).some(o=>o.contactId===id&&o.contactOwnerUid===context.uid));
     return button('‹ Campaigns','back')+`<section class="os-section"><h3>${esc(p.name)}</h3><p>Choose a property or open an existing campaign.</p><div class="os-contact-campaigns">${linked.map(l=>button(l.address,'open',l.id)).join('')}</div>${button('Create campaign','create-from-contact',id)}<label>Find an existing campaign<input type="search" data-link-campaign-contact="${esc(id)}" placeholder="Search property address"></label><div id="osLinkCampaignResults" class="os-lookup-results"></div></section>`;
   }
-  return {openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0;open('chase');returnToday=true;todayScroll=scroll;mine=!todayTeam;chaseDue=true;savePlace();render();},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
+  return {openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0;open('chase','',()=>{returnToday=true;todayScroll=scroll;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
     open('listings');if(!context){env.toast('Choose Solo or a team in Profile first.');return}
     if(!env.contacts().some(p=>p.id===id))return;
     contactEntryId=id;render();
