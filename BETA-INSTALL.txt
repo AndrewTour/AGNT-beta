@@ -1,22 +1,22 @@
-AGNT v2.20.0 | Simple campaign activity and compact contact profiles
+AGNT v2.21.0 | Shared contact profiles
 
 Install
-Replace every beta repository file with this complete ZIP, preserving icons/ and android/. Commit and reopen. Confirm v2.20.0.
+Replace the beta repository contents with this complete ZIP, retaining its icons/ and android/ folders. Commit and reopen the app. Confirm v2.21.0. No build step.
 
-Campaign activity
-The day-plan campaign activity is a normal timed block showing the number of due tasks and Open Tasks. No embedded properties, checklists, scheduling controls or dropdown. The button opens Campaigns > Tasks filtered to due/overdue and the corresponding My/Team scope; Back returns to Schedule. Only due campaign tasks create the block. Existing placement and duration preferences are retained without duplicating tasks. Removed the obsolete inline priorities renderer.
+Contact and buyer profiles
+Shared compact header, lighter Back/Edit controls, call and SMS icons, four metrics in one row, and Conversation history heading. Buyers retain their own follow-up, matches, requirements, purchase/archive/restore workflows. The existing Follow up button replaces the duplicated next-action panel.
 
-Contact profiles
-Four metrics share one row. Call and SMS reuse the existing buyer icons and original contact links. Log Contact remains alongside them. Save to phone, EOM, campaign, buyer brief and add-property actions share a compact grid. All original event attributes remain. Property Details and its MarketPulse estimate share one section. Available estimates show the range, confidence, sales count, suburb and evidence period. Provisional and single-sale evidence retain distinct labels; no value is guessed. Additional saved property rows remain accessible. Buyers keep their existing layout.
+Secondary actions
+Add to campaigns stays visible. More expands Save to phone, EOM and buyer brief where applicable. Add property sits in the property section. All existing action handlers and return workflows remain in use.
 
-Today
-Removed the bottom Knocking divider and navigation top border on the active Today Focus screen. Other screen navigation boundaries remain.
+MarketPulse
+Lighter estimate label and range typography. Property data and estimate share one compact section. Estimate calculations and confidence evidence are unchanged.
 
 Protected
-Existing contact histories, property/estimate calculations, campaign/Tasks/GCI layouts, manual review overrides, callback logging, Firebase config/rules/UID separation, sync, email imports and Apps Script retained. No configuration/rules/script changes required.
+Campaigns, Tasks, GCI, Today schedule, import review overrides, vendor history, email forwarding, Firebase configuration/rules, authentication, UID separation, local cache and sync are retained. No Firebase or Apps Script changes required.
 
-Changed
-app.js, operating-system.js, design-cohesion.css, index.html/runtime.js/service-worker.js/operating-system-checks.mjs release markers and this guide.
+Changed files
+app.js, design-cohesion.css, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this guide.
 
 Validation
-Mocked Firebase Chromium checks across 13 screen states, light/dark at 320/390/430px, four metric cells, compact action preservation, property-editor opening, buyer-style icons, normal campaign block and direct due-task navigation. Offline and model checks, GCI and manual review regression checks. Physical iPhone/live account verification remain after beta installation.
+Mocked-Firebase Chromium checks in light/dark at 320/390/430px; contact and buyer actions, follow-up form, property editor, archived buyer restore control, layout overflow and JavaScript errors. Service-worker/offline and model checks; campaign work routing regression. Complete ZIP, syntax and asset/import checks. Physical iPhone/live-account validation remains after beta installation.
