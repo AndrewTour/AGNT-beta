@@ -140,6 +140,8 @@ export function createOperatingSystem(env){
     return env.contacts().filter(p=>!p.archived&&p.name?.trim().toLowerCase()===b.name.trim().toLowerCase()&&
       ((b.phone&&mobile(env.phone(p))===mobile(b.phone))||(b.email&&p.email?.toLowerCase()===b.email.toLowerCase())));
   }
+  function segmentGci(rows){return rows.reduce((total,l)=>total+listingGci(l)*(mine?l.splits.filter(s=>s.uid===context.uid).reduce((n,s)=>n+s.percent/100,0):1),0);}
+  function segmentGciMarkup(rows){return ['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled'].includes(stage)?`<span id="osSegmentGci" class="os-segment-gci" title="${mine?'Your allocated':'Team'} GCI excluding GST for the filtered campaigns"><small>GCI</small><strong>${dollars(segmentGci(rows))}</strong></span>`:'';}
   function listMarkup(){
     const all=visible(),filtered=filteredListings();
     const due=actionQueue(all,{uid:context.uid,mine,date:env.today()}),active=all.filter(l=>!l.archived&&!l.importDraft&&!CLOSED.has(l.stage));
@@ -147,7 +149,7 @@ export function createOperatingSystem(env){
     return `<div class="os-command-summary"><div><strong>${active.length}</strong><span>active campaigns</span></div><button type="button" data-os="chase"><strong>${due.length}</strong><span>actions due <i aria-hidden="true">↗</i></span></button>${button('New campaign','new','','primary os-new-campaign')}</div>
     <div class="os-campaign-tools">${importQueue(all,true)}</div>
     <nav class="os-stage-buttons" aria-label="Campaign stage">${['All','Pitched','Pending','Listed','Live','Sold'].map(v=>`<button type="button" data-os="stage-filter" data-id="${v}" aria-pressed="${stage===v||v==='Sold'&&stage==='Settled'||v==='Live'&&stage==='Under Offer'}">${v}</button>`).join('')}</nav>
-    <div class="os-filters os-browse-filters">${['Sold','Settled'].includes(stage)?`<div class="os-sale-toggle" aria-label="Sale status">${['Sold','Settled'].map(v=>`<button type="button" data-os="stage-filter" data-id="${v}" aria-pressed="${stage===v}">${v}</button>`).join('')}</div>`:''}<label><span class="os-visually-hidden">Ownership</span><select data-os-filter="mine" aria-label="Campaign responsibility"><option value="team"${!mine?' selected':''}>${context.mode==='team'?'Team':'All campaigns'}</option><option value="mine"${mine?' selected':''}>Mine</option></select></label>${searchButton}
+    <div class="os-filters os-browse-filters">${['Sold','Settled'].includes(stage)?`<div class="os-sale-toggle" aria-label="Sale status">${['Sold','Settled'].map(v=>`<button type="button" data-os="stage-filter" data-id="${v}" aria-pressed="${stage===v}">${v}</button>`).join('')}</div>`:''}<label><span class="os-visually-hidden">Ownership</span><select data-os-filter="mine" aria-label="Campaign responsibility"><option value="team"${!mine?' selected':''}>${context.mode==='team'?'Team':'All campaigns'}</option><option value="mine"${mine?' selected':''}>Mine</option></select></label>${searchButton}${segmentGciMarkup(filtered)}
     ${searchOpen?`<label class="os-search-label"><span class="os-visually-hidden">Find a campaign</span><input id="osSearch" type="search" value="${esc(search)}" placeholder="Search address or vendor"></label>`:''}</div>
     <p class="os-list-caption"><span id="osResultCount">${filtered.length}</span> campaigns${search?' found':''} · Priority first</p><div id="osListingRows">${listingRows(filtered)}</div><div class="os-archive-browse">${button(stage==='Archived'?'Back to all campaigns':'Archived campaigns','stage-filter',stage==='Archived'?'All':'Archived')}</div>`;
   }
@@ -509,7 +511,7 @@ export function createOperatingSystem(env){
     if(event.target.matches('[data-os-property-search]'))renderPropertyMatches(event.target.value);
     if(event.target.matches('[data-os-owner-search]'))renderOwnerMatches(event.target.value);
     if(event.target.closest('#osEditor'))saveEditorDraft();
-    if(event.target.id==='osSearch'){search=event.target.value;const list=filteredListings();root().querySelector('#osListingRows').innerHTML=listingRows(list);const count=root().querySelector('#osResultCount');if(count)count.textContent=String(list.length);}
+    if(event.target.id==='osSearch'){search=event.target.value;const list=filteredListings();root().querySelector('#osListingRows').innerHTML=listingRows(list);const count=root().querySelector('#osResultCount');if(count)count.textContent=String(list.length);const gci=root().querySelector('#osSegmentGci strong');if(gci)gci.textContent=dollars(segmentGci(list));}
   });
   document.addEventListener('focusout',event=>{
     if(event.target.id==='osSearch')setTimeout(render,0);

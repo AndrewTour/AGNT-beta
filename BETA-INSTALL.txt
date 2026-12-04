@@ -1,9 +1,9 @@
-AGNT v2.13.0 | Tasks grouped by property
-Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.13.0 · Beta.
+AGNT v2.14.0 | Tasks grouped by property
+Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.14.0 · Beta.
 Firebase remains daily-accountability-be0ac. Apps Script and hourly forwarding need no updates.
 
 Firebase rules
-No new Firebase rules are required for v2.13.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
+No new Firebase rules are required for v2.14.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
 
 Goals
 Profile > GCI goals contains your current FY goal, excluding GST. The team owner also sees Team FY GCI goal. Goals save independently from daily activity targets. A zero/blank goal leaves progress unset. Goals are stored per financial year and are shared with the team for rankings. Team goal is set explicitly by the owner.
@@ -41,3 +41,7 @@ Changed operating-system.js, operating-system.css, app.js, index.html, runtime.j
 Doorknocking session visual refinement
 Compact timer/Pause/End row, Street focus heading, tighter street picker and summary, flat expandable street explanation with accent rail, plain priority/event labels and tighter tally controls. All existing IDs, event handlers, timer calculations, counters, capture, booking and session persistence remain unchanged. CSS is scoped to #knockingSession.
 Changed visual-system.css, index.html, release references in app.js/runtime.js/service-worker.js/operating-system-checks.mjs, and this guide. No Firebase or script changes.
+
+Stage GCI glance
+Pitched/Pending/Listed/Live/Sold/Settled show a grey GCI total at the far right of the responsibility/search row. All and Archived show no total. Uses existing excluding-GST commission calculation. Team counts each visible campaign once. Mine totals the signed-in user commission share on the campaigns returned by the existing lead/associate responsibility filter. Search narrows the total with the results. Live includes Under Offer. Sold/Settled use actual sale price; earlier stages use the estimate. Unset fees contribute zero. Sold/Settled toggle occupies its own compact line to keep the total anchored beside responsibility/search on narrow screens.
+Changed operating-system.js/operating-system.css, release/cache references in app.js/index.html/runtime.js/service-worker.js/operating-system-checks.mjs and this guide. No Firebase/rules/scripts changes.

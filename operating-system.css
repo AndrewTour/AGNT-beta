@@ -292,3 +292,9 @@ html body #app #listingsView .os-sale-toggle>button{min-height:40px;padding:8px;
 html body #app #listingsView .os-sale-toggle>button[aria-pressed="true"]{color:var(--ds-accent);border-bottom-color:var(--ds-accent)}
 #listingsView .os-archive-browse{margin:18px 0}
 #listingsView .os-archive-browse button{font-size:11px;color:var(--ds-muted)}
+
+#listingsView .os-segment-gci{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-height:40px;color:var(--ds-muted);white-space:nowrap;text-align:right}
+#listingsView .os-segment-gci small{font-size:9px;line-height:1.2;font-weight:400}
+#listingsView .os-segment-gci strong{font-size:16px;line-height:1.25;font-weight:550;font-variant-numeric:tabular-nums;letter-spacing:-.3px;color:var(--ds-muted)}
+#listingsView .os-browse-filters .os-sale-toggle{flex-basis:100%;order:-1}
+@media(max-width:350px){#listingsView .os-browse-filters label:not(.os-search-label){flex-basis:96px}#listingsView .os-segment-gci strong{font-size:14px}}
