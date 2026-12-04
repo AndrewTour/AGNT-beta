@@ -1,24 +1,22 @@
-AGNT v2.19.0 | Campaigns-led design cohesion
+AGNT v2.20.0 | Simple campaign activity and compact contact profiles
 
 Install
-Replace the beta repository files with every file in this ZIP, preserving icons/ and android/. Commit and reopen the app. Confirm v2.19.0. Includes the full application, not a patch.
+Replace every beta repository file with this complete ZIP, preserving icons/ and android/. Commit and reopen. Confirm v2.20.0.
 
-Scope
-Presentation-only refinement built on v2.18.0. New design-cohesion.css loads after the existing styles and is included in the offline app shell. No application workflow changes.
+Campaign activity
+The day-plan campaign activity is a normal timed block showing the number of due tasks and Open Tasks. No embedded properties, checklists, scheduling controls or dropdown. The button opens Campaigns > Tasks filtered to due/overdue and the corresponding My/Team scope; Back returns to Schedule. Only due campaign tasks create the block. Existing placement and duration preferences are retained without duplicating tasks. Removed the obsolete inline priorities renderer.
 
-Design changes
-Shared active tabs use the established orange underline and quiet inactive text. Record rows, summary sections, secondary actions, labels and section headings follow the compact Campaigns hierarchy. Removed redundant internal counter rules and header borders while retaining list boundaries. People no longer repeats Database / Your people and a second large count below its main title; result count, sorting, import and management actions remain.
-Profile settings use open sections. Forms retain their existing fields and validation, with 16px inputs, a minimum 44px height and consistent eight-pixel control corners. Primary save/book actions use the Campaigns accent; destructive/status colours remain meaningful. Contact details retain their full-width layout and action order. Day-plan activity boundaries remain while redundant inner borders are removed. Performance rings, progress bars and ranking geometry are unchanged.
+Contact profiles
+Four metrics share one row. Call and SMS reuse the existing buyer icons and original contact links. Log Contact remains alongside them. Save to phone, EOM, campaign, buyer brief and add-property actions share a compact grid. All original event attributes remain. Property Details and its MarketPulse estimate share one section. Available estimates show the range, confidence, sales count, suburb and evidence period. Provisional and single-sale evidence retain distinct labels; no value is guessed. Additional saved property rows remain accessible. Buyers keep their existing layout.
+
+Today
+Removed the bottom Knocking divider and navigation top border on the active Today Focus screen. Other screen navigation boundaries remain.
 
 Protected
-Campaigns, Tasks, GCI, manual review controls, callback workflows and the timed campaign schedule block remain as in v2.18.0. Bottom navigation, viewport geometry, keypad, authentication, modal layers, local storage, UID/team separation, Firebase project/rules/paths, email imports, hourly Apps Script and all data remain unchanged. App/runtime edits only update version markers.
+Existing contact histories, property/estimate calculations, campaign/Tasks/GCI layouts, manual review overrides, callback logging, Firebase config/rules/UID separation, sync, email imports and Apps Script retained. No configuration/rules/script changes required.
 
-Firebase and scripts
-No new Firebase rules, configuration or Apps Script changes required. The beta continues using its existing main Firebase connection and real records.
-
-Changed files
-Added design-cohesion.css. Updated index.html, service-worker.js, operating-system-checks.mjs, version markers in app.js/runtime.js and this guide. No changes to original styles.css, cleanup.css, visual-system.css, operating-system.css or workflow modules.
+Changed
+app.js, operating-system.js, design-cohesion.css, index.html/runtime.js/service-worker.js/operating-system-checks.mjs release markers and this guide.
 
 Validation
-Chromium with mocked Firebase: 13 screen states (Today, schedule, contacts, buyers, sellers, Market, contact details, buyer details, contact editor, call outcome, booking, Performance, Profile), light/dark at 320/390/430px; no page overflow or browser errors. Form values retained; checked 16px input and 44px minimum control height. Campaign schedule/navigation/callback/reassignment and GCI regression flows passed, along with offline app-shell and syntax checks. Source comparison confirms application logic, Firebase, rules, email and GCI modules unchanged.
-Physical iPhone and live-account visual verification remain after installation.
+Mocked Firebase Chromium checks across 13 screen states, light/dark at 320/390/430px, four metric cells, compact action preservation, property-editor opening, buyer-style icons, normal campaign block and direct due-task navigation. Offline and model checks, GCI and manual review regression checks. Physical iPhone/live account verification remain after beta installation.

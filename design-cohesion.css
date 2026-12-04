@@ -56,3 +56,25 @@ html[data-theme] body #app #settingsView fieldset legend{text-transform:none!imp
 html[data-theme] body #app #settingsView fieldset p{margin-top:0!important;margin-bottom:10px!important}
 html[data-theme] body #app #settingsView button.secondary{background:var(--ds-canvas)!important;border-color:var(--ds-rule)!important;color:var(--ds-secondary)!important}
 html[data-theme] body #app #settingsView button[data-save-gci-goal]{background:var(--ds-accent)!important;color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important;border-color:var(--ds-accent)!important}
+
+/* Compact contact profile, reusing the buyer call/message icons. */
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;padding:12px 0!important;border:0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid>div{border:0!important;padding:0!important;min-width:0!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid span{font-size:9px!important;letter-spacing:0!important;line-height:1.4!important;font-weight:400!important}
+html[data-theme] body #app #prospectDetail .contact-compact .prospect-profile-grid strong{font-size:14px!important;line-height:1.5!important;font-weight:550!important;overflow-wrap:anywhere}
+html[data-theme] body #app #prospectDetail .contact-compact .person-profile-actions{grid-template-columns:44px 44px minmax(0,1fr)!important;justify-content:start!important;gap:8px!important;padding:10px 0!important;border:0!important}
+html body #app #prospectDetail .contact-compact .person-profile-actions svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 0}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row button{display:flex!important;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px!important;border:1px solid var(--ds-rule)!important;border-radius:8px!important;padding:6px!important;font-size:11px!important;font-weight:400!important;text-align:center;background:var(--ds-canvas)!important;color:var(--ds-secondary)!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row button strong{font-size:11px!important;font-weight:500!important;line-height:1.3!important}
+html body #app #prospectDetail .contact-tools-row button small,html body #app #prospectDetail .contact-tools-row button b[aria-hidden]{display:none!important}
+html body #app #prospectDetail .contact-tools-row [data-toggle-eom] b{font-size:11px!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary{padding:12px 0!important;border-bottom:1px solid var(--ds-rule);margin-bottom:12px}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary .property-details-action{border:0!important;padding:0 0 10px!important;min-height:44px!important}
+html[data-theme] body #app #prospectDetail .contact-compact .contact-property-summary .seller-estimate{padding:4px 0!important;margin:0!important;border:0!important;background:transparent!important}
+html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate strong{font-size:21px!important;line-height:1.3!important}
+html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate small{font-size:11px!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body #app #todayView #knockingMetricCard{border-bottom:0!important}
+@media(max-width:350px){html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html[data-theme] body #app:has(#todayView.active) .tabbar{border-top:0!important}
+html body #app #prospectDetail .contact-compact .prospect-profile-grid span{display:block!important;min-height:25px!important}
