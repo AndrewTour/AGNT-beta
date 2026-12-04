@@ -99,7 +99,7 @@ export function createOperatingSystem(env){
   }
   function needsVendor(l){return !l.contactId&&l.buyers.some(b=>b.openHomeVisits?.length)}
   function campaignGaps(l){
-    if(l.archived||['Lost','Withdrawn'].includes(l.stage))return [];
+    if(l.reviewCompleted||l.archived||['Lost','Withdrawn'].includes(l.stage))return [];
     const gaps=[];if(l.importDraft)gaps.push('Complete campaign details');
     if(!l.contactId)gaps.push('Link owner');if(!l.suburb)gaps.push('Suburb');
     if(!(l.feeType==='fixed'?l.fixedFee>0:l.feeRate>0))gaps.push('Commission');
@@ -113,12 +113,12 @@ export function createOperatingSystem(env){
     const rows=list.filter(l=>!l.archived&&campaignGaps(l).length);
     if(!rows.length)return compact?'<div></div>':'';
     const content=rows.map(l=>
-      `<button type="button" class="os-listing-row" data-os="review-import" data-id="${esc(l.id)}"><span><strong>${esc(l.address)}</strong><small>${esc(l.suburb)} · ${esc(campaignGaps(l).join(' · '))}</small></span><span>›</span></button>`).join('');
+      `<button type="button" class="os-listing-row" data-os="review-import" data-id="${esc(l.id)}"><span><strong>${esc(l.address)}</strong><small>${esc(l.suburb)} · ${esc(campaignGaps(l).join(' · '))}</small></span><span>›</span></button>${button('Mark review complete','mark-review',l.id,'os-review-complete')}`).join('');
     if(!compact)return `<section class="os-section"><h3>Imports to review</h3>${content}</section>`;
     return `<details class="os-import-review" data-os-expand="imports"${expanded.has('imports')?' open':''}><summary><span class="os-import-alert"><strong>${rows.length} ${rows.length===1?'campaign':'campaigns'} to review</strong><span><b>Campaign details</b><small>Complete missing details and owner links.</small></span></span></summary>${content}</details>`;
   }
   function archiveControl(l){
-    return `<div class="os-archive-controls">${button(l.archived?'Restore campaign':'Archive campaign',l.archived?'restore-campaign':'archive-campaign',l.id)}</div>`;
+    return `<div class="os-review-controls">${l.reviewCompleted?'<small>Review completed · '+esc(name(l.reviewCompletedBy))+'</small>'+button('Reopen review','reopen-review',l.id):campaignGaps(l).length?button('Mark review complete','mark-review',l.id):''}</div><div class="os-archive-controls">${button(l.archived?'Restore campaign':'Archive campaign',l.archived?'restore-campaign':'archive-campaign',l.id)}</div>`;
   }
   function propertyFacts(b){
     const visits=b.openHomeVisits||[];
@@ -169,7 +169,7 @@ export function createOperatingSystem(env){
   })}
   function listingRows(list){return list.length?list.map(l=>{
     const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<env.today()).length,next=queue[0]?.task,date=campaignNextDate(l,env.today()),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');
-    return `<article class="os-campaign-record"><button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong><small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>${!next&&date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:''}${campaignGaps(l).includes('Commission')?'<small class="os-missing-fee">Commission not set · GCI incomplete</small>':''}${outbox.some(op=>op.listingId===l.id&&op.state==='pending')?'<small>Saved on device · waiting to sync</small>':''}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>${next?`<div class="os-campaign-next"><button type="button" class="os-check" data-os="toggle-task" data-id="${esc(l.id)}" data-task="${esc(next.id)}" aria-label="Complete ${esc(next.title)}"></button><span><button type="button" data-os="edit-task" data-id="${esc(l.id)}" data-task="${esc(next.id)}">${esc(next.title)}</button><small${next.dueDate<env.today()?' class="os-overdue"':''}>${esc(name(next.assignedToUid))} · ${dueLabel(next.dueDate)}</small></span></div>`:''}</article>`;
+    return `<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong><small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>${next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>'}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
   }).join(''):`<div class="os-empty"><span class="os-empty-mark" aria-hidden="true">↗</span><h3>${visible().length?'No matching campaigns':'Your next listing starts here'}</h3><p>${visible().length?'Try another address, stage or responsibility.':'Bring the vendor, team and next steps into one place. Start from a contact or add a campaign.'}</p>${visible().length?'':button('Create your first campaign','new','','primary')}</div>`}
   const initials=value=>String(value).split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
   const dueLabel=date=>date===env.today()?'Today':date<env.today()?'Overdue · '+dateLabel(date):dateLabel(date);
@@ -461,6 +461,12 @@ export function createOperatingSystem(env){
         const visitor=l?.buyers.find(item=>item.id===b.dataset.buyer);
         if(visitor&&!visitor.contactId)env.saveVisitor(visitor,{listingId:l.id,buyerId:visitor.id,scope:context.scope,uid:context.uid});
         return;
+      }
+      if(action==='mark-review'||action==='reopen-review'){
+        if(!l)return;
+        const complete=action==='mark-review';
+        updateListing(l,{reviewCompleted:complete,reviewCompletedAt:complete?Date.now():0,reviewCompletedBy:complete?context.uid:'',...(complete?{importDraft:false}:{})},complete?'Campaign review manually completed':'Campaign review reopened');
+        if(editor?.listingId===l.id){editor=null;viewDraft=null;savePlace();}render();return;
       }
       if(action==='review-import'){
         if(!l)return;
