@@ -1,22 +1,25 @@
-AGNT v2.21.0 | Shared contact profiles
+AGNT v2.23.0 | Design pass 2
+Built on confirmed v2.22.0.
 
 Install
-Replace the beta repository contents with this complete ZIP, retaining its icons/ and android/ folders. Commit and reopen the app. Confirm v2.21.0. No build step.
+Replace the beta repository contents with this complete ZIP, including icons/ and android/. Commit and reopen. Confirm v2.23.0. No build step.
 
-Contact and buyer profiles
-Shared compact header, lighter Back/Edit controls, call and SMS icons, four metrics in one row, and Conversation history heading. Buyers retain their own follow-up, matches, requirements, purchase/archive/restore workflows. The existing Follow up button replaces the duplicated next-action panel.
+Profile and Settings
+Agent details and activity targets are grouped in compact rows. Team, GCI goals and accountability days remain directly accessible. Email connections, appearance/calendar/alerts, and backup/diagnostics use native expandable rows. All existing fields, IDs, validation, save handlers, notification availability and team permissions remain. Save settings remains outside disclosures; collapsed preference inputs retain their selected values.
 
-Secondary actions
-Add to campaigns stays visible. More expands Save to phone, EOM and buyer brief where applicable. Add property sits in the property section. All existing action handlers and return workflows remain in use.
-
-MarketPulse
-Lighter estimate label and range typography. Property data and estimate share one compact section. Estimate calculations and confidence evidence are unchanged.
+Market and prospecting details
+Tighter property headers, lighter prices and labels, flat sections and compact fact rows. Ownership cautions, evidence, report history and property-linked activity remain visible. Existing street-contact expansion and property back navigation remain. Prospecting sessions share compact heading/context/action styling with the approved profile design.
 
 Protected
-Campaigns, Tasks, GCI, Today schedule, import review overrides, vendor history, email forwarding, Firebase configuration/rules, authentication, UID separation, local cache and sync are retained. No Firebase or Apps Script changes required.
+The approved Campaigns, Contacts/Buyers and v2.22 forms are retained. No Firebase, authentication, rules, indexes, paths, UID separation, local cache/sync, calculations, import timing, email or Apps Script changes. No deployment settings changes.
 
 Changed files
-app.js, design-cohesion.css, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this guide.
+index.html: settings groups/disclosures and release markers.
+design-cohesion.css: scoped settings/market/session styles.
+app.js, runtime.js, service-worker.js, operating-system-checks.mjs: release/cache markers only.
+BETA-INSTALL.txt: this guide.
 
 Validation
-Mocked-Firebase Chromium checks in light/dark at 320/390/430px; contact and buyer actions, follow-up form, property editor, archived buyer restore control, layout overflow and JavaScript errors. Service-worker/offline and model checks; campaign work routing regression. Complete ZIP, syntax and asset/import checks. Physical iPhone/live-account validation remains after beta installation.
+Mocked-Firebase Chromium checks: settings, expanded groups, Market property details and prospecting session at 320/390/430px in light/dark mode; draft retention, settings save, Market Back/street disclosure and session Log Outcome route. Existing profile and forms regression checks. Original control/attribute and ID preservation, JavaScript syntax, app-shell/offline/model checks and complete ZIP asset/import validation. Live accounts and physical iPhone verification remain after beta installation.
+
+No Firebase Console, Firestore rules/indexes, GitHub settings or Apps Script changes required.

@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.21.0-campaigns-beta">
-<link rel="stylesheet" href="cleanup.css?v=2.21.0-campaigns-beta">
-<link rel="stylesheet" href="visual-system.css?v=2.21.0-campaigns-beta">
-<link rel="stylesheet" href="operating-system.css?v=2.21.0-campaigns-beta">
-<link rel="stylesheet" href="design-cohesion.css?v=2.21.0-campaigns-beta">
+<link rel="stylesheet" href="styles.css?v=2.23.0-campaigns-beta">
+<link rel="stylesheet" href="cleanup.css?v=2.23.0-campaigns-beta">
+<link rel="stylesheet" href="visual-system.css?v=2.23.0-campaigns-beta">
+<link rel="stylesheet" href="operating-system.css?v=2.23.0-campaigns-beta">
+<link rel="stylesheet" href="design-cohesion.css?v=2.23.0-campaigns-beta">
 <title>AGNT — Campaigns Beta</title>
 </head>
 <body>
@@ -1038,6 +1038,16 @@ Thanks,
           <article><span>This week</span><strong id="profileWeekScore">0%</strong></article>
           <article><span>Work days</span><strong id="profileWorkDays">4</strong></article>
         </div>
+        <section class="settings-identity" aria-label="Agent details">
+        <label>Mobile for SMS signature<input id="agentMobile" type="tel" maxlength="50" placeholder="Your mobile number"></label>
+        <label>Agent name<input id="agentName" type="text" maxlength="40" placeholder="Your name"></label>
+        </section>
+        <fieldset class="settings-targets"><legend>Activity targets</legend><div class="settings-target-grid">
+        <label>Calls target<input id="callsTarget" type="number" min="1"></label>
+        <label>Connects target<input id="connectsTarget" type="number" min="1"></label>
+        <label>Data target<input id="dataTarget" type="number" min="1"></label>
+        <label>Weekly knocking (minutes)<input id="weeklyKnockTarget" type="number" min="1"></label>
+        </div></fieldset>
         <fieldset id="teamAccountCard" class="team-account-settings">
           <legend>Team</legend>
           <div class="team-account-summary">
@@ -1050,6 +1060,20 @@ Thanks,
           <button id="openTeamSetup" class="secondary" type="button">Choose setup</button>
         </fieldset>
         <fieldset><legend>GCI goals</legend><div id="gciGoalSettings"></div></fieldset>
+        <fieldset class="workday-settings">
+          <legend>Accountability days</legend>
+          <p>Select the days included in your targets, insights and leaderboard.</p>
+          <div class="workday-options">
+            <label><input type="checkbox" name="workDay" value="1"><span>Mon</span></label>
+            <label><input type="checkbox" name="workDay" value="2"><span>Tue</span></label>
+            <label><input type="checkbox" name="workDay" value="3"><span>Wed</span></label>
+            <label><input type="checkbox" name="workDay" value="4"><span>Thu</span></label>
+            <label><input type="checkbox" name="workDay" value="5"><span>Fri</span></label>
+            <label><input type="checkbox" name="workDay" value="6"><span>Sat</span></label>
+            <label><input type="checkbox" name="workDay" value="0"><span>Sun</span></label>
+          </div>
+        </fieldset>
+        <details class="settings-disclosure settings-connections"><summary>Email connections</summary><div class="settings-disclosure-body">
         <fieldset><legend>Email imports</legend><div id="emailImportSettings"></div></fieldset>
         <fieldset class="marketpulse-automation-settings">
           <legend>MarketPulse Automation</legend>
@@ -1062,12 +1086,8 @@ Thanks,
             <div class="marketpulse-automation-route"><span>FORWARD MARKETPULSE TO</span><strong id="marketPulseAutomationDestination">agnt.marketpulse@gmail.com</strong><small>Daily check around 6:00 am Sydney time. Forward from the same email used to sign in to AGNT.</small></div>
           </div>
         </fieldset>
-        <label>Mobile for SMS signature<input id="agentMobile" type="tel" maxlength="50" placeholder="Your mobile number"></label>
-        <label>Agent name<input id="agentName" type="text" maxlength="40" placeholder="Your name"></label>
-        <label>Calls target<input id="callsTarget" type="number" min="1"></label>
-        <label>Connects target<input id="connectsTarget" type="number" min="1"></label>
-        <label>Data target<input id="dataTarget" type="number" min="1"></label>
-        <label>Weekly knocking target<input id="weeklyKnockTarget" type="number" min="1"></label>
+        </div></details>
+        <details class="settings-disclosure settings-preferences"><summary>Appearance, calendar and alerts</summary><div class="settings-disclosure-body">
         <fieldset class="appearance-settings">
           <legend>Appearance</legend>
           <p>Choose how AGNT looks after you sign in.</p>
@@ -1075,19 +1095,6 @@ Thanks,
             <label><input type="radio" name="appearancePreference" value="system"><span>System</span></label>
             <label><input type="radio" name="appearancePreference" value="light"><span>Light</span></label>
             <label><input type="radio" name="appearancePreference" value="dark"><span>Dark</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="workday-settings">
-          <legend>Accountability days</legend>
-          <p>Select the days included in your targets, insights and leaderboard.</p>
-          <div class="workday-options">
-            <label><input type="checkbox" name="workDay" value="1"><span>Mon</span></label>
-            <label><input type="checkbox" name="workDay" value="2"><span>Tue</span></label>
-            <label><input type="checkbox" name="workDay" value="3"><span>Wed</span></label>
-            <label><input type="checkbox" name="workDay" value="4"><span>Thu</span></label>
-            <label><input type="checkbox" name="workDay" value="5"><span>Fri</span></label>
-            <label><input type="checkbox" name="workDay" value="6"><span>Sat</span></label>
-            <label><input type="checkbox" name="workDay" value="0"><span>Sun</span></label>
           </div>
         </fieldset>
         <fieldset class="calendar-preference-settings">
@@ -1123,8 +1130,10 @@ Thanks,
           </div>
           <p id="agntNotifyStatus" role="status" aria-live="polite"></p>
         </fieldset>
+        </div></details>
         <section id="associateTeamControls" class="associate-team-controls" hidden></section>
         <button id="saveSettings" class="primary">Save settings</button>
+        <details class="settings-disclosure settings-maintenance"><summary>Backup and diagnostics</summary><div class="settings-disclosure-body">
         <button id="exportData" class="secondary">Export backup</button>
         <button id="restoreMarketOverview" class="secondary" type="button">Restore Market Overview</button>
         <p id="marketRecoveryStatus" role="status" aria-live="polite"></p>
@@ -1132,9 +1141,10 @@ Thanks,
         <button id="checkCloudSync" class="secondary" type="button">Check cloud sync</button>
         <button id="exportDiagnostics" class="secondary" type="button">Download app diagnostics</button>
         <label class="file-btn secondary">Import backup<input id="importData" type="file" accept="application/json"></label>
+        </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v2.21.0 · Beta</small>
+        <small class="release-version">AGNT v2.23.0 · Beta</small>
       </div>
     </section>
   </main>
@@ -1297,7 +1307,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=2.21.0-campaigns-beta"></script>
-<script type="module" src="app.js?v=2.21.0-campaigns-beta"></script>
+<script src="runtime.js?v=2.23.0-campaigns-beta"></script>
+<script type="module" src="app.js?v=2.23.0-campaigns-beta"></script>
 </body>
 </html>
