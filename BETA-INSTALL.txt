@@ -1,25 +1,26 @@
-AGNT v2.23.0 | Design pass 2
-Built on confirmed v2.22.0.
+AGNT v2.24.0 | Matching Market collections
+Built on confirmed v2.23.0.
 
 Install
-Replace the beta repository contents with this complete ZIP, including icons/ and android/. Commit and reopen. Confirm v2.23.0. No build step.
+Replace the beta repository files with this complete ZIP including icons/ and android/. Commit and reopen. Confirm v2.24.0. No build step.
 
-Profile and Settings
-Agent details and activity targets are grouped in compact rows. Team, GCI goals and accountability days remain directly accessible. Email connections, appearance/calendar/alerts, and backup/diagnostics use native expandable rows. All existing fields, IDs, validation, save handlers, notification availability and team permissions remain. Save settings remains outside disclosures; collapsed preference inputs retain their selected values.
+Market Overview and MarketPulse
+Both collections use the same property-row renderer and stylesheet rules: status, address, suburb/configuration, lighter price, opportunity context and reported timing. Overview's separate date column and repeated current-listing text are removed. MarketPulse configuration appears once; agency/agents, previous prices and auction context remain in expandable Report details. MarketPulse keeps its event/opportunity semantics; Overview keeps its property/history semantics.
 
-Market and prospecting details
-Tighter property headers, lighter prices and labels, flat sections and compact fact rows. Ownership cautions, evidence, report history and property-linked activity remain visible. Existing street-contact expansion and property back navigation remain. Prospecting sessions share compact heading/context/action styling with the approved profile design.
+Summaries and controls
+Compact matching heading/count/filter styles; no repeated Properties heading. Overview has Listed/Sold/Price/Withdrawn quick filters. Filters expands the original suburb, category and full Show selector, retaining aged stock and auction views. Report totals/coverage/analytics sit in Report totals and insights. MarketPulse's status and date remain visible; the full freshness/debrief explanation expands under Report status and context.
 
-Protected
-The approved Campaigns, Contacts/Buyers and v2.22 forms are retained. No Firebase, authentication, rules, indexes, paths, UID separation, local cache/sync, calculations, import timing, email or Apps Script changes. No deployment settings changes.
+Preserved
+All data models, retention, captured totals, imports, matching, opportunity counts, outreach history, ownership confirmation, Hotspotting, Today briefing, property details and entry-aware Back. Settings, forms, Contacts/Buyers, Campaigns/Tasks/GCI remain unchanged. Firebase configuration, authentication, Firestore rules/paths/indexes, UID separation, local cache/sync, email and Apps Script unchanged.
 
 Changed files
-index.html: settings groups/disclosures and release markers.
-design-cohesion.css: scoped settings/market/session styles.
-app.js, runtime.js, service-worker.js, operating-system-checks.mjs: release/cache markers only.
+app.js: shared Market collection presentation, quick-filter UI wiring and version marker.
+index.html: scoped Market section classes, quick filters and disclosures.
+design-cohesion.css: shared Market collection styling.
+runtime.js, service-worker.js, operating-system-checks.mjs: release/cache markers only.
 BETA-INSTALL.txt: this guide.
 
 Validation
-Mocked-Firebase Chromium checks: settings, expanded groups, Market property details and prospecting session at 320/390/430px in light/dark mode; draft retention, settings save, Market Back/street disclosure and session Log Outcome route. Existing profile and forms regression checks. Original control/attribute and ID preservation, JavaScript syntax, app-shell/offline/model checks and complete ZIP asset/import validation. Live accounts and physical iPhone verification remain after beta installation.
+Chromium mocked-Firebase checks for both collections at 320/390/430px in light/dark: shared typography, layout, filters/advanced filters, property detail and Back, report evidence, configuration duplication, stale and empty states. Prior settings/market-detail/session regression checks. Model/offline/app-shell checks, original IDs, JavaScript syntax and full ZIP asset/import closure. No deployment or physical iPhone test performed.
 
-No Firebase Console, Firestore rules/indexes, GitHub settings or Apps Script changes required.
+No Firebase Console, rules/indexes, Apps Script or GitHub settings changes required.

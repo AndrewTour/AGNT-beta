@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.23.0-campaigns-beta">
-<link rel="stylesheet" href="cleanup.css?v=2.23.0-campaigns-beta">
-<link rel="stylesheet" href="visual-system.css?v=2.23.0-campaigns-beta">
-<link rel="stylesheet" href="operating-system.css?v=2.23.0-campaigns-beta">
-<link rel="stylesheet" href="design-cohesion.css?v=2.23.0-campaigns-beta">
+<link rel="stylesheet" href="styles.css?v=2.24.0-campaigns-beta">
+<link rel="stylesheet" href="cleanup.css?v=2.24.0-campaigns-beta">
+<link rel="stylesheet" href="visual-system.css?v=2.24.0-campaigns-beta">
+<link rel="stylesheet" href="operating-system.css?v=2.24.0-campaigns-beta">
+<link rel="stylesheet" href="design-cohesion.css?v=2.24.0-campaigns-beta">
 <title>AGNT — Campaigns Beta</title>
 </head>
 <body>
@@ -796,9 +796,9 @@
         </section>
 
         <section id="prospectorMarketPanel" class="prospector-market-panel hidden" aria-live="polite">
-          <div id="myMarketHub" class="my-market-hub">
-            <section id="myMarketSignal" class="my-market-signal" aria-label="Market snapshot"><div class="my-market-signal-head"><div><span class="eyebrow">IMPORTED REPORTS</span><h3 class="market-overview-title">Your market at a glance</h3><p id="myMarketCounts" class="my-market-counts"></p></div><button class="marketpulse-orb my-market-pulse" type="button" data-my-market-open="marketpulse" aria-label="MarketPulse — view today’s activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 9 10l4 5 7-9"/><path d="M15 6h5v5"/></svg></button></div><p id="myMarketLifetimeTotals" class="my-market-muted"></p><div id="myMarketAnalytics"></div></section>
-            <div class="my-market-controls"><details class="my-market-refine"><summary><span>Filters</span><small id="myMarketRefineSummary">All suburbs · All categories</small></summary><div class="my-market-selects"><label><span class="my-market-field-title">Suburb</span><select id="myMarketSuburb"><option value="">All suburbs</option></select></label><label><span class="my-market-field-title">Category</span><select id="myMarketCategory"><option value="">All categories</option><option value="House">House</option><option value="Strata">Strata</option><option value="Unknown">Not recorded</option></select></label></div></details><label><span class="my-market-field-title">Show</span><select id="myMarketStatus"><option value="current">Current listings</option><option value="aged60">60+ days</option><option value="aged90">90+ days</option><option value="aged120">120+ days</option><option value="withdrawn">Withdrawn · last 6 months</option><option value="sold">Sold · last 6 months</option><option value="price">Price changes</option><option value="auction">Auction results</option></select></label></div>
+          <div id="myMarketHub" class="my-market-hub market-collection">
+            <section id="myMarketSignal" class="my-market-signal" aria-label="Market snapshot"><div class="my-market-signal-head"><div><span class="eyebrow">IMPORTED REPORTS</span><h3 class="market-overview-title">Market snapshot</h3><p id="myMarketCounts" class="my-market-counts"></p></div><button class="marketpulse-orb my-market-pulse" type="button" data-my-market-open="marketpulse" aria-label="MarketPulse — view today’s activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 9 10l4 5 7-9"/><path d="M15 6h5v5"/></svg></button></div><details class="market-collection-disclosure"><summary>Report totals and insights</summary><p id="myMarketLifetimeTotals" class="my-market-muted"></p><div id="myMarketAnalytics"></div></details></section>
+            <div class="market-collection-tabs" aria-label="Market Overview property filters"><button type="button" data-market-overview-filter="current" aria-pressed="false">Listed</button><button type="button" data-market-overview-filter="sold" aria-pressed="false">Sold</button><button type="button" data-market-overview-filter="price" aria-pressed="false">Price</button><button type="button" data-market-overview-filter="withdrawn" aria-pressed="false">Withdrawn</button></div><div class="my-market-controls"><details class="my-market-refine"><summary><span>Filters</span><small id="myMarketRefineSummary">All suburbs · All categories</small></summary><div class="my-market-selects"><label><span class="my-market-field-title">Suburb</span><select id="myMarketSuburb"><option value="">All suburbs</option></select></label><label><span class="my-market-field-title">Category</span><select id="myMarketCategory"><option value="">All categories</option><option value="House">House</option><option value="Strata">Strata</option><option value="Unknown">Not recorded</option></select></label><label><span class="my-market-field-title">Show</span><select id="myMarketStatus"><option value="current">Current listings</option><option value="aged60">60+ days</option><option value="aged90">90+ days</option><option value="aged120">120+ days</option><option value="withdrawn">Withdrawn · last 6 months</option><option value="sold">Sold · last 6 months</option><option value="price">Price changes</option><option value="auction">Auction results</option></select></label></div></details></div>
             <div class="market-list-heading"><h3>Properties</h3><span id="myMarketListCount"></span></div>
             <div id="myMarketProperties" class="my-market-properties"></div>
             <button id="myMarketMore" class="secondary hidden" type="button">Show more properties</button>
@@ -820,15 +820,15 @@
             </section>
             <button id="openMarketPulseData" class="marketpulse-page-entry" type="button"><span class="marketpulse-page-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17 9 10l4 5 7-9"/><path d="M15 6h5v5"/></svg></span><span><strong>MarketPulse</strong><small>Review today’s property activity</small></span><b aria-hidden="true">›</b></button>
           </div>
-          <div id="marketPulseDataPanel" class="market-pulse-data-panel hidden">
+          <div id="marketPulseDataPanel" class="market-pulse-data-panel market-collection hidden">
             <button id="backFromMarketPulseData" class="market-pulse-back text-btn" type="button">‹ Back to Market Updates</button>
             <span id="marketPulseEventCount" hidden>0</span>
             <section class="market-review-panel glass">
               <div class="market-review-head">
-                <div><span id="marketReviewDate">DAILY REVIEW</span><h3>Property activity</h3><small id="marketReviewOpportunitySummary">Listed and Sold activity is prioritised.</small></div>
+                <div><span id="marketReviewDate">DAILY REVIEW</span><h3>Daily activity</h3></div>
                 <span id="marketReviewStatus" class="daily-briefing-status" data-state="waiting">Awaiting today</span>
               </div>
-              <div id="marketReviewCounts" class="market-review-counts" aria-label="MarketPulse review totals"></div>
+              <div id="marketReviewCounts" class="market-review-counts" aria-label="MarketPulse review totals"></div><details class="market-collection-disclosure"><summary>Report status and context</summary><small id="marketReviewOpportunitySummary">Listed and Sold activity is prioritised.</small></details>
               <div id="marketReviewFilters" class="market-review-filters" aria-label="Filter MarketPulse events">
                 <button class="active" type="button" data-market-review-filter="all">All</button>
                 <button type="button" data-market-review-filter="listed">Listed</button>
@@ -1144,7 +1144,7 @@ Thanks,
         </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v2.23.0 · Beta</small>
+        <small class="release-version">AGNT v2.24.0 · Beta</small>
       </div>
     </section>
   </main>
@@ -1307,7 +1307,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=2.23.0-campaigns-beta"></script>
-<script type="module" src="app.js?v=2.23.0-campaigns-beta"></script>
+<script src="runtime.js?v=2.24.0-campaigns-beta"></script>
+<script type="module" src="app.js?v=2.24.0-campaigns-beta"></script>
 </body>
 </html>
