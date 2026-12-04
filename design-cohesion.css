@@ -1,0 +1,58 @@
+/* AGNT v2.19.0 — Campaigns-led presentation pass.
+   Explicit component scope; no changes to data, hidden states, viewport shells,
+   metric geometry, navigation, modal layers or event targets. */
+html[data-theme] body #app :is(#todayView,#scheduleView,#prospectingView,#insightsView,#settingsView,#appointmentsView){--agnt-section-gap:20px;--agnt-row-gap:12px}
+/* A single active-tab treatment across existing navigation groups. */
+html[data-theme] body #app :is(.today-page-tabs,.prospector-sections,.leaderboard-mode-tabs,.insight-period-switch,.appointment-filter,.broadcast-review-switch,.buyer-quick-filters,.pipeline-temperature-filters,.market-review-filters,.appointment-history-tabs) button{border-radius:0!important;box-shadow:none!important;font-weight:500!important;letter-spacing:0!important;min-height:44px!important}
+html[data-theme] body #app :is(.today-page-tabs,.prospector-sections,.leaderboard-mode-tabs,.insight-period-switch,.appointment-filter,.broadcast-review-switch,.buyer-quick-filters,.pipeline-temperature-filters,.market-review-filters,.appointment-history-tabs) button.active{color:var(--ds-accent)!important;border-bottom-color:var(--ds-accent)!important;background:transparent!important}
+/* Open sections. Keep the meaningful record boundaries below them. */
+html[data-theme] body #app :is(#prospectingView,#settingsView,#insightsView,#appointmentsView) :is(.prospecting-section-head,.buyer-results-head,.market-list-heading,.pipeline-timeframe-head,.appointment-history-head){border:0!important;padding-top:12px!important;padding-bottom:10px!important;box-shadow:none!important}
+html[data-theme] body #app :is(#prospectingView,#settingsView,#insightsView,#appointmentsView) :is(.prospecting-section-head h3,.buyer-results-head h3,.market-list-heading h3,.pipeline-timeframe-head h3,.appointment-history-head h2){font-size:17px!important;font-weight:600!important;line-height:1.35!important;letter-spacing:-.025em!important;color:var(--ds-ink)!important;margin:0!important}
+html[data-theme] body #app :is(.prospecting-section-head>div>span,.pipeline-overview-head>div>span,.my-market-signal-head .eyebrow,.market-review-head>div>span){font-size:10px!important;font-weight:400!important;letter-spacing:0!important;color:var(--ds-muted)!important;line-height:1.5!important}
+/* Counter summaries use spacing rather than internal rules. */
+html[data-theme] body #app :is(.buyer-work-summary dl>div,.profile-kpis>div,.pipeline-overview-stats>div,.my-market-summary-grid>div){border-left:0!important;border-right:0!important}
+html[data-theme] body #app :is(.buyer-work-summary,.pipeline-overview,.my-market-signal,.prospecting-hero,.leaderboard-dashboard,.profile-hero){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;padding-top:16px!important;padding-bottom:16px!important}
+/* Record names, secondary information and next steps follow Campaigns. */
+html[data-theme] body #app :is(.prospect-card,.buyer-card,.pipeline-seller-card,.market-pulse-card,.my-market-property,.my-market-person-row,.appointment-card-premium){border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;background:transparent!important;margin-block:0!important;padding-top:16px!important;padding-bottom:16px!important}
+html[data-theme] body #app :is(.prospect-card-copy,.buyer-row-identity,.pipeline-seller-card,.my-market-person-row,.appointment-card-premium) strong{font-weight:600!important;letter-spacing:-.02em!important;color:var(--ds-ink)!important;line-height:1.35!important}
+html[data-theme] body #app :is(.buyer-row-location,.buyer-row-brief,.prospect-card-copy small,.pipeline-seller-card small,.my-market-property small,.appointment-card-premium small){color:var(--ds-muted)!important;line-height:1.5!important;letter-spacing:0!important}
+html[data-theme] body #app :is(.buyer-row-next,.prospect-next-action,.pipeline-seller-next){border:0!important;background:transparent!important;border-radius:0!important;font-weight:400!important;font-size:11px!important;color:var(--ds-secondary)!important}
+/* Quiet secondary actions with the same eight-pixel control radius. */
+html[data-theme] body #app :is(.buyer-card-actions,.person-profile-actions,.prospect-card-actions,.my-market-property-actions,.appointment-card-actions) :is(button,a){min-height:44px!important;border-radius:8px!important;box-shadow:none!important;font-size:12px!important;font-weight:500!important;line-height:1.35!important;letter-spacing:0!important}
+html[data-theme] body #app :is(.buyer-card-actions,.person-profile-actions,.prospect-card-actions,.my-market-property-actions,.appointment-card-actions) :is(button,a):not(.primary):not(.danger):not([href^="tel:"]):not([data-call-buyer]):not([data-prospect-call]){background:var(--ds-canvas)!important;border-color:var(--ds-rule)!important;color:var(--ds-secondary)!important}
+/* Primary commits use the established campaign accent. Destructive actions keep their colour. */
+html[data-theme] body #app :is(#prospectingView,#settingsView,#appointmentsView) button.primary:not(.danger){background:var(--ds-accent)!important;border-color:var(--ds-accent)!important;color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important;border-radius:8px!important;box-shadow:none!important;font-weight:500!important;font-size:13px!important;min-height:44px!important;letter-spacing:0!important}
+/* Existing forms remain readable and avoid iPhone input zoom. */
+html[data-theme] body #app :is(.prospect-editor,.buyer-editor,.seller-property-editor-form,#prospectLogForm,#appointmentForm,.settings) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]),select,textarea){border:1px solid var(--ds-rule)!important;background:var(--ds-canvas)!important;color:var(--ds-ink)!important;-webkit-text-fill-color:var(--ds-ink)!important;border-radius:8px!important;box-shadow:none!important;font:400 16px/1.4 var(--ds-font)!important;min-height:44px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:10px 12px!important}
+html[data-theme] body #app :is(.prospect-editor,.buyer-editor,#prospectLogForm,#appointmentForm,.settings) label{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-secondary)!important;letter-spacing:0!important;min-width:0!important}
+html[data-theme] body #app :is(.prospect-editor,.buyer-editor,#appointmentForm,.settings) :is(h3,legend){font-size:15px!important;font-weight:550!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-ink)!important}
+/* Profile settings are sections, with no nested card chrome. */
+html[data-theme] body #app #settingsView .settings{padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-theme] body #app #settingsView fieldset{border:0!important;border-bottom:1px solid var(--ds-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:16px 0!important;margin:12px 0!important;min-width:0!important}
+html[data-theme] body #app #settingsView fieldset legend{padding:0!important;margin-bottom:8px!important}
+/* Detail pages retain one full-width surface and the existing action order. */
+html[data-theme] body #app #prospectDetail :is(.prospect-profile,.buyer-detail-card,.person-profile,.prospecting-section,.profile-notes,.contact-properties){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important}
+html[data-theme] body #app #prospectDetail :is(.profile-notes,.contact-properties){padding:14px 0!important;margin:0!important}
+html[data-theme] body #app #prospectDetail .device-contact-action{background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;min-height:44px!important}
+/* Day plan keeps activity boundaries but drops redundant inner rules. */
+html[data-theme] body #app #scheduleView :is(.schedule-plan-heading,.timeline-plan-copy,.timeline-plan-actions,.timeline-current-actions){border:0!important;box-shadow:none!important}
+html[data-theme] body #app #scheduleView .schedule-plan-heading{padding:14px 0 10px!important}
+html[data-theme] body #app #scheduleView .schedule-plan-heading h3{font-size:17px!important;font-weight:600!important;letter-spacing:-.025em!important}
+html[data-theme] body #app #scheduleView :is(.timeline-plan-action,.schedule-add-task){min-height:44px!important;border-radius:8px!important;font-size:12px!important;font-weight:500!important;box-shadow:none!important}
+/* Performance keeps rings, bars and rankings intact. */
+html[data-theme] body #app #insightsView :is(.leaderboard-head,.leaderboard-summary-line,.leaderboard-insight,.leaderboard-period-head){background:transparent!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;border-radius:0!important}
+html[data-theme] body #app #todayInsightsPanel :is(.scorecard-focus,.scorecard-trends,.scorecard-productivity,.scorecard-momentum){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-right:0!important;padding-top:16px!important;padding-bottom:16px!important}
+/* Preserve visible keyboard focus and established status/destructive colours. */
+html[data-theme] body #app :is(#prospectingView,#settingsView,#appointmentsView,#scheduleView,#insightsView) :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--ds-focus)!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:reduce){html body #app :is(.prospect-card,.buyer-card,.pipeline-seller-card,.appointment-card-premium){transition:none!important}}
+/* The shared toolbar is the visible navigation above People/Market/Today. */
+html[data-theme] body #app #workspaceToolbar button{min-height:44px!important;border-radius:0!important;font-weight:500!important;box-shadow:none!important}
+html[data-theme] body #app #workspaceToolbar button.active{color:var(--ds-accent)!important;border-bottom-color:var(--ds-accent)!important}
+html[data-theme] body #app #workspaceToolbar button.active::after{background:var(--ds-accent)!important}
+/* People is already named in the page header; retain result counts and all actions. */
+html[data-theme] body #app #prospectorContactsPanel :is(#prospectContactsEyebrow,#prospectContactsHeading,#peopleContactsTotal){display:none!important}
+html[data-theme] body #app #settingsView fieldset{gap:10px!important}
+html[data-theme] body #app #settingsView fieldset legend{text-transform:none!important}
+html[data-theme] body #app #settingsView fieldset p{margin-top:0!important;margin-bottom:10px!important}
+html[data-theme] body #app #settingsView button.secondary{background:var(--ds-canvas)!important;border-color:var(--ds-rule)!important;color:var(--ds-secondary)!important}
+html[data-theme] body #app #settingsView button[data-save-gci-goal]{background:var(--ds-accent)!important;color:var(--ds-canvas)!important;-webkit-text-fill-color:var(--ds-canvas)!important;border-color:var(--ds-accent)!important}

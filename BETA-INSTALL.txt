@@ -1,67 +1,24 @@
-AGNT v2.17.0 | Tasks grouped by property
-Upload every file in this ZIP to the repository serving beta, preserving icons/ and android/. Reopen and confirm v2.17.0 · Beta.
-Firebase remains daily-accountability-be0ac. Apps Script and hourly forwarding need no updates.
+AGNT v2.19.0 | Campaigns-led design cohesion
 
-Firebase rules
-No new Firebase rules are required for v2.17.0. Retain the v2.8.0 GCI rules already installed. If upgrading from an older release, the included firestore.rules adds only teams/{teamId}/gciTargets/{targetId} permissions. The additive block is also in GCI-RULES-ADDITIVE.txt for merging with any newer deployed rules. Members can read team targets. Agents can change their own target; only the team owner can change the team target. Existing rules, paths and permissions are retained.
+Install
+Replace the beta repository files with every file in this ZIP, preserving icons/ and android/. Commit and reopen the app. Confirm v2.19.0. Includes the full application, not a patch.
 
-Goals
-Profile > GCI goals contains your current FY goal, excluding GST. The team owner also sees Team FY GCI goal. Goals save independently from daily activity targets. A zero/blank goal leaves progress unset. Goals are stored per financial year and are shared with the team for rankings. Team goal is set explicitly by the owner.
-FY and Calendar each use the current FY annual goal. Monthly uses one twelfth. Pace scales the selected period goal to today's calendar date.
+Scope
+Presentation-only refinement built on v2.18.0. New design-cohesion.css loads after the existing styles and is included in the offline app shell. No application workflow changes.
 
-GCI definitions
-Actual is exchanged GCI in the selected period, including settled records counted once. Individual amounts follow the campaign's splits. All amounts exclude GST.
-Listed GCI is current open Listed/Live/Under Offer stock, regardless of the selected actuals period. Projection is actual plus open stock, with no probability weighting. Archived historical sales retain actual GCI. Incomplete imports are excluded. Missing fees contribute zero.
-Listed count uses confirmed listedDate. Sold count uses exchangeDate. Team counts a property once. Agents count a property when they have a recorded commission share.
-Target is the remaining gap: goal minus Actual, bounded at zero. Progress bars retain the original goal as their denominator.
-Click an agent to see individual performance and the listings/sales behind the selected period, plus current open stock.
+Design changes
+Shared active tabs use the established orange underline and quiet inactive text. Record rows, summary sections, secondary actions, labels and section headings follow the compact Campaigns hierarchy. Removed redundant internal counter rules and header borders while retaining list boundaries. People no longer repeats Database / Your people and a second large count below its main title; result count, sorting, import and management actions remain.
+Profile settings use open sections. Forms retain their existing fields and validation, with 16px inputs, a minimum 44px height and consistent eight-pixel control corners. Primary save/book actions use the Campaigns accent; destructive/status colours remain meaningful. Contact details retain their full-width layout and action order. Day-plan activity boundaries remain while redundant inner borders are removed. Performance rings, progress bars and ranking geometry are unchanged.
 
-Changes
-The Property address field is the main campaign lookup. Type an address or owner name to find saved primary and additional properties. Choose a result to fill address, suburb, vendor name and mobile. Without a saved match, enter the property and owner details manually. Typed comma-separated addresses fill suburb on leaving the address field. Explicit existing suburb conflicts are preserved when opening older data for review.
-Add another owner searches saved contacts on demand. Owner name/mobile snapshots are shared with the campaign. Canonical private contact history remains accessible only to the contact's owner UID. Multiple owner links do not duplicate campaigns, buyers, GCI or commission allocations.
-Add to campaigns on contact cards offers linked campaigns, creation and searching existing campaigns to confirm an owner link. Import alerts use a flat count with an orange left rail.
-Changed app.js, operating-system.js, operating-system-data.js, operating-system.css, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this guide. Added campaign-contacts.js.
-Firebase config and rules, authentication, Firestore paths, email imports and Apps Script are unchanged from v2.8.0. Existing revision checks and offline queue are retained.
-Checks passed with mocked Firebase in Chromium, including owner save/remove/link, property/address fill, imported-buyer workflow, GCI and responsive light/dark layouts. Physical iPhone and live Firebase writes remain to verify after installing beta.
+Protected
+Campaigns, Tasks, GCI, manual review controls, callback workflows and the timed campaign schedule block remain as in v2.18.0. Bottom navigation, viewport geometry, keypad, authentication, modal layers, local storage, UID/team separation, Firebase project/rules/paths, email imports, hourly Apps Script and all data remain unchanged. App/runtime edits only update version markers.
 
-Task workspace refinement
-Chase is now Tasks. Each property appears once with its outstanding task count, assigned agents and due summary. Expand the property to complete or edit the existing tasks. My tasks / Team tasks and All outstanding / Due and overdue filter the checklist and counts together. Groups remain open through live updates, navigation and reopening on the same account. Completed tasks leave the outstanding list immediately. Archived campaigns remain excluded.
-Changed operating-system.js, operating-system.css and release/cache references in app.js, index.html, runtime.js, service-worker.js, operating-system-checks.mjs, plus this guide. No Firebase, rules, Apps Script or task record changes.
+Firebase and scripts
+No new Firebase rules, configuration or Apps Script changes required. The beta continues using its existing main Firebase connection and real records.
 
-Vendor call history
-Campaign Call vendor and owner Call actions open an outcome/note form. Confirm after returning from the phone app; Cancelled records no call. History stores vendor name, agent, date/time, outcome, note and a call receipt ID. Verified contacts owned by the signed-in user also receive the existing private contact call log and metrics once. Other campaign owner calls save campaign history and metrics without opening another user's private contact record.
-The standard contact Log Contact form offers unchecked campaign selections for verified linked owners. Selected notes are shared to those campaigns; multiple property owners can select the relevant property. Booking outcomes carry the selection through to successful booking. Links require contact ID plus owner UID, with no guessed name/phone matches. Archived campaigns are excluded.
-No Firebase rules or Apps Script changes. Existing revision conflict handling and local outbox protect shared saves. Calls outside AGNT cannot be detected by this PWA. Outcome and notes are entered manually, not recorded audio.
-Changed operating-system.js, operating-system.css, app.js, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this guide.
+Changed files
+Added design-cohesion.css. Updated index.html, service-worker.js, operating-system-checks.mjs, version markers in app.js/runtime.js and this guide. No changes to original styles.css, cleanup.css, visual-system.css, operating-system.css or workflow modules.
 
-Compact campaign browsing
-New campaign sits beside Active campaigns and Actions due. Import review alert uses tighter spacing. Stage buttons are All, Pitched, Pending, Listed, Live, Sold. Live includes Under Offer with its original badge. Sold offers Sold/Settled status selection. All includes all non-archived completed/closed campaigns, while incomplete imports remain in review. Archived campaigns remain accessible below the results. Responsibility and search controls are smaller and retained.
-Changed operating-system.js, operating-system.css, app.js, index.html, runtime.js, service-worker.js, operating-system-checks.mjs and this guide. No Firebase, rules, scripts or record changes.
-
-Doorknocking session visual refinement
-Compact timer/Pause/End row, Street focus heading, tighter street picker and summary, flat expandable street explanation with accent rail, plain priority/event labels and tighter tally controls. All existing IDs, event handlers, timer calculations, counters, capture, booking and session persistence remain unchanged. CSS is scoped to #knockingSession.
-Changed visual-system.css, index.html, release references in app.js/runtime.js/service-worker.js/operating-system-checks.mjs, and this guide. No Firebase or script changes.
-
-Stage GCI glance
-Pitched/Pending/Listed/Live/Sold/Settled show a grey GCI total at the far right of the responsibility/search row. All and Archived show no total. Uses existing excluding-GST commission calculation. Team counts each visible campaign once. Mine totals the signed-in user commission share on the campaigns returned by the existing lead/associate responsibility filter. Search narrows the total with the results. Live includes Under Offer. Sold/Settled use actual sale price; earlier stages use the estimate. Unset fees contribute zero. Sold/Settled toggle occupies its own compact line to keep the total anchored beside responsibility/search on narrow screens.
-Changed operating-system.js/operating-system.css, release/cache references in app.js/index.html/runtime.js/service-worker.js/operating-system-checks.mjs and this guide. No Firebase/rules/scripts changes.
-
-Campaign continuity refinement
-Campaign list shows the earliest outstanding task, agent and due date, with a quick completion checkbox. Overdue then today then future work sorts first. Completing a task reveals the next task. The existing task editor opens from the task title.
-Vendor call logging offers an optional follow-up task, responsible agent and due date. Campaign call history and follow-up save together in the existing revision-checked operation, keyed to the call receipt to avoid duplicates. Standard contact log campaign selections also support an optional task. Vendor conversation entries have a distinct label and accent in History.
-The existing compact review list now includes missing owner links, suburb, commission, expected price when percentage fees require it, listed date once listed and launch date once live. Archived/Lost/Withdrawn are excluded. Incomplete imports retain their completion workflow. Opening review expands the relevant form section and focuses the first applicable field. Existing data is retained; review flags are derived from current records. Missing fees show GCI incomplete rather than inventing a fee.
-Search is retained with stage/responsibility state. Quick completion preserves scroll position. Existing pending-save status is retained and campaign rows show queued saves. No rules, Firebase config, identity, paths or Apps Script changes.
-Changed operating-system.js, operating-system.css, app.js and release/cache references in index.html/runtime.js/service-worker.js/operating-system-checks.mjs plus this guide.
-
-Campaign row restoration and manual review
-Restored listingRows to the v2.14.0 layout everywhere it is reused: next task inline under the property, no added quick-completion checkbox. Existing grouped Tasks disclosures and their internal task checkboxes are unchanged. Vendor call follow-ups and conversation styling remain.
-Mark review complete is available beneath each review queue entry and in campaign detail/editor controls. It writes reviewCompleted plus agent/time, adds a history entry and clears importDraft. It removes the campaign from inferred review warnings without fabricating fees/dates, completing tasks or changing sale stage. Underlying GCI calculations still use recorded values. Reopen review restores inferred review checks. The flag survives normal saves, normalisation, offline queue and subsequent importer partial updates. Existing revision checks apply. No Firebase rules or Apps Script changes.
-Changed operating-system.js, operating-system-data.js, operating-system.css, release/cache references, and this guide.
-
-Connected daily workflow
-Today > Day plan uses the existing campaign-priorities section, with property disclosures, My work/Team visibility, overdue/due tasks, inspection buyers needing first follow-up and campaign dates in the next seven days. Archived/incomplete imports are excluded. Post-settlement tasks remain visible. Past dates show task history read-only and do not show live callback work. Entry-aware Back returns to Today and restores its container scroll.
-People in each campaign retains its existing buyer rows and Update/Book/follow-up actions. Call opens a campaign buyer outcome form: note, interest, contract taken, offer and optional assigned/date callback. No answer/voicemail require a dated task. Cancelled creates no history/metrics. Call results and tasks share the existing revision-checked campaign save. Owned linked contacts also receive the conversation and existing metric logging. Other users' private contacts are not opened or updated. New inspection dates/times reopen first-follow-up status; task callbacks remain separately outstanding until completed. No automatic buyer promotion or offer-to-sale conversion.
-Task edit retains the same UI, validates current-team responsibility, and records previous/new assignee and due date in History. Existing completion records retain completedBy/time.
-The approved Campaigns rows, stage/GCI controls, grouped Tasks, manual review override, voice-free operation, Firebase config/rules/paths and Apps Script are retained. No backend deployment required.
-Changed operating-system.js, operating-system.css, app.js, release/cache references in index.html/runtime.js/service-worker.js/operating-system-checks.mjs and this guide.
-Validation uses mocked Firebase in Chromium; live account and physical iPhone verification remain after installing beta.
+Validation
+Chromium with mocked Firebase: 13 screen states (Today, schedule, contacts, buyers, sellers, Market, contact details, buyer details, contact editor, call outcome, booking, Performance, Profile), light/dark at 320/390/430px; no page overflow or browser errors. Form values retained; checked 16px input and 44px minimum control height. Campaign schedule/navigation/callback/reassignment and GCI regression flows passed, along with offline app-shell and syntax checks. Source comparison confirms application logic, Firebase, rules, email and GCI modules unchanged.
+Physical iPhone and live-account visual verification remain after installation.

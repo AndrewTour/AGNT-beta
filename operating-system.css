@@ -311,3 +311,14 @@ html body #app #listingsView .os-review-complete{min-height:44px;padding:8px 0;f
 #osSchedule .os-today-property>summary strong{font-size:13px;font-weight:550}
 #osSchedule .os-today-property>summary small{display:block;font-size:10px;color:var(--ds-muted);margin-top:4px}
 #osSchedule .os-today-property>button{display:block;min-height:44px;text-align:left;font-size:12px}
+
+#campaignPlanDetails>summary{cursor:pointer;list-style:none;position:relative;padding-right:22px;min-height:44px}
+#campaignPlanDetails>summary::-webkit-details-marker{display:none}
+#campaignPlanDetails>summary::after{content:'⌄';position:absolute;right:0;top:12px;color:var(--ds-muted)}
+#campaignPlanDetails[open]>summary::after{content:'⌃'}
+#campaignPlanDetails>summary strong,#campaignPlanDetails>summary small{display:block}
+#campaignPlanDetails #osSchedule{margin:12px 0 0;padding:0;border:0;background:transparent}
+#osSchedule .os-plan-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#osSchedule .os-plan-controls label{flex:1;min-width:90px;font-size:10px;color:var(--ds-muted)}
+#osSchedule .os-plan-controls input,#osSchedule .os-plan-controls select{min-height:44px;width:100%;font-size:12px}
+#osSchedule .os-plan-controls>small{flex-basis:100%;font-size:10px;color:var(--ds-muted)}

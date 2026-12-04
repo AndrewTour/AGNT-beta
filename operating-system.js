@@ -9,7 +9,7 @@ const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-
 export function createOperatingSystem(env){
   let context=null,key='',generation=0,unsubscribe=null,records=[],outbox=[],ready=false,denied=false,message='',busy=false,retryTimer=0;
   let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
-  let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0;
+  let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0,planPreferences={};
   let page='listings',selected='',detailTab='overview',editor=null,viewDraft=null,search='',stage='All',chaseDue=false,mine=false,period='fy',resume=false,restorePending=false;
   const root=()=>document.getElementById('listingsView');
   const same=token=>token===generation&&context&&env.context().uid===context.uid&&env.context().mode===context.mode&&(env.context().mode==='team'?env.context().teamId:'solo')===context.scope;
@@ -19,12 +19,12 @@ export function createOperatingSystem(env){
   const name=uid=>members().find(m=>m.uid===uid)?.name||(uid?'Former team member':'Unassigned');
   const ref=id=>context.mode==='team'?doc(env.db(),'teams',context.scope,'listings',id):doc(env.db(),'users',context.uid,'listings',id);
   function persist(nextRecords=records,nextOutbox=outbox){
-    const payload={todayTeam,returnToday,todayScroll,search,chaseDue,taskGroups:[...expanded].filter(k=>k.startsWith('property:')||k.startsWith('today:')),gciView,gciAgent,searchOpen,records:nextRecords,outbox:nextOutbox,page,selected,detailTab,viewDraft,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
+    const payload={planPreferences,todayTeam,returnToday,todayScroll,search,chaseDue,taskGroups:[...expanded].filter(k=>k.startsWith('property:')||k.startsWith('today:')),gciView,gciAgent,searchOpen,records:nextRecords,outbox:nextOutbox,page,selected,detailTab,viewDraft,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
     localStorage.setItem(key,JSON.stringify(payload));
   }
   function savePlace(){if(!context)return;try{persist()}catch{env.toast('Workspace state could not be saved on this device.')}}
   function stop(){
-    todayTeam=false;returnToday=false;todayScroll=0;contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
+    planPreferences={};todayTeam=false;returnToday=false;todayScroll=0;contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
     if(root())root().replaceChildren();const schedule=document.getElementById('osSchedule');if(schedule){schedule.replaceChildren();schedule.hidden=true;}
   }
   function syncContext(){
@@ -33,13 +33,13 @@ export function createOperatingSystem(env){
     if(!c.uid||c.uid==='local'||!scope||!env.db()){if(context)stop();return}
     const nextKey='agnt:os:v1:'+c.uid+':'+scope;if(nextKey===key)return;
     stop();env.goals?.syncContext();context={uid:c.uid,scope,mode:c.mode};key=nextKey;const token=generation;
-    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached){todayTeam=!!cached.todayTeam;returnToday=!!cached.returnToday;todayScroll=Number(cached.todayScroll)||0;search=typeof cached.search==='string'?cached.search:'';chaseDue=!!cached.chaseDue;expanded=new Set((cached.taskGroups||[]).filter(k=>typeof k==='string'&&(k.startsWith('property:')||k.startsWith('today:'))));gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;records=(cached.records||[]).map(normaliseListing);outbox=(cached.outbox||[]).filter(op=>op.ownerUid===c.uid&&op.scope===scope);page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=cached.viewDraft||null;stage=cached.stage==='Active'?'All':cached.stage||'All';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);}}
+    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached){planPreferences=cached.planPreferences&&typeof cached.planPreferences==='object'?cached.planPreferences:{};todayTeam=!!cached.todayTeam;returnToday=!!cached.returnToday;todayScroll=Number(cached.todayScroll)||0;search=typeof cached.search==='string'?cached.search:'';chaseDue=!!cached.chaseDue;expanded=new Set((cached.taskGroups||[]).filter(k=>typeof k==='string'&&(k.startsWith('property:')||k.startsWith('today:'))));gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;records=(cached.records||[]).map(normaliseListing);outbox=(cached.outbox||[]).filter(op=>op.ownerUid===c.uid&&op.scope===scope);page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=cached.viewDraft||null;stage=cached.stage==='Active'?'All':cached.stage||'All';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);}}
     catch{message='Workspace cache could not be read. Cloud records will load; do not clear app data if you have unsynced work.'}
     const collectionRef=c.mode==='team'?collection(env.db(),'teams',scope,'listings'):collection(env.db(),'users',c.uid,'listings');
     unsubscribe=onSnapshot(collectionRef,{includeMetadataChanges:true},snap=>{
       if(!same(token))return;records=snap.docs.map(d=>normaliseListing({...d.data(),id:d.id}));ready=true;denied=false;
       try{persist()}catch{message='Cloud records loaded. Device storage is full; new edits cannot be saved until space is available.'}
-      render();renderSchedule();flush();
+      render();renderSchedule();env.scheduleChanged?.();flush();
     },error=>{if(!same(token))return;ready=true;denied=error.code==='permission-denied';message=denied?'Listing access is unavailable. Apply the campaign sharing rules included in this release, or ask your team owner to check membership.':'Listing sync is unavailable. Saved work remains on this device.';render();renderSchedule()});
     renderSchedule();flush();
   }
@@ -70,7 +70,7 @@ export function createOperatingSystem(env){
     if(outbox.some(o=>o.listingId===next.id&&o.state==='blocked'))throw Error('Review this workspace’s unsynced changes first.');
     const op=prepareOperation(base,next,{scope:context.scope,uid:context.uid,today:env.today()});
     if(new TextEncoder().encode(JSON.stringify(op.record)).length>650000)throw Error('This workspace is too large to save. Export its history before adding more data.');
-    const nextOutbox=[...outbox,op];persist(records,nextOutbox);outbox=nextOutbox;message='';renderSchedule();flush();return op.record;
+    const nextOutbox=[...outbox,op];persist(records,nextOutbox);outbox=nextOutbox;message='';renderSchedule();env.scheduleChanged?.();flush();return op.record;
   }
   function updateListing(l,change,label){const next=appendHistory({...l,...change},context.uid,label);enqueue(l,next);render();}
   function open(nextPage=page,id=''){
@@ -384,8 +384,16 @@ export function createOperatingSystem(env){
   function download(name,body,type='application/json'){const blob=new Blob([body],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   function visitKey(b){return JSON.stringify((b.openHomeVisits||[]).map(v=>[v.date||'',v.time||'']).sort());}
   function needsCallback(b){return !!b.openHomeVisits?.length&&!['Not proceeding','Successful buyer'].includes(b.status)&&(!b.callbackAt||b.callbackVisitKey!==visitKey(b));}
+  function scheduleWorkload(date){
+    if(!context||denied)return null;
+    const all=visible().filter(l=>!l.archived&&!l.importDraft&&!['Lost','Withdrawn'].includes(l.stage));
+    const tasks=actionQueue(all,{uid:context.uid,mine:!todayTeam,date}),buyers=date<env.today()?0:all.filter(l=>todayTeam||l.leadUid===context.uid||l.associateUid===context.uid).reduce((n,l)=>n+l.buyers.filter(needsCallback).length,0),dates=all.filter(l=>todayTeam||l.leadUid===context.uid||l.associateUid===context.uid).filter(l=>[l.launchDate,l.auctionDate,l.exchangeDate,l.settlementDate].some(d=>validDate(d)&&d>=date&&d<=new Date(Date.parse(date+'T12:00:00Z')+7*86400000).toISOString().slice(0,10))).length;
+    if(!tasks.length&&!buyers&&!dates)return null;
+    const pref=planPreferences[date]||{},duration=[15,30,45,60,90].includes(Number(pref.duration))?Number(pref.duration):30;
+    return {id:'campaign-work',workloadId:'campaign-work',kind:'campaign-work',title:'Campaign work',meta:`${tasks.length} due tasks · ${buyers} buyer callbacks · ${dates} dates today`,kicker:'CAMPAIGNS',duration,requestedTime:/^(?:0[9]|1[0-7]):[0-5]\d$/.test(pref.time||'')?pref.time:'',rank:tasks.some(r=>r.task.dueDate<date)?-80:0,minimumSegment:duration,completed:false,actionable:false,action:'',label:''};
+  }
   function renderSchedule(){
-    const host=document.getElementById('osSchedule');if(!host)return;const date=env.viewDate();
+    const host=document.getElementById('osSchedule');if(!host)return;const date=env.viewDate();if(!host.closest('[data-campaign-slot]')){host.hidden=true;return;}
     if(!context||denied){host.hidden=true;return;}
     const all=visible().filter(l=>!l.archived&&!l.importDraft&&!['Lost','Withdrawn','Settled'].includes(l.stage)&& (todayTeam||l.leadUid===context.uid||l.associateUid===context.uid||l.tasks.some(t=>t.assignedToUid===context.uid)));
     const rows=actionQueue(all,{uid:context.uid,mine:!todayTeam,date}),readonly=date<env.today(),horizon=new Date(date+'T12:00:00Z');horizon.setUTCDate(horizon.getUTCDate()+7);const end=horizon.toISOString().slice(0,10);
@@ -394,11 +402,11 @@ export function createOperatingSystem(env){
     for(const row of actionQueue(visible().filter(l=>l.stage==='Settled'),{uid:context.uid,mine:!todayTeam,date})){let g=groups.find(g=>g.l.id===row.listing.id);if(!g){g={l:row.listing,tasks:[],buyers:[],dates:[]};groups.push(g);}g.tasks.push(row);}
     groups.sort((a,b)=>{const rank=g=>g.tasks[0]?.task.dueDate||(g.buyers.length?date:g.dates[0]?.[1]||'9999');return rank(a).localeCompare(rank(b))||a.l.address.localeCompare(b.l.address);});
     host.hidden=false;
-    host.innerHTML=`<div class="os-schedule-head"><div><span class="os-eyebrow">CAMPAIGN PRIORITIES</span><h3>${groups.length} ${groups.length===1?'property':'properties'} to follow up</h3></div><button type="button" data-os="today-scope" aria-pressed="${todayTeam}">${todayTeam?'Team':'My work'}</button></div>${groups.map(({l,tasks,buyers,dates})=>`<details class="os-today-property" data-priority-id="${esc(l.id)}"${expanded.has('today:'+l.id)?' open':''}><summary><strong>${esc(l.address)}</strong><small>${tasks.length} due · ${buyers.length} buyer callbacks${dates.length?' · '+dates.length+' upcoming dates':''}</small></summary>${taskRows(tasks,{readonly,grouped:true})}${buyers.length?`<button type="button" data-os="open-callbacks" data-id="${esc(l.id)}">Follow up ${buyers.length} inspection ${buyers.length===1?'buyer':'buyers'}</button>`:''}${dates.map(([label,d])=>`<button type="button" data-os="open" data-id="${esc(l.id)}">${label} · ${dateLabel(d)}</button>`).join('')}</details>`).join('')||'<p class="os-muted">No campaign priorities for this view.</p>'}`;
+    host.innerHTML=`<div class="os-schedule-head"><span class="os-muted">${groups.length} ${groups.length===1?'property':'properties'}</span><button type="button" data-os="today-scope" aria-pressed="${todayTeam}">${todayTeam?'Team':'My work'}</button></div><div class="os-plan-controls"><label>Start<input type="time" data-os-plan="time" value="${esc(planPreferences[date]?.time||'')}" min="09:00" max="17:45"${readonly?' disabled':''}></label><label>Duration<select data-os-plan="duration"${readonly?' disabled':''}>${[15,30,45,60,90].map(n=>`<option value="${n}"${n===(scheduleWorkload(date)?.duration||30)?' selected':''}>${n} min</option>`).join('')}</select></label><small>Blank start uses the next free block. Busy times move to the next available slot.</small></div>${groups.map(({l,tasks,buyers,dates})=>`<details class="os-today-property" data-priority-id="${esc(l.id)}"${expanded.has('today:'+l.id)?' open':''}><summary><strong>${esc(l.address)}</strong><small>${tasks.length} due · ${buyers.length} buyer callbacks${dates.length?' · '+dates.length+' upcoming dates':''}</small></summary>${taskRows(tasks,{readonly,grouped:true})}${buyers.length?`<button type="button" data-os="open-callbacks" data-id="${esc(l.id)}">Follow up ${buyers.length} inspection ${buyers.length===1?'buyer':'buyers'}</button>`:''}${dates.map(([label,d])=>`<button type="button" data-os="open" data-id="${esc(l.id)}">${label} · ${dateLabel(d)}</button>`).join('')}</details>`).join('')||'<p class="os-muted">No campaign priorities for this view.</p>'}`;
   }
   async function handle(event){
     const b=event.target.closest('[data-os]');if(!b)return;if(b.closest('#osSchedule')&&!['today-scope','toggle-task'].includes(b.dataset.os)){returnToday=true;todayScroll=document.getElementById('scheduleView')?.scrollTop||0;}const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
-      if(action==='today-scope'){todayTeam=!todayTeam;savePlace();renderSchedule();return;}
+      if(action==='today-scope'){todayTeam=!todayTeam;savePlace();renderSchedule();env.scheduleChanged?.();return;}
       if(action==='open-callbacks'){if(!l)return;open('listings',l.id);detailTab='buyers';savePlace();render();return;}
       if(action==='buyer-call'){event.preventDefault();const buyer=l?.buyers.find(x=>x.id===b.dataset.buyer);if(!buyer?.phone)return;showEditor('buyer-call',l,buyer.id,{...buyer,callId:newId()});window.location.href='tel:'+buyer.phone.replace(/[^+\d]/g,'');return;}
       if(action==='create-from-contact'){
@@ -546,6 +554,7 @@ export function createOperatingSystem(env){
     }catch(error){env.toast(error.message||'The workspace action could not be completed.');}
   }
   document.addEventListener('click',event=>{if(event.target.closest('#listingsView,#osSchedule'))handle(event)});
+  document.addEventListener('change',event=>{if(!event.target.matches('[data-os-plan]')||env.viewDate()<env.today())return;const date=env.viewDate();planPreferences[date]={...(planPreferences[date]||{}),[event.target.dataset.osPlan]:event.target.value};savePlace();env.scheduleChanged?.();});
   document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#osSchedule details[data-priority-id]')){const key='today:'+el.dataset.priorityId;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);
   document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#listingsView details[data-os-task-group]')){const key='property:'+el.dataset.osTaskGroup;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);
   document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#listingsView details[data-os-expand]')&&selected){const key=selected+':'+el.dataset.osExpand;if(el.open)expanded.add(key);else expanded.delete(key)}},true);
@@ -592,7 +601,7 @@ export function createOperatingSystem(env){
     const linked=visible().filter(l=>!l.archived&&ownersFor(l).some(o=>o.contactId===id&&o.contactOwnerUid===context.uid));
     return button('‹ Campaigns','back')+`<section class="os-section"><h3>${esc(p.name)}</h3><p>Choose a property or open an existing campaign.</p><div class="os-contact-campaigns">${linked.map(l=>button(l.address,'open',l.id)).join('')}</div>${button('Create campaign','create-from-contact',id)}<label>Find an existing campaign<input type="search" data-link-campaign-contact="${esc(id)}" placeholder="Search property address"></label><div id="osLinkCampaignResults" class="os-lookup-results"></div></section>`;
   }
-  return {vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
+  return {scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
     open('listings');if(!context){env.toast('Choose Solo or a team in Profile first.');return}
     if(!env.contacts().some(p=>p.id===id))return;
     contactEntryId=id;render();
