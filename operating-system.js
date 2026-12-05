@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.12
+// AGNT Campaign workspace 2.30.13
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -8,7 +8,7 @@ import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settle
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(v||0);
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
-export function createOperatingSystem(env){
+export function createOperatingSystem(env,practice=null){
   let context=null,key='',generation=0,unsubscribe=null,records=[],outbox=[],ready=false,denied=false,message='',busy=false,retryTimer=0;
   const reviewCloudWrites=new Set(),editLocks=new Set();
   let storage=null,storageOpening=null,storageIssue='',savedView='',savedDraft,placeWrite=0,loadingRoute=null,loadingVisit=false;
@@ -16,6 +16,7 @@ export function createOperatingSystem(env){
   let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0,todayDate='',planPreferences={};
   let page='listings',selected='',detailTab='overview',editor=null,viewDraft=null,search='',stage='All',chaseDue=false,mine=false,period='fy',resume=false,restorePending=false;
   const root=()=>document.getElementById('listingsView');
+  const demoEvent=event=>Boolean(event.target.closest?.('#listingsView[data-campaign-practice]'));
   const walkthroughOffered=new Set(),walkthroughComplete=new Set();
   let walkthroughClose=null,walkthroughOpening=false,walkthroughRequest=0;
   function closeWalkthrough(){
@@ -28,7 +29,7 @@ export function createOperatingSystem(env){
       page==='listings'&&!selected&&!editor&&!contactEntryId&&!denied;
     if(!uid||!active()||walkthroughClose||walkthroughOpening)return;
     // A refreshed walkthrough is a new one-time offer, independent of the app cache version.
-    const preference='agnt:campaign-walkthrough:v2:'+uid;
+    const preference='agnt:campaign-walkthrough:v3:'+uid;
     const completed=()=>{
       if(walkthroughComplete.has(uid))return true;
       try{return localStorage.getItem(preference)==='done';}catch{return false;}
@@ -43,13 +44,15 @@ export function createOperatingSystem(env){
       if(!canShow())return;
       const {showCampaignWalkthrough}=await import('./campaign-walkthrough.js');
       if(!canShow())return;
-      walkthroughClose=showCampaignWalkthrough({today:env.today(),onClose:reason=>{
+      walkthroughClose=showCampaignWalkthrough({root:root(),today:env.today(),
+        makePreview:(demoEnv,demoContext)=>createOperatingSystem(demoEnv,demoContext),onClose:reason=>{
         walkthroughClose=null;
         if(reason==='finished'||reason==='skip'){
           walkthroughComplete.add(uid);
           try{localStorage.setItem(preference,'done');}catch{}
         }
         if(reason!=='navigation'&&same(token)&&active()){
+          render();
           (previousFocus?.isConnected&&previousFocus.matches('button')?previousFocus:
             root()?.querySelector('[data-os="walkthrough"]')||document.querySelector('[data-workspace-area="listings"]'))?.focus({preventScroll:true});
         }
@@ -301,6 +304,7 @@ export function createOperatingSystem(env){
     }finally{if(same(token)){reviewCloudWrites.delete(id);if(button.isConnected){button.disabled=false;button.textContent=originalLabel;}}}
   }
   function open(nextPage=page,id='',beforeRender){
+    closeWalkthrough();
     contactEntryId='';syncContext();if(id&&!selected)listScroll=root()?.scrollTop||0;page=nextPage;selected=id;editor=null;detailTab='overview';resume=true;
     beforeRender?.();if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,todayDate,mine,chaseDue};env.navigate({prepared:true});render();if(root())root().scrollTop=0;savePlace();
   }
@@ -315,14 +319,14 @@ export function createOperatingSystem(env){
     const sync=`<div class="os-sync${issue?' needs-attention':''}" role="status"><span aria-hidden="true"></span>${esc(status())}</div>`;
     return selected||issue?sync:'';
   }
+  function workspaceTabs(){return `<div class="os-tabs os-root-tabs" aria-label="Campaign views">${['listings','chase','gci'].map(p=>`<button type="button" data-os="page" data-id="${p}" class="${page===p?'active':''}"${page===p?' aria-current="page"':''}>${p==='listings'?'Campaigns':p==='chase'?'Tasks':'GCI'}</button>`).join('')}</div>`}
   function render(){
     refreshPropertyHistory();
-    if(!root()||!root().classList.contains('active'))return;
+    if(!root()||!root().classList.contains('active')||root().hasAttribute('data-campaign-practice'))return;
     if(editor||document.activeElement?.id==='osSearch'||document.activeElement?.matches('[data-link-campaign-contact]'))return; // Live snapshots must never replace a form or steal focus.
     if(contactEntryId&&context){root().innerHTML=contactEntryMarkup(contactEntryId);return;}
     if(!context){root().innerHTML='<div class="os-empty"><h2>Your campaigns, connected</h2><p>Choose Solo or a team in Profile to start your listing workspace.</p></div>';return}
-    const toolbar=`<div class="os-tabs os-root-tabs" aria-label="Campaign views">${['listings','chase','gci'].map(p=>`<button type="button" data-os="page" data-id="${p}" class="${page===p?'active':''}"${page===p?' aria-current="page"':''}>${p==='listings'?'Campaigns':p==='chase'?'Tasks':'GCI'}</button>`).join('')}</div>`;
-    root().innerHTML=(selected?'':toolbar)+header()+(!storage&&storageIssue?button('Retry device storage','retry'):'')+(denied?button('Retry access','retry')+(outbox.length?button('Download unsynced drafts','export-outbox'):''):selected?detailMarkup(byId(selected)):page==='chase'?chaseMarkup():page==='gci'?gciMarkup():listMarkup());
+    root().innerHTML=(selected?'':workspaceTabs())+header()+(!storage&&storageIssue?button('Retry device storage','retry'):'')+(denied?button('Retry access','retry')+(outbox.length?button('Download unsynced drafts','export-outbox'):''):selected?detailMarkup(byId(selected)):page==='chase'?chaseMarkup():page==='gci'?gciMarkup():listMarkup());
     if(viewDraft)root().insertAdjacentHTML('afterbegin',`<div class="os-notice">You have an unfinished ${esc(viewDraft.kind)} draft. ${button('Resume draft','resume-draft')}${button('Discard draft','discard-draft')}</div>`);
   }
   function needsVendor(l){return !l.contactId&&l.buyers.some(b=>b.openHomeVisits?.length)}
@@ -525,7 +529,7 @@ export function createOperatingSystem(env){
     return `<div class="os-settlement-fields" data-os-settlement><label data-period-label>Settlement period<select name="settlementPeriod" aria-describedby="osSettlementPreview">${options.map(([key,label])=>`<option value="${key}"${String(mode)===key?' selected':''}>${label}</option>`).join('')}</select></label>${field('Settlement date','settlementDate',source.settlementDate,'date')}<p id="osSettlementPreview" class="os-settlement-preview" aria-live="polite" hidden></p></div>`;
   }
   function showEditor(kind,l=null,itemId='',draft=null){
-    if(!context||denied||!storage)return env.toast('Campaign storage is not ready. Retry before editing.');
+    if(!context||denied||!storage&&!practice)return env.toast('Campaign storage is not ready. Retry before editing.');
     contactEntryId='';editor={kind,listingId:l?.id||'',base:l?structuredClone(l):null,itemId};selected=l?.id||selected;
     const d=draft||{};let fields='',title='';
     if(kind==='listing'){
@@ -592,7 +596,7 @@ export function createOperatingSystem(env){
   function splitRow(s={}){return`<div class="os-split-row"><label>Agent<select name="splitUid">${memberOptions(s.uid)}</select></label><label>Allocation %<input name="splitPercent" type="number" min="0" max="100" step="0.01" value="${esc(s.percent??'')}" required></label>${button('Remove','remove-split')}</div>`}
   function readForm(){const form=root()?.querySelector('#osEditor');if(!form)return null;const data={...(editor?.kind==='vendor-call'?{...editor.vendor,callId:editor.callId}:editor?.kind==='buyer-call'?{...editor.buyer,callId:editor.callId}:{}),...Object.fromEntries(new FormData(form))};for(const input of form.querySelectorAll('input[type="checkbox"][name]'))data[input.name]=input.checked;if(editor?.kind==='listing')data.owners=structuredClone(editor.owners||[]);data.splits=[...form.querySelectorAll('.os-split-row')].map(row=>({uid:row.querySelector('select').value,percent:Number(row.querySelector('input').value)}));return data}
   function fillDraft(draft){const form=root().querySelector('#osEditor');for(const [key,value]of Object.entries(draft)){const field=form.elements.namedItem(key);if(field?.type==='checkbox')field.checked=value===true||value==='on';else if(field&&'value'in field)field.value=value}}
-  function saveEditorDraft(){if(!editor||!context)return;viewDraft={...editor,data:readForm()};savePlace();}
+  function saveEditorDraft(){if(practice||!editor||!context)return;viewDraft={...editor,data:readForm()};savePlace();}
   function cancelEditor(){editor=null;viewDraft=null;savePlace();render();root().scrollTop=selected?0:listScroll}
   async function submit(form){
     if(!editor||form.dataset.saving)return;form.dataset.saving='true';const submit=form.querySelector('[type="submit"]');submit.disabled=true;
@@ -811,18 +815,37 @@ export function createOperatingSystem(env){
       }
     }catch(error){env.toast(quotaError(error)?'Device storage is full. This campaign change could not be saved. Keep any unsynced drafts.':error.message||'The workspace action could not be completed.');}
   }
-  document.addEventListener('click',event=>{if(event.target.closest('#listingsView,#osSchedule'))handle(event)});
+  // A preview can only render existing templates. It never binds the live
+  // input/delegation handlers, subscribes to Firestore or opens device storage.
+  if(practice){
+    context=practice;
+    return {
+      paint({rows,route='listings',tab='overview',listingId='',stageFilter='All',imports=false,stageEditor=null,assignedOnly=false,gciMode='team',gciRange='fy',agentId=context.uid}){
+        records=rows;page=route;selected=listingId;detailTab=tab;editor=null;stage=stageFilter;mine=assignedOnly;gciView=gciMode;period=gciRange;gciAgent=agentId;
+        expanded=new Set([...(imports?['imports']:[]),...rows.map(l=>'property:'+l.id)]);
+        const listing=byId(selected);
+        if(stageEditor&&listing){showEditor('stage',listing,'',stageEditor);return;}
+        root().innerHTML=(selected?'':workspaceTabs())+(selected?detailMarkup(listing):page==='chase'?chaseMarkup():page==='gci'?gciMarkup():listMarkup());
+      },
+      refreshStage(name){
+        if(name==='stage')updateProgressFields();
+        else if(name==='settlementPeriod'||name==='exchangeDate')updateSettlementFields(root().querySelector('#osEditor'),name==='settlementPeriod');
+      }
+    };
+  }
+  document.addEventListener('click',event=>{if(!demoEvent(event)&&event.target.closest('#listingsView,#osSchedule'))handle(event)});
   document.addEventListener('change',event=>{if(!event.target.matches('[data-os-plan]')||env.viewDate()<env.today())return;const date=env.viewDate();planPreferences[date]={...(planPreferences[date]||{}),[event.target.dataset.osPlan]:event.target.value};savePlace();env.scheduleChanged?.();});
   document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#osSchedule details[data-priority-id]')){const key='today:'+el.dataset.priorityId;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);
-  document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#listingsView details[data-os-task-group]')){const key='property:'+el.dataset.osTaskGroup;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);
-  document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#listingsView details[data-os-expand]')&&selected){const key=selected+':'+el.dataset.osExpand;if(el.open)expanded.add(key);else expanded.delete(key)}},true);
-  document.addEventListener('invalid',event=>{if(event.target.closest?.('#osEditor')){let el=event.target.parentElement;while(el&&el.id!=='osEditor'){if(el.tagName==='DETAILS')el.open=true;el=el.parentElement}}},true);
+  document.addEventListener('toggle',event=>{const el=event.target;if(!demoEvent(event)&&el.matches?.('#listingsView details[data-os-task-group]')){const key='property:'+el.dataset.osTaskGroup;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);
+  document.addEventListener('toggle',event=>{const el=event.target;if(!demoEvent(event)&&el.matches?.('#listingsView details[data-os-expand]')&&selected){const key=selected+':'+el.dataset.osExpand;if(el.open)expanded.add(key);else expanded.delete(key)}},true);
+  document.addEventListener('invalid',event=>{if(!demoEvent(event)&&event.target.closest?.('#osEditor')){let el=event.target.parentElement;while(el&&el.id!=='osEditor'){if(el.tagName==='DETAILS')el.open=true;el=el.parentElement}}},true);
   document.addEventListener('toggle',event=>{
-    if(!event.target.matches?.('#listingsView [data-os-expand="imports"]'))return;
+    if(demoEvent(event)||!event.target.matches?.('#listingsView [data-os-expand="imports"]'))return;
     if(event.target.open)expanded.add('imports');else expanded.delete('imports');
   },true);
-  document.addEventListener('submit',event=>{if(event.target.id==='osEditor'){event.preventDefault();submit(event.target)}});
+  document.addEventListener('submit',event=>{if(!demoEvent(event)&&event.target.id==='osEditor'){event.preventDefault();submit(event.target)}});
   document.addEventListener('input',event=>{
+    if(demoEvent(event))return;
     if(event.target.matches('[data-link-campaign-contact]')){
       const q=event.target.value.trim().toLowerCase(),id=event.target.dataset.linkCampaignContact;
       root().querySelector('#osLinkCampaignResults').innerHTML=q.length<2?'':visible().filter(l=>!l.archived&&[l.address,l.suburb].join(' ').toLowerCase().includes(q)).slice(0,8).map(l=>`<button type="button" data-os="link-campaign-owner" data-id="${esc(l.id)}" data-contact="${esc(id)}">${esc(l.address)} · ${esc(l.suburb)}</button>`).join('');
@@ -834,10 +857,12 @@ export function createOperatingSystem(env){
     if(event.target.id==='osSearch'){search=event.target.value;const list=filteredListings();root().querySelector('#osListingRows').innerHTML=listingRows(list);const count=root().querySelector('#osResultCount');if(count)count.textContent=String(list.length);const gci=root().querySelector('#osSegmentGci strong');if(gci)gci.textContent=dollars(segmentGci(list));savePlace();}
   });
   document.addEventListener('focusout',event=>{
+    if(demoEvent(event))return;
     if(event.target.id==='osSearch')setTimeout(render,0);
     if(event.target.matches('[data-os-property-search]')){applyAddressSplit(root()?.querySelector('#osEditor'),true);saveEditorDraft();}
   });
   document.addEventListener('change',event=>{
+    if(demoEvent(event))return;
     if(event.target.matches('[data-gci-agent]')){gciAgent=event.target.value;savePlace();render();}
     if(event.target.id==='osProgressStage'){updateProgressFields();saveEditorDraft();}
     else if(event.target.matches('#osEditor [name=stage],#osEditor [name=exchangeDate],#osEditor [name=settlementPeriod],#osEditor [name=settlementDate]')){updateSettlementFields(event.target.form,event.target.name==='settlementPeriod');saveEditorDraft();}

@@ -1,3 +1,29 @@
+AGNT v2.30.13 | In-place Campaigns Walkthrough Beta
+Built only from AGNT-v2.30.12-Quick-Call-and-Campaigns-Polish-Beta.zip.
+Baseline ZIP SHA-256: d47693b4f715c4abdac161e3ff845647aaeb3bf0d9e5be10173ea942a45ec0a0
+Complete replacement; retains the Quick Call keypad, People list and settlement preset improvements.
+
+What changed
+- Removed the standalone walkthrough screens. The guide now uses small pop-ups anchored to the real Campaigns list, the Plan / People / Figures / History tabs, the actual campaign progression editor, Tasks, GCI, Imports to review and Archived campaigns.
+- 18 Example Street appears in the real workspace templates with two sample owners, three buyers, open-home evidence, an offer, dates, fee splits, task assignments and team history. Use the highlighted UI or the pop-up’s Next and Back buttons.
+- Select a settlement preset and save a sample exchange, complete a sample task, switch GCI views, or inspect a sample import or archive. The renderer gets fictional in-memory data. Live input and save handlers do not run on the example. Nothing is sent, dialled, added to live contacts, queued or synced by sample actions.
+- Opening Campaigns offers the corrected walkthrough once, even if an earlier version was completed. Finish or close with × stops the automatic offer for that account on this device. You can replay it from Campaign walkthrough at the bottom of the Campaigns list. Unfinished live drafts take priority.
+
+Validation
+- All ten steps tested in Chromium at 320, 390 and 430px in light and dark. Verified actual Campaigns tabs and row markup, positioned pop-up and highlighted target, inspecting buyers, date calculations using the real editor, task completion, GCI switching, import/archived sample views, no live writes, completion across reload, replay, Escape and draft priority.
+- Existing Campaigns settlement and domain checks, cache upgrade, offline launch, JavaScript syntax, manifest/icons and full ZIP integrity verified. No physical iPhone or live account test.
+
+Changed files
+- campaign-walkthrough.js: fictional fixture, in-place guidance, isolated sample interactions and cleanup.
+- operating-system.js: shared workspace templates, isolated preview adapter, event guards, and new walkthrough completion revision.
+- operating-system.css: removed separate tour styles; added compact coach marks.
+- app.js, index.html, runtime.js, service-worker.js, operating-system-data.js, operating-system-checks.mjs, campaign-storage.js, prospecting-storage.js, gci-view.js: release markers only.
+- BETA-INSTALL.txt: this debrief; earlier release notes retained verbatim.
+
+No Firebase configuration, authentication, permissions, rules/paths/indexes, Apps Script, Android or GitHub Pages settings changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.12 | Quick Call and Campaigns Polish Beta
 Built only from AGNT-v2.30.11-Campaigns-Walkthrough-Beta.zip.
 Baseline ZIP SHA-256: 37820fb891fa9288396c40be196fa5800ee9a13329d8198d114ed9d8e1b29786
