@@ -19,7 +19,6 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const DEFAULT_WORK_DAYS=[1,2,4,5];
 let workDays=[...DEFAULT_WORK_DAYS];
 let offDayReviewDismissedThisSession=false;
-const CALL_PLAN=[[9,'Active Buyer Calls','Hot buyers, offers, contracts and second inspections'],[10,'Past OFI Calls','Recent attendees, missed callbacks and buyer feedback'],[11,'Pipeline Calls','Current sellers, warm leads and next-step conversations'],[12,'Past Appraisals','Owners with a likely 3–12 month move'],[13,'Database Reconnects','Long-term owners and dormant contacts'],[14,'Just Listed & Coming Soon','Buyers, neighbours and local owner awareness'],[15,'Just Sold Calls','Result calls and nearby owner follow-up'],[16,'Priority Follow-Up','Offers, appointments and tomorrow’s pipeline']];
 const DEFAULTS={calls:50,connects:25,data:10,weeklyKnock:240};
 // Reuse locale formatters instead of creating them for every list row/comparison.
 const uiBaseCollator=new Intl.Collator('en-AU',{sensitivity:'base'}),uiLongDateFormatter=new Intl.DateTimeFormat('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}),uiShortDateFormatter=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'long',timeZone:'UTC'});
@@ -83,7 +82,10 @@ const operatingSystem=createOperatingSystem({
   openFollowUp:id=>{const row=todayFollowUpQueueModel().find(row=>row.id===id);if(!row)return;if(row.type==='appointment'){updateAppointmentOutcome(row.recordId,row.sourceDate);return}openProspectLog(row.recordId,false,{returnMode:'listings'});switchView('prospectingView');},
   navigate:({prepared=false}={})=>switchView('listingsView',{visitListings:!prepared}),
   scheduleChanged:()=>{if($('#scheduleView')?.classList.contains('active'))renderTimeline();},
-  returnToday:scroll=>{setTodayPage('overview');switchView('scheduleView');const host=$('#scheduleView');if(host)host.scrollTop=scroll;},
+  returnToday:(scroll,date)=>{
+    if(validDateKey(date)){selectedDate=date;appointmentDate=date;$('#appointmentDatePicker').value=date;}
+    setTodayPage('overview');switchView('scheduleView');const host=$('#scheduleView');if(host)host.scrollTop=scroll;
+  },
   vendorOutcome:call=>{
     if(call.contactId&&prospectById(call.contactId)&&!prospectInteractions.some(x=>x.id===call.id)){
       prospectInteractions.push({id:call.id,prospectId:call.contactId,date:todayKey(),at:call.at,type:'Call',outcome:call.outcome,note:call.note,nextFollowUp:'',metricsApplied:true});
@@ -288,9 +290,14 @@ function normaliseTaskRecord(raw={},sourceDate=''){
   return{...task,id:String(task.id||task.taskId||uuid()),taskId:String(task.taskId||task.id||''),title:cleanText(task.title,160)||'Task',note:cleanText(task.note,1000),date:scheduledDate,scheduledDate,time,scheduledAt:Number.isFinite(scheduledAt)?scheduledAt:0,createdDate:validDateKey(task.createdDate)?task.createdDate:sourceDate,assignedToUid:String(task.assignedToUid||uid||''),assignedToName:cleanText(task.assignedToName,120)||displayAgentName(),setterUid:String(task.setterUid||uid||''),setterName:cleanText(task.setterName,120)||displayAgentName(),at:taskTimestampMillis(task.at)||Date.now(),completedAt:taskTimestampMillis(task.completedAt),isTeamAssigned:Boolean(task.isTeamAssigned)};
 }
 function normaliseTasks(list,sourceDate=''){const seen=new Set();return(Array.isArray(list)?list:[]).map(task=>normaliseTaskRecord(task,sourceDate)).filter(task=>{if(seen.has(task.id))return false;seen.add(task.id);return true})}
+// Summary/timer paths need only scalar values, never the appointment, task or event arrays.
+function dayMetricFields(value={}){
+  return {calls:Math.max(0,Number(value.calls)||0),connects:Math.max(0,Number(value.connects)||0),data:Math.max(0,Number(value.data)||0),knockSeconds:Math.max(0,Number(value.knockSeconds)||0),timerStartedAt:Number.isFinite(Number(value.timerStartedAt))?Number(value.timerStartedAt):null};
+}
+function dayMetrics(k){return dayMetricFields(days[k]||undefined)}
 function normaliseDayRecord(raw={},sourceDate=''){
   const value=raw&&typeof raw==='object'?raw:{};
-  return{...blankDay(),...value,calls:Math.max(0,Number(value.calls)||0),connects:Math.max(0,Number(value.connects)||0),data:Math.max(0,Number(value.data)||0),knockSeconds:Math.max(0,Number(value.knockSeconds)||0),timerStartedAt:Number.isFinite(Number(value.timerStartedAt))?Number(value.timerStartedAt):null,appointments:normaliseAppointments(value.appointments,sourceDate),tasks:normaliseTasks(value.tasks,sourceDate),events:Array.isArray(value.events)?value.events.filter(Boolean).slice(-500):[],review:value.review&&typeof value.review==='object'?value.review:{},clientUpdatedAt:Number(value.clientUpdatedAt)||0};
+  return{...blankDay(),...value,...dayMetricFields(value),appointments:normaliseAppointments(value.appointments,sourceDate),tasks:normaliseTasks(value.tasks,sourceDate),events:Array.isArray(value.events)?value.events.filter(Boolean).slice(-500):[],review:value.review&&typeof value.review==='object'?value.review:{},clientUpdatedAt:Number(value.clientUpdatedAt)||0};
 }
 function normaliseDaysMap(raw){const out={};if(!raw||typeof raw!=='object')return out;for(const [k,v] of Object.entries(raw)){if(validDateKey(k))out[k]=normaliseDayRecord(v,k)}return out}
 function dayData(k){return normaliseDayRecord(days[k],k)}
@@ -633,11 +640,12 @@ function dailyBriefingDataReady(){return !cloud||dailyBriefingFallback||(dailyBr
 function returningSnapshotPipelineCount(){
   const standardSession=prospectSessionActive&&!cleanText(prospectSessionContext?.eventId,160);
   if(standardSession)return Math.max(0,prospectSessionIds.length-prospectSessionIndex);
+  const calledToday=prospectCallsOn();
   try{
     const raw=safeJsonParse(localStorage.getItem(dailyProspectPipelineKey())||'[]',[]);
-    if(Array.isArray(raw)&&raw.length)return raw.filter(id=>{const p=prospectById(id);return p&&!p.archived&&!prospectContactedToday(id)}).length;
+    if(Array.isArray(raw)&&raw.length)return raw.filter(id=>{const p=prospectById(id);return p&&!p.archived&&!calledToday.has(id)}).length;
   }catch{}
-  return sortedEligibleProspectPipeline().filter(p=>!prospectContactedToday(p.id)).slice(0,50).length;
+  return sortedEligibleProspectPipeline().filter(p=>!calledToday.has(p.id)).slice(0,50).length;
 }
 function returningSnapshotUpcomingAppointment(now=new Date()){
   const current=now.getHours()*60+now.getMinutes();
@@ -646,9 +654,10 @@ function returningSnapshotUpcomingAppointment(now=new Date()){
 function dailyBriefingMarketEventMeta(event){const value=event.price||event.guide,auction=marketAuctionLabel(event);if(value)return[`${value}${event.guide?' guide':normalisePlace(event.eventType)==='sold'?' sold':''}`,auction].filter(Boolean).join(' · ');return auction||event.daysOnMarket||event.agency||'Market update'}
 function dailyBriefingDateLabel(value){if(!validDateKey(value))return'';return parseKey(value).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}
 function dailyBriefingEventBucket(eventType=''){const type=normalisePlace(eventType);if(type==='listed'||type==='just listed'||type==='new listing')return'listed';if(type==='sold')return'sold';if(type==='price update'||type==='price changed'||type==='price change')return'price';return'other'}
-function dailyBriefingMarketModel(){
+function dailyBriefingMarketModel(activity=marketInteractionIndex(),match=null){
   const allEvents=hotSpottingQueueEvents(),activeDate=latestMarketPulseEventDate(allEvents),events=activeDate?allEvents.filter(event=>event.receivedDate===activeDate):[],activeSessionEventId=cleanText(prospectSessionContext?.eventId,160);
-  const rows=events.map(event=>{const matches=marketMatches(event),progress=marketSessionProgress(event,matches),remaining=progress.complete?[]:matches.filter(person=>!progress.workedIds.has(person.id)&&!prospectContactedToday(person.id)),requestedFollowUps=remaining.filter(person=>marketTriggeredFollowUp(event,person.id)).length,typeKey=normalisePlace(event.eventType),bucket=dailyBriefingEventBucket(event.eventType),preferred=bucket==='listed'||bucket==='sold',priority=hotSpottingPriority(event,remaining.length);return{event,matches,progress,remaining,requestedFollowUps,typeKey,bucket,preferred,priority,active:event.id===activeSessionEventId}}).sort((a,b)=>Number(b.active)-Number(a.active)||Number(Boolean(b.requestedFollowUps))-Number(Boolean(a.requestedFollowUps))||Number(b.preferred)-Number(a.preferred)||Number(Boolean(b.remaining.length))-Number(Boolean(a.remaining.length))||b.priority.score-a.priority.score||b.remaining.length-a.remaining.length||b.event.createdAt-a.event.createdAt);
+  if(events.length&&!match)match=marketMatcher(activity);
+  const rows=events.map(event=>{const matches=match(event),progress=marketSessionProgress(event,matches,activity.byEvent.get(event.id)||[]),remaining=progress.complete?[]:matches.filter(person=>!progress.workedIds.has(person.id)&&!activity.calledToday.has(person.id)),requested=activity.requests.get(event.id),requestedFollowUps=requested?remaining.filter(person=>requested.has(person.id)).length:0,typeKey=normalisePlace(event.eventType),bucket=dailyBriefingEventBucket(event.eventType),preferred=bucket==='listed'||bucket==='sold',priority=hotSpottingPriority(event,remaining.length);return{event,matches,progress,remaining,requestedFollowUps,typeKey,bucket,preferred,priority,active:event.id===activeSessionEventId}}).sort((a,b)=>Number(b.active)-Number(a.active)||Number(Boolean(b.requestedFollowUps))-Number(Boolean(a.requestedFollowUps))||Number(b.preferred)-Number(a.preferred)||Number(Boolean(b.remaining.length))-Number(Boolean(a.remaining.length))||b.priority.score-a.priority.score||b.remaining.length-a.remaining.length||b.event.createdAt-a.event.createdAt);
   const influencedIds=new Set(rows.flatMap(row=>row.matches.map(person=>person.id))),priorityInfluencedIds=new Set(rows.filter(row=>row.preferred).flatMap(row=>row.matches.map(person=>person.id))),totalIds=new Set(rows.flatMap(row=>row.remaining.map(person=>person.id))),priorityIds=new Set(rows.filter(row=>row.preferred).flatMap(row=>row.remaining.map(person=>person.id))),assigned=new Set(),focusRows=[];
   rows.filter(row=>row.remaining.length).forEach(row=>{const uniqueClients=row.remaining.filter(person=>!assigned.has(person.id));uniqueClients.forEach(person=>assigned.add(person.id));if(uniqueClients.length&&focusRows.length<3)focusRows.push({...row,uniqueClients,clientCount:uniqueClients.length})});
   const listed=rows.filter(row=>row.bucket==='listed').length,sold=rows.filter(row=>row.bucket==='sold').length,price=rows.filter(row=>row.bucket==='price').length,other=Math.max(0,rows.length-listed-sold-price),fresh=activeDate===todayKey(),hasError=marketPulseAutomation.state==='error',suburbCount=new Set(events.map(event=>normalisePlace(event.suburb)).filter(Boolean)).size;
@@ -810,7 +819,7 @@ function offDayWeekDates(base=new Date()){
 function offDayMetricSummary(base=new Date()){
   const today=todayKey(),dates=offDayWeekDates(base),elapsed=dates.filter(d=>workDays.includes(d.getDay())&&dateKey(d)<=today),keys=elapsed.map(dateKey);
   let calls=0,connects=0,data=0,knockMinutes=0,knockTarget=0,totalCompletion=0;
-  keys.forEach(k=>{const d=dayData(k);calls+=d.calls;connects+=d.connects;data+=d.data;knockMinutes+=Math.floor(liveKnockSeconds(d)/60);knockTarget+=rollingKnockTarget(k);totalCompletion+=completion(k)});
+  keys.forEach(k=>{const d=dayMetrics(k);calls+=d.calls;connects+=d.connects;data+=d.data;knockMinutes+=Math.floor(liveKnockSeconds(d)/60);knockTarget+=rollingKnockTarget(k);totalCompletion+=completion(k)});
   const count=keys.length,callsTarget=targets.calls*count,connectsTarget=targets.connects*count,dataTarget=targets.data*count;
   const score=count?Math.round((pct(calls,callsTarget)+pct(connects,connectsTarget)+pct(data,dataTarget)+pct(knockMinutes,Math.max(1,knockTarget)))/4):0;
   return{dates,keys,count,calls,connects,data,knockMinutes,callsTarget,connectsTarget,dataTarget,knockTarget,score,average:count?Math.round(totalCompletion/count):0};
@@ -883,8 +892,10 @@ function showDayReview({automatic=false}={}){
 function closeDayReview(){const overlay=$('#dayReviewOverlay');if(!overlay)return;markDayReviewSeen();overlay.classList.add('hidden');overlay.setAttribute('aria-hidden','true');document.body.classList.remove('day-review-open')}
 function maybeShowDayReview(){const now=new Date();if(now.getHours()<18||!welcomeSeenToday()||dayReviewSeen())return;showDayReview({automatic:true})}
 function leaderboardPayload(){
-  const k=todayKey(),d=dayData(k),knockMinutes=Math.floor(liveKnockSeconds(d)/60),knockTarget=rollingKnockTarget(k);
-  return{uid,name:displayAgentName(),email:currentUser?.email||'',date:k,activeToday:isWorkDayKey(k),workDays:[...workDays],calls:d.calls,connects:d.connects,data:d.data,knockMinutes,score:completion(k),targets:{calls:targets.calls,connects:targets.connects,data:targets.data,knock:knockTarget},appointments:appointmentCountsForDate(k),appointmentDetails:leaderboardAppointmentDetailsForDate(k),dailyHistory:recentDailyHistory(),weekHistory:recentWeekHistory(),weeklyKnockTarget:targets.weeklyKnock,clientUpdatedAt:Date.now(),updatedAt:serverTimestamp()}
+  const k=todayKey(),d=dayMetrics(k),knockMinutes=Math.floor(liveKnockSeconds(d)/60),knockTarget=rollingKnockTarget(k);
+  const end=weekDateFromOffset();end.setDate(end.getDate()+6);
+  const evidence=leaderboardEvidence(weekKeyFromDate(weekDateFromOffset(-11)),dateKey(end)),today=evidence(k);
+  return{uid,name:displayAgentName(),email:currentUser?.email||'',date:k,activeToday:isWorkDayKey(k),workDays:[...workDays],calls:d.calls,connects:d.connects,data:d.data,knockMinutes,score:completion(k),targets:{calls:targets.calls,connects:targets.connects,data:targets.data,knock:knockTarget},appointments:today.counts,appointmentDetails:today.details,dailyHistory:recentDailyHistory(21,evidence),weekHistory:recentWeekHistory(evidence),weeklyKnockTarget:targets.weeklyKnock,clientUpdatedAt:Date.now(),updatedAt:serverTimestamp()}
 }
 function leaderboardSignature(payload){const clean={...payload};delete clean.clientUpdatedAt;delete clean.updatedAt;return JSON.stringify(clean)}
 function scheduleLeaderboardPublish(){
@@ -936,15 +947,44 @@ function appointmentCountsBetween(startKey,endKey){
 }
 function appointmentCountsForDate(k){return appointmentCountsBetween(k,k)}
 function appointmentCountsForWeek(baseDate){const start=mondayOf(baseDate),end=new Date(start);end.setDate(start.getDate()+6);return appointmentCountsBetween(dateKey(start),dateKey(end))}
-function leaderboardAppointmentDetailsBetween(startKey,endKey){
-  const details=[];
+const compareLeaderboardEvidence=(a,b)=>String(a.bookedDate||'').localeCompare(String(b.bookedDate||''))||String(a.scheduledDate||'').localeCompare(String(b.scheduledDate||''))||String(a.time||'').localeCompare(String(b.time||''))||String(a.contactName||'').localeCompare(String(b.contactName||''));
+function eachLeaderboardEvidence(startKey,endKey,emit){
   Object.entries(days).forEach(([sourceDate,raw])=>(raw?.appointments||[]).forEach(appointment=>{
     const bookedDate=appointmentCreatedDate(appointment,sourceDate),type=appointmentType(appointment);
     if(bookedDate<startKey||bookedDate>endKey||!['MAP','LAP','BAP'].includes(type))return;
-    details.push({type,bookedDate,scheduledDate:appointmentScheduledDate(appointment,sourceDate),time:appointment.time||'',contactName:appointment.contactName||appointment.name||'',address:appointment.address||'',assignedToUid:String(appointment.assignedToUid||''),assignedToName:String(appointment.assignedToName||'')});
+    emit({type,bookedDate,scheduledDate:appointmentScheduledDate(appointment,sourceDate),time:appointment.time||'',contactName:appointment.contactName||appointment.name||'',address:appointment.address||'',assignedToUid:String(appointment.assignedToUid||''),assignedToName:String(appointment.assignedToName||'')});
   }));
-  prospects.forEach(prospect=>{const at=Number(prospect.dataCreditedAt)||0;if(!at)return;const bookedDate=dateKey(new Date(at));if(bookedDate<startKey||bookedDate>endKey)return;const isBuyer=prospect.recordType==='buyer',buyerConfig=isBuyer?buyerConfigText(prospect):'',buyerBudget=isBuyer?buyerBudgetText(prospect.buyerBudgetMin,prospect.buyerBudgetMax):'',buyerSummary=isBuyer?[buyerConfig!=='Configuration not set'?buyerConfig:'',buyerBudget!=='—'?buyerBudget:''].filter(Boolean).join(' · '):'';details.push({type:isBuyer?'Buyer':'Data',bookedDate,scheduledDate:'',time:'',contactName:prospect.name||'',address:isBuyer?(buyerSummary||'Buyer criteria not set'):(formatProspectAddress(prospect.address||prospect.company,prospect.suburb)||prospect.address||'')})});
-  return details.sort((a,b)=>String(a.bookedDate||'').localeCompare(String(b.bookedDate||''))||String(a.scheduledDate||'').localeCompare(String(b.scheduledDate||''))||String(a.time||'').localeCompare(String(b.time||''))||String(a.contactName||'').localeCompare(String(b.contactName||'')));
+  prospects.forEach(prospect=>{
+    const at=Number(prospect.dataCreditedAt)||0;if(!at)return;
+    const bookedDate=dateKey(new Date(at));if(bookedDate<startKey||bookedDate>endKey)return;
+    const isBuyer=prospect.recordType==='buyer',buyerConfig=isBuyer?buyerConfigText(prospect):'',buyerBudget=isBuyer?buyerBudgetText(prospect.buyerBudgetMin,prospect.buyerBudgetMax):'';
+    const buyerSummary=isBuyer?[buyerConfig!=='Configuration not set'?buyerConfig:'',buyerBudget!=='—'?buyerBudget:''].filter(Boolean).join(' · '):'';
+    emit({type:isBuyer?'Buyer':'Data',bookedDate,scheduledDate:'',time:'',contactName:prospect.name||'',address:isBuyer?(buyerSummary||'Buyer criteria not set'):(formatProspectAddress(prospect.address||prospect.company,prospect.suburb)||prospect.address||'')});
+  });
+}
+function leaderboardAppointmentDetailsBetween(startKey,endKey){
+  const details=[];eachLeaderboardEvidence(startKey,endKey,detail=>details.push(detail));
+  return details.sort(compareLeaderboardEvidence);
+}
+// Use one read of local history per publication, not one per date and week.
+function leaderboardEvidence(startKey,endKey){
+  const byDate=new Map();
+  eachLeaderboardEvidence(startKey,endKey,detail=>{
+    let day=byDate.get(detail.bookedDate);
+    if(!day){day={counts:emptyLeaderboardAppointmentCounts(),details:[]};byDate.set(detail.bookedDate,day)}
+    day.details.push(detail);if(Object.hasOwn(day.counts,detail.type))day.counts[detail.type]++;
+  });
+  const ordered=[...byDate].sort(([a],[b])=>a.localeCompare(b));
+  for(const [,day] of ordered)day.details.sort(compareLeaderboardEvidence);
+  return (start,end=start)=>{
+    const counts=emptyLeaderboardAppointmentCounts(),details=[];
+    for(const [key,day] of ordered){
+      if(key<start)continue;if(key>end)break;
+      for(const type of Object.keys(counts))counts[type]+=day.counts[type];
+      for(const item of day.details)details.push(item);
+    }
+    return {counts,details};
+  };
 }
 function leaderboardAppointmentDetailsForDate(k){return leaderboardAppointmentDetailsBetween(k,k)}
 function leaderboardAppointmentDetailsForWeek(baseDate){const start=mondayOf(baseDate),end=new Date(start);end.setDate(start.getDate()+6);return leaderboardAppointmentDetailsBetween(dateKey(start),dateKey(end))}
@@ -957,15 +997,16 @@ function normaliseLeaderboardAppointmentCounts(value){
   const count=raw=>raw==null?null:Number.isFinite(Number(raw))?Math.max(0,Math.round(Number(raw))):null;
   return{MAP:count(value.MAP),LAP:count(value.LAP),BAP:count(value.BAP)};
 }
-function dailyLeaderboardRecord(k){
-  const d=dayData(k),knockMinutes=Math.floor(liveKnockSeconds(d)/60),knockTarget=rollingKnockTarget(k);
-  return{calls:d.calls,connects:d.connects,data:d.data,knockMinutes,score:completion(k),targets:{calls:targets.calls,connects:targets.connects,data:targets.data,knock:knockTarget},appointments:appointmentCountsForDate(k),appointmentDetails:leaderboardAppointmentDetailsForDate(k)};
+function dailyLeaderboardRecord(k,evidence){
+  const d=dayMetrics(k),knockMinutes=Math.floor(liveKnockSeconds(d)/60),knockTarget=rollingKnockTarget(k);
+  const day=evidence?.(k);
+  return{calls:d.calls,connects:d.connects,data:d.data,knockMinutes,score:completion(k),targets:{calls:targets.calls,connects:targets.connects,data:targets.data,knock:knockTarget},appointments:day?.counts??appointmentCountsForDate(k),appointmentDetails:day?.details??leaderboardAppointmentDetailsForDate(k)};
 }
-function recentDailyHistory(count=21){
+function recentDailyHistory(count=21,evidence){
   const history={},d=new Date();
   for(let i=0;i<60&&Object.keys(history).length<count;i++){
     const k=dateKey(d);
-    if(workDays.includes(d.getDay()))history[k]=dailyLeaderboardRecord(k);
+    if(workDays.includes(d.getDay()))history[k]=dailyLeaderboardRecord(k,evidence);
     d.setDate(d.getDate()-1);
   }
   return history;
@@ -1071,7 +1112,7 @@ function feasibilityState(requiredMinutes,availableMinutes){
 }
 function dayTrackState(k=selectedDate){
   if(!isWorkDayKey(k))return 'on';
-  const d=dayData(k),knockTarget=rollingKnockTarget(k),knockMinutes=Math.floor(liveKnockSeconds(d)/60);
+  const d=dayMetrics(k),knockTarget=rollingKnockTarget(k),knockMinutes=Math.floor(liveKnockSeconds(d)/60);
   if(k!==todayKey())return d.calls>=targets.calls&&d.connects>=targets.connects&&d.data>=targets.data&&knockMinutes>=knockTarget?'on':'off';
 
   const now=new Date(),coreAvailable=minutesUntil(17,0,now);
@@ -1094,7 +1135,6 @@ function dayTrackState(k=selectedDate){
   if(states.includes('risk'))return 'risk';
   return 'on';
 }
-function isDayOnTrack(k=selectedDate){return dayTrackState(k)==='on'}
 function momentumWhisper(){
   if(selectedDate!==todayKey()){
     const previous=previousScheduledKey(selectedDate),change=previous?completion(selectedDate)-completion(previous):0;
@@ -1109,30 +1149,12 @@ function momentumWhisper(){
   if(change<0)return `▼ ${Math.abs(change)}% below your last workday · time to respond`;
   return completion(todayKey())>0?'Momentum building today':'First action starts the momentum';
 }
-function todayGuidance(){
-  if(selectedDate!==todayKey())return `${fmtDate(selectedDate)} · ${completion(selectedDate)}% complete`;
-  if(!isWorkDayKey(selectedDate))return 'No accountability targets scheduled today';
-  const d=dayData(selectedDate),kt=rollingKnockTarget(selectedDate),remaining={
-    calls:Math.max(0,targets.calls-d.calls),
-    connects:Math.max(0,targets.connects-d.connects),
-    data:Math.max(0,targets.data-d.data),
-    knocking:Math.max(0,kt-Math.floor(liveKnockSeconds(d)/60))
-  };
-  const labels={calls:'calls',connects:'connects',data:'data',knocking:'knocking minutes'};
-  const pcts={calls:pct(d.calls,targets.calls),connects:pct(d.connects,targets.connects),data:pct(d.data,targets.data),knocking:pct(liveKnockSeconds(d)/60,kt)};
-  const weakest=Object.entries(pcts).sort((a,b)=>a[1]-b[1])[0]?.[0]||'calls';
-  const total=Object.values(remaining).reduce((a,b)=>a+b,0);
-  const now=new Date(),planningStart=new Date(now);planningStart.setHours(18,30,0,0);
-  if(now>=planningStart)return 'Calendar Management / Plan Tomorrow';
-  if(total===0)return 'All daily targets complete. Keep building tomorrow’s pipeline.';
-  return `Focus Now: ${metricLabel(weakest)} · ${remaining[weakest]} ${labels[weakest]} remaining`;
-}
-function rollingKnockTarget(k){const weekStart=mondayOf(parseKey(k));const ordered=weekKeys(weekStart);let prior=0,seen=0;for(const key of ordered){if(key===k)break;prior+=Math.floor(liveKnockSeconds(dayData(key))/60);seen++}return Math.ceil(Math.max(0,targets.weeklyKnock-prior)/Math.max(1,ordered.length-seen))}
-function completion(k){if(!isWorkDayKey(k))return 0;const d=dayData(k),kt=rollingKnockTarget(k);return Math.round((pct(d.calls,targets.calls)+pct(d.connects,targets.connects)+pct(d.data,targets.data)+pct(liveKnockSeconds(d)/60,kt))/4)}
-function weekSummary(base=parseKey(selectedDate)){const ks=weekKeys(base);let calls=0,connects=0,data=0,knock=0,complete=0,total=0;ks.forEach(k=>{const d=dayData(k);calls+=d.calls;connects+=d.connects;data+=d.data;knock+=liveKnockSeconds(d);const c=completion(k);total+=c;if(c>=100)complete++});const count=Math.max(1,ks.length);return{calls,connects,data,knock,complete,avg:Math.round(total/count),score:Math.round((pct(calls,targets.calls*count)+pct(connects,targets.connects*count)+pct(data,targets.data*count)+pct(knock/60,targets.weeklyKnock))/4),count}}
+function rollingKnockTarget(k){const weekStart=mondayOf(parseKey(k));const ordered=weekKeys(weekStart);let prior=0,seen=0;for(const key of ordered){if(key===k)break;prior+=Math.floor(liveKnockSeconds(dayMetrics(key))/60);seen++}return Math.ceil(Math.max(0,targets.weeklyKnock-prior)/Math.max(1,ordered.length-seen))}
+function completion(k){if(!isWorkDayKey(k))return 0;const d=dayMetrics(k),kt=rollingKnockTarget(k);return Math.round((pct(d.calls,targets.calls)+pct(d.connects,targets.connects)+pct(d.data,targets.data)+pct(liveKnockSeconds(d)/60,kt))/4)}
+function weekSummary(base=parseKey(selectedDate)){const ks=weekKeys(base);let calls=0,connects=0,data=0,knock=0,complete=0,total=0;ks.forEach(k=>{const d=dayMetrics(k);calls+=d.calls;connects+=d.connects;data+=d.data;knock+=liveKnockSeconds(d);const c=completion(k);total+=c;if(c>=100)complete++});const count=Math.max(1,ks.length);return{calls,connects,data,knock,complete,avg:Math.round(total/count),score:Math.round((pct(calls,targets.calls*count)+pct(connects,targets.connects*count)+pct(data,targets.data*count)+pct(knock/60,targets.weeklyKnock))/4),count}}
 function weekKeyFromDate(base=new Date()){return dateKey(mondayOf(base))}
 function weekDateFromOffset(offset=0){const d=mondayOf(new Date());d.setDate(d.getDate()+offset*7);return d}
-function weekSummaryFor(baseDate){
+function weekSummaryFor(baseDate,evidence){
   const summary=weekSummary(baseDate), count=Math.max(1,summary.count);
   const metricPcts={
     calls:pct(summary.calls,targets.calls*count),
@@ -1141,11 +1163,12 @@ function weekSummaryFor(baseDate){
     knocking:pct(summary.knock/60,targets.weeklyKnock)
   };
   const weakest=Object.entries(metricPcts).sort((a,b)=>a[1]-b[1])[0];
-  return{weekKey:weekKeyFromDate(baseDate),weekStart:dateKey(mondayOf(baseDate)),workDays:[...workDays],calls:summary.calls,connects:summary.connects,data:summary.data,knockMinutes:Math.floor(summary.knock/60),score:summary.score,targets:{calls:targets.calls*count,connects:targets.connects*count,data:targets.data*count,knock:targets.weeklyKnock},appointments:appointmentCountsForWeek(baseDate),appointmentDetails:leaderboardAppointmentDetailsForWeek(baseDate),metricPcts,weakestMetric:weakest?.[0]||'calls',weakestPct:weakest?.[1]||0};
+  const start=mondayOf(baseDate),end=new Date(start);end.setDate(start.getDate()+6);const week=evidence?.(dateKey(start),dateKey(end));
+  return{weekKey:weekKeyFromDate(baseDate),weekStart:dateKey(mondayOf(baseDate)),workDays:[...workDays],calls:summary.calls,connects:summary.connects,data:summary.data,knockMinutes:Math.floor(summary.knock/60),score:summary.score,targets:{calls:targets.calls*count,connects:targets.connects*count,data:targets.data*count,knock:targets.weeklyKnock},appointments:week?.counts??appointmentCountsForWeek(baseDate),appointmentDetails:week?.details??leaderboardAppointmentDetailsForWeek(baseDate),metricPcts,weakestMetric:weakest?.[0]||'calls',weakestPct:weakest?.[1]||0};
 }
-function recentWeekHistory(){
+function recentWeekHistory(evidence){
   const history={};
-  for(let offset=0;offset>=-11;offset--){const d=weekDateFromOffset(offset),w=weekSummaryFor(d);history[w.weekKey]=w}
+  for(let offset=0;offset>=-11;offset--){const d=weekDateFromOffset(offset),w=weekSummaryFor(d,evidence);history[w.weekKey]=w}
   return history;
 }
 function streak(){let n=0,d=new Date();for(let i=0;i<730;i++){if(workDays.includes(d.getDay())){const k=dateKey(d);if(k===todayKey()&&completion(k)<100){d.setDate(d.getDate()-1);continue}if(completion(k)>=100)n++;else break}d.setDate(d.getDate()-1)}return n}
@@ -1163,7 +1186,7 @@ function updateMetricRing(ring,actual,pace,animate=false){
   if(ring.style.getPropertyValue('--pace')!==String(pace))ring.style.setProperty('--pace',pace);
 }
 function renderKnockTimerOnly({animate=false}={}){
-  const d=dayData(selectedDate),kt=rollingKnockTarget(selectedDate),secs=liveKnockSeconds(d);
+  const d=dayMetrics(selectedDate),kt=rollingKnockTarget(selectedDate),secs=liveKnockSeconds(d);
   const past=isPastDate(selectedDate),scheduled=isWorkDayKey(selectedDate);
   $('#knockValue').textContent=fmtTimer(secs);
   $('#knockTargetText').textContent=past?'Final Result':(!scheduled?'No Target Today':knockRemainingText(Math.floor(secs/60),kt));
@@ -1178,12 +1201,9 @@ function renderKnockTimerOnly({animate=false}={}){
     knockRing.setAttribute('aria-label',`Knocking: ${knockActual}% complete, expected pace ${knockExpected}%, target ${kt} minutes`);
   }
 }
-function ensureTick(){clearInterval(timerTick);if(dayData(selectedDate).timerStartedAt)timerTick=setInterval(()=>{renderKnockTimerOnly({animate:true});renderKnockingSessionTimerOnly();const d=dayData(selectedDate),target=rollingKnockTarget(selectedDate)*60;if(liveKnockSeconds(d)>=target&&!d.alarmPlayed){d.alarmPlayed=true;days[selectedDate]=d;saveDay(selectedDate,{quiet:true,awaitCloud:false,render:false});alarm()}},1000)}
+function ensureTick(){clearInterval(timerTick);if(dayMetrics(selectedDate).timerStartedAt)timerTick=setInterval(()=>{renderKnockTimerOnly({animate:true});renderKnockingSessionTimerOnly();const target=rollingKnockTarget(selectedDate)*60;if(liveKnockSeconds(dayMetrics(selectedDate))>=target&&!days[selectedDate]?.alarmPlayed){const d=dayData(selectedDate);d.alarmPlayed=true;days[selectedDate]=d;saveDay(selectedDate,{quiet:true,awaitCloud:false,render:false});alarm()}},1000)}
 function alarm(){haptic([180,100,180]);toast('Today’s knocking target reached');try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.17;o.start();o.stop(c.currentTime+.7)}catch{}}
 
-function formatHour(h){return `${h%12||12}:00 ${h>=12?'PM':'AM'}`}
-function renderCallPlan(){const now=new Date(),h=now.getHours();let current=CALL_PLAN.find(x=>x[0]===h);if(h<9)current=[8,'Prepare your priority list','Before 9:00 AM'];if(h>=17)current=[17,'Review follow-up and plan tomorrow','9:00 AM–5:00 PM call day complete'];$('#currentCall').textContent=current[1];$('#currentSlot').textContent=h>=9&&h<17?`${formatHour(h)}–${formatHour(h+1)} · 10 call target`:current[2];$('#callPlan').innerHTML=CALL_PLAN.map(([hour,title,note])=>`<div class="call-row ${hour===h?'active':''}"><b>${formatHour(hour)}</b><span><strong>${title}</strong><small>${note}</small></span><em>10</em></div>`).join('')}
-function callsPaceText(value){if(selectedDate!==todayKey())return `${Math.max(0,targets.calls-value)} remaining`;const expected=expectedAt('calls',targets.calls,new Date()),diff=value-expected;return value>=targets.calls?'Target complete':diff===0?'On track':diff>0?`${diff} ahead of target`:`${Math.abs(diff)} behind target`}
 function activeViewId(){return document.querySelector('.view.active')?.id||'todayView'}
 function pageHeaderState(id=activeViewId()){
   if(id==='todayView')return{title:welcomeMessage(),subtitle:''};
@@ -1408,7 +1428,7 @@ function renderTodayMetricRow(m,d,past,scheduled,animate=false){
 }
 let todayMetricDetailTimer=null;
 function renderTodayMetricChange(metric){
-  const date=selectedDate,owner=uid,epoch=accountStateEpoch,day=dayData(date);
+  const date=selectedDate,owner=uid,epoch=accountStateEpoch,day=dayMetrics(date);
   renderTodayMetricRow(metric,day,isPastDate(date),isWorkDayKey(date),true);
   renderTodayScore(completion(date),metric);
   // Keep the number and its progress visible during a tap burst. Refresh
@@ -1421,14 +1441,13 @@ function renderTodayMetricChange(metric){
   },120);
 }
 function renderTodayMetricDetails(){
-  renderDayTrend();
   renderLeaderboardPosition();
   setRenderedText('#momentumWhisper',momentumWhisper());
   renderNowCard();
 }
 function renderToday({changedMetric=''}={}){
   clearTimeout(todayMetricDetailTimer);todayMetricDetailTimer=null;
-  const d=dayData(selectedDate),score=completion(selectedDate),kt=rollingKnockTarget(selectedDate),secs=liveKnockSeconds(d);
+  const d=dayMetrics(selectedDate),score=completion(selectedDate),kt=rollingKnockTarget(selectedDate),secs=liveKnockSeconds(d);
   const past=isPastDate(selectedDate),scheduled=isWorkDayKey(selectedDate),locked=past||!scheduled,offDayOpportunityMode=!past&&!scheduled&&selectedDate===todayKey();
   updateTopbar();
   updateBackTodayVisibility();
@@ -1467,28 +1486,6 @@ function renderToday({changedMetric=''}={}){
   $$('[data-action], #timerButton, #resetKnock').forEach(el=>{el.disabled=locked;el.setAttribute('aria-disabled',String(locked))});
   renderTodayMetricDetails();
 }
-function recentWorkKeys(endKey=selectedDate,count=8){
-  const out=[],d=parseKey(endKey);
-  for(let i=0;i<40&&out.length<count;i++){
-    if(workDays.includes(d.getDay()))out.unshift(dateKey(d));
-    d.setDate(d.getDate()-1);
-  }
-  return out
-}
-function renderDayTrend(){
-  const svg=$('#dayTrend');if(!svg)return;
-  const keys=recentWorkKeys(selectedDate,8),w=180,h=62,pad={l:7,r:7,t:8,b:15};
-  const usableW=w-pad.l-pad.r,usableH=h-pad.t-pad.b;
-  const values=keys.map(k=>Math.max(0,Math.min(100,completion(k))));
-  const pts=values.map((v,i)=>({x:pad.l+(keys.length===1?usableW/2:i*usableW/(keys.length-1)),y:pad.t+(100-v)*usableH/100,v,k:keys[i]}));
-  const path=pts.map((p,i)=>`${i?'L':'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-  const area=pts.length?`${path} L ${pts[pts.length-1].x.toFixed(1)} ${(pad.t+usableH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(pad.t+usableH).toFixed(1)} Z`:'';
-  const grid=[0,50,100].map(v=>{const y=pad.t+(100-v)*usableH/100;return `<line x1="${pad.l}" y1="${y}" x2="${w-pad.r}" y2="${y}" class="trend-grid"/>`}).join('');
-  const circles=pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${p.k===selectedDate?3.8:2.5}" class="trend-point ${p.k===selectedDate?'selected':''}"><title>${fmtDate(p.k)} · ${p.v}%</title></circle>`).join('');
-  const labels=pts.map((p,i)=>{if(i%2&&i!==pts.length-1)return'';const d=parseKey(p.k);return `<text x="${p.x}" y="${h-2}" text-anchor="middle" class="trend-label">${d.getDate()}</text>`}).join('');
-  svg.innerHTML=`<defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#69dbf2" stop-opacity=".28"/><stop offset="100%" stop-color="#5e8fff" stop-opacity="0"/></linearGradient></defs>${grid}${area?`<path d="${area}" fill="url(#trendFill)"/>`:''}${path?`<path d="${path}" class="trend-line"/>`:''}${circles}${labels}`;
-}
-function renderWeekDays(){if(!$('#weekDays'))return;$('#weekDays').innerHTML=weekKeys().map(k=>{const p=completion(k),d=parseKey(k);return `<button class="week-day ${k===selectedDate?'selected':''} ${p>=100?'complete':''}" data-date="${k}"><b>${workDayName(d.getDay()).slice(0,3).toUpperCase()}</b><small>${d.getDate()} · ${p}%</small></button>`}).join('')}
 
 function normaliseAppointmentType(value){const raw=String(value||'').trim().toLowerCase();if(raw==='bap'||raw==='buyer appointment')return'BAP';if(raw==='map'||raw==='appraisal'||raw==='market appraisal')return'MAP';if(raw==='lap'||raw==='listing appointment')return'LAP';if(raw==='ofi'||raw==='open for inspection'||raw==='pu'||raw==='price update')return'OFI';return String(value||'').trim().toUpperCase()}
 function appointmentType(a){return normaliseAppointmentType(a.type||(Array.isArray(a.types)?a.types[0]:''))||'—'}
@@ -1666,11 +1663,6 @@ function exportAppointmentToCalendar(a,sourceDate=''){
   if(calendarPreference==='apple')return exportAppointmentToAppleCalendar(a,sourceDate);
   return exportAppointmentToOutlook(a,sourceDate);
 }
-function appointmentCalendarButton(a,sourceDate=''){
-  const added=appointmentAddedToCalendar(a,sourceDate),id=escapeHtml(calendarExportId(a,sourceDate)),source=escapeHtml(sourceDate);
-  const icon=added?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4.5 8.5h15M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5Z"/><path d="m9 14 2 2 4-4"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4.5 8.5h15M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5Z"/><path d="M12 11v6M9 14h6"/></svg>';
-  return `<button class="appointment-calendar ${added?'is-added':''}" data-calendar-appointment="${id}" data-source-date="${source}" aria-label="${added?'Add appointment to calendar again':'Add appointment to calendar'}" title="${added?'Add to calendar again':'Add to calendar'}">${icon}</button>`;
-}
 function appointmentEntriesForDate(viewDate){
   const entries=dayData(viewDate).appointments.map(a=>({appointment:a,sourceDate:viewDate,isReminder:false,isTeamAssigned:false}));
   Object.entries(days).forEach(([sourceDate,day])=>{if(sourceDate===viewDate)return;(day?.appointments||[]).forEach(a=>{if(appointmentScheduledDate(a,sourceDate)===viewDate)entries.push({appointment:a,sourceDate,isReminder:true,isTeamAssigned:false});});});
@@ -1718,7 +1710,8 @@ function legacyTimelineItemsForDate(viewDate){
   ];
   const weekly=weeklyBuyerScheduleItem(viewDate);if(weekly)items.push(weekly);
   items.push(...timelineTaskItemsForDate(viewDate));
-  if(!isSaturday)scheduledFollowUpsForDate(viewDate).forEach(({appointment:a,sourceDate},index)=>{
+  const appointmentFollowUps=isSaturday?[]:scheduledFollowUpsForDate(viewDate);
+  appointmentFollowUps.forEach(({appointment:a,sourceDate},index)=>{
     const rawPhone=String(a.contactNumber||a.phone||'').trim(),dial=rawPhone.replace(/[^+\d]/g,'');
     items.push({
       id:`followup-${calendarExportId(a,sourceDate)}`,
@@ -1728,7 +1721,7 @@ function legacyTimelineItemsForDate(viewDate){
       kind:'followup',duration:30,dial,appointment:a,sourceDate,followUpType:'appointment'
     });
   });
-  const appointmentFollowUpCount=scheduledFollowUpsForDate(viewDate).length;
+  const appointmentFollowUpCount=appointmentFollowUps.length;
   if(!isSaturday)prospectFollowUpsForDate(viewDate).forEach((p,index)=>{
     const rawPhone=String(primaryProspectPhone(p)||'').trim(),dial=rawPhone.replace(/[^+\d]/g,''),isBuyer=prospectHasActiveBuyerRole(p);
     const overdue=viewDate===todayKey()&&p.nextFollowUp<viewDate;
@@ -1788,11 +1781,11 @@ function dailyPlanAppointmentModel(viewDate){
 }
 function dailyPlanMarketWorkloads(viewDate){
   if(viewDate!==todayKey())return[];
-  const model=dailyBriefingMarketModel();if(!model.fresh)return[];
+  const activity=marketInteractionIndex(),model=dailyBriefingMarketModel(activity);if(!model.fresh)return[];
   const activeEventId=cleanText(prospectSessionContext?.eventId,160),assigned=new Set(),bucketOrder={listed:0,sold:1,price:3,other:4};
   return [...model.rows].sort((a,b)=>Number(b.event.id===activeEventId)-Number(a.event.id===activeEventId)||(bucketOrder[a.bucket]??4)-(bucketOrder[b.bucket]??4)||b.priority.score-a.priority.score).map(row=>{
     const clients=row.matches.filter(person=>!assigned.has(person.id));clients.forEach(person=>assigned.add(person.id));if(!clients.length)return null;
-    const remaining=clients.filter(person=>!row.progress.workedIds.has(person.id)&&!prospectContactedToday(person.id)),complete=!remaining.length||row.progress.complete,address=[row.event.address,row.event.suburb].filter(Boolean).join(', '),plannedClients=complete?clients.length:remaining.length,duration=dailyPlanRoundMinutes(estimatedMinutes(Math.max(1,plannedClients)),15,60),active=row.event.id===activeEventId&&prospectSessionActive;
+    const remaining=clients.filter(person=>!row.progress.workedIds.has(person.id)&&!activity.calledToday.has(person.id)),complete=!remaining.length||row.progress.complete,address=[row.event.address,row.event.suburb].filter(Boolean).join(', '),plannedClients=complete?clients.length:remaining.length,duration=dailyPlanRoundMinutes(estimatedMinutes(Math.max(1,plannedClients)),15,60),active=row.event.id===activeEventId&&prospectSessionActive;
     const bucketLabel=row.bucket==='listed'?'JUST LISTED':row.bucket==='sold'?'SOLD':row.bucket==='price'?'PRICE UPDATE':'MARKETPULSE';
     return{id:`market-${row.event.id}`,workloadId:`market-${row.event.id}`,kind:'market',eventId:row.event.id,eventType:row.event.eventType,bucket:row.bucket,requestedFollowUps:row.requestedFollowUps||0,title:address||row.event.eventType,meta:complete?`${clients.length} matched client${clients.length===1?'':'s'} worked`:`${remaining.length} client${remaining.length===1?'':'s'} to speak to · ${duration} min protected${row.requestedFollowUps?` · ${row.requestedFollowUps} requested follow-up${row.requestedFollowUps===1?'':'s'}`:''}`,kicker:`${row.requestedFollowUps?'MARKET FOLLOW-UP':bucketLabel} · ${clients.length} CLIENT${clients.length===1?'':'S'}`,duration,clientCount:clients.length,remainingClients:remaining.length,propertyCount:1,completed:complete,actionable:!complete,action:complete?'view-market':active?'resume-session':'start-market',label:complete?'Review':active?'Resume calls':'Start calls',commandTitle:complete?`${address} is covered`:active?`Resume ${address}`:row.requestedFollowUps?`Return to ${row.requestedFollowUps} requested market follow-up${row.requestedFollowUps===1?'':'s'}`:`Call around ${address}`,commandMeta:complete?`${clients.length} matched client${clients.length===1?' has':'s have'} been worked.`:`${row.event.eventType} · ${remaining.length} client${remaining.length===1?'':'s'} · ${duration} protected minutes.`,rank:active?-100:row.requestedFollowUps?-80:(bucketOrder[row.bucket]??4)*10};
   }).filter(Boolean);
@@ -2335,7 +2328,7 @@ function renderTimeline(){agntReminderDirty=true;
   if(!$('#dailyTimeline'))return;
   operatingSystem.syncContext();operatingSystem.renderSchedule();
   const priority=timelinePriority(selectedDate),items=priority.items;
-  const attention=items.filter((item,index)=>timelineStatus(item,index,items,selectedDate,priority.focusItemId)==='attention').length;
+  const statuses=items.map((item,index)=>timelineStatus(item,index,items,selectedDate,priority.focusItemId)),attention=statuses.filter(status=>status==='attention').length;
   const summary=$('#schedulePlanSummary');if(summary)summary.textContent=items.length?`${items.length} ${items.length===1?'block':'blocks'}${attention?` · ${attention} ${attention===1?'needs':'need'} attention`:''}`:'No blocks scheduled';
   $('#timelineDateLabel').textContent=fmtDate(selectedDate);
   if($('#timelineCurrentKicker'))$('#timelineCurrentKicker').textContent=coachSentenceCase(priority.kicker||'Right now');
@@ -2351,7 +2344,7 @@ function renderTimeline(){agntReminderDirty=true;
   const commandActions=$('#timelineCurrentActions');if(commandActions)commandActions.hidden=false;
   const activeTimeBlock=timelineTimeBlockIndex(items,selectedDate);
   const html=items.length?items.map((item,index)=>{
-    const status=timelineStatus(item,index,items,selectedDate,priority.focusItemId);
+    const status=statuses[index];
     if(item.plan)return timelinePlanItemMarkup(item,status);
     const timeActive=index===activeTimeBlock?' time-active':'';
     const marker=item.kind==='followup'?(status==='complete'?'✓':''):(status==='complete'?'✓':status==='current'?'●':'○');
@@ -3086,7 +3079,6 @@ function weeklyLeaderboardEntry(entry,baseDate){
   return w?{uid:entry.uid,name:entry.name,email:entry.email,...w,appointments:normaliseLeaderboardAppointmentCounts(w.appointments),appointmentDetails:normaliseLeaderboardAppointmentDetails(w.appointmentDetails)}:null;
 }
 function weeklyLeaderboardRows(){const base=selectedLeaderboardWeekDate();return leaderboardEntries.map(entry=>weeklyLeaderboardEntry(entry,base)).filter(Boolean).sort(sortLeaderboardRows)}
-function currentWeekLeaderboardRows(){const base=new Date();return leaderboardEntries.map(entry=>weeklyLeaderboardEntry(entry,base)).filter(Boolean).sort(sortLeaderboardRows)}
 function metricLabel(key){return({calls:'Calls',connects:'Connects',data:'Data',knocking:'Knocking'})[key]||'Calls'}
 function leaderboardMetricItem(value,target,label,suffix=''){
   if(value==null)return `<span class="leaderboard-performance-metric unavailable" role="img" aria-label="${label}: unavailable"><small class="leaderboard-metric-label">${escapeHtml(label)}</small><strong>—</strong><i><b style="width:0%"></b></i></span>`;
@@ -3178,7 +3170,6 @@ function renderUnifiedLeaderboard({periodChanged=false}={}){
 }
 function sizeLeaderboardPanel(){const panel=$('#leaderboardInsights'),nav=$('.tabbar');if(!panel||!$('#insightsView')?.classList.contains('active'))return;positionLeaderboardIndicator();const top=panel.getBoundingClientRect().top,bottom=nav?nav.getBoundingClientRect().top:window.innerHeight;panel.style.setProperty('--leaderboard-available',Math.max(120,bottom-top-8)+'px')}
 window.addEventListener('resize',()=>requestAnimationFrame(sizeLeaderboardPanel));
-function renderWeeklyLeaderboard(){renderUnifiedLeaderboard()}
 function leaderboardMomentum(entry){
   const prevKey=previousScheduledKey(todayKey(),entry.workDays||workDays);
   if(!prevKey)return{diff:0,label:'—',className:'flat'};
@@ -3190,7 +3181,7 @@ function leaderboardMomentum(entry){
 function personalBests(){
   let bestDay={value:0,key:null},bestCalls={value:0,key:null},bestConnects={value:0,key:null},bestKnock={value:0,key:null},bestAppointments={value:0,key:null};
   for(const [key,raw] of Object.entries(days)){
-    const d=dayData(key),appointmentCount=(d.appointments||[]).filter(a=>['MAP','LAP','BAP'].includes(appointmentType(a))).length;
+    const d=dayMetrics(key),appointmentCount=normaliseAppointments(raw?.appointments,key).filter(a=>['MAP','LAP','BAP'].includes(appointmentType(a))).length;
     if(isWorkDayKey(key)){
       const score=completion(key),knock=Math.floor(liveKnockSeconds(d)/60);
       if(score>bestDay.value){bestDay={value:score,key}};
@@ -3223,40 +3214,19 @@ function renderMondayReview(){
 }
 function renderLeaderboard(){
   renderLeaderboardStatus();
-  renderUnifiedLeaderboard();renderLeaderboardPosition();
-  if(activeViewId()==='insightsView')updateTopbar('insightsView');
+  renderLeaderboardPosition(); // Today still needs the current rank.
+  if(activeViewId()!=='insightsView')return;
+  renderUnifiedLeaderboard();updateTopbar('insightsView');
 }
 
 function scorecardWeekDate(){return weekDateFromOffset(scorecardWeekOffset)}
 function scorecardGrade(score){return score>=100?'A+':score>=95?'A':score>=90?'A−':score>=80?'B':score>=70?'C':'Needs Attention'}
-function scorecardAppointments(base=scorecardWeekDate()){
-  const start=mondayOf(base),end=new Date(start);end.setDate(start.getDate()+6);
-  const startKey=dateKey(start),endKey=dateKey(end),entries=[];
-  Object.entries(days).forEach(([sourceDate,day])=>(day?.appointments||[]).forEach(a=>{
-    const scheduled=appointmentScheduledDate(a,sourceDate);
-    if(scheduled>=startKey&&scheduled<=endKey)entries.push({appointment:a,sourceDate,scheduled});
-  }));
-  return entries.sort((x,y)=>appointmentTimestamp(x.appointment,x.sourceDate)-appointmentTimestamp(y.appointment,y.sourceDate));
-}
 function scorecardWeekRecords(){
   const keys=Object.keys(days).sort();
   if(!keys.length)return[];
   const first=mondayOf(parseKey(keys[0])),last=mondayOf(new Date()),records=[];
   for(let d=new Date(first);d<=last;d.setDate(d.getDate()+7)){const base=new Date(d),w=weekSummaryFor(base);records.push({base,score:w.score,calls:w.calls})}
   return records;
-}
-function scorecardWeekStreak(records){let count=0;for(let i=records.length-1;i>=0;i--){if(records[i].score>=90)count++;else break}return count}
-function renderScorecardAppointments(entries,base){
-  const panel=$('#scorecardAppointmentHistory'),list=$('#scorecardAppointmentList');
-  if(!panel||!list)return;
-  $('#scorecardAppointmentHistoryLabel').textContent=`Week ${formatWeekRange(base)}`;
-  list.innerHTML=entries.length?entries.map(({appointment:a,sourceDate,scheduled})=>{
-    const phone=String(a.contactNumber||a.phone||'').trim(),contact=a.contactName||a.name||'Contact not recorded',address=a.address||'Address not recorded';
-    const when=`${parseKey(scheduled).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})} at ${appointmentTimeLabel(a,sourceDate)}`;
-    const tel=phone?`<a class="scorecard-call" href="tel:${escapeHtml(phone.replace(/[^+\d]/g,''))}" data-appointment-followup-call="${escapeHtml(calendarExportId(a,sourceDate))}" data-source-date="${escapeHtml(sourceDate)}">Call ${escapeHtml(contact.split(/\s+/)[0]||'contact')}</a>`:'';
-    const lifecycle=appointmentLifecycle(a,sourceDate),status=lifecycle==='completed'?(appointmentOutcomeLabel(a.outcome)||'Completed'):lifecycle==='follow-up'?followUpDueLabel(a):'Upcoming';
-    return `<article class="scorecard-appointment-item"><header><span>${escapeHtml(appointmentType(a))}</span><small>${escapeHtml(status)}</small></header><h3>${escapeHtml(address)}</h3><p>${escapeHtml(contact)}${phone?` · ${escapeHtml(phone)}`:''}<br>Booked for ${escapeHtml(when)}</p><div class="scorecard-followup-actions">${tel}${lifecycle!=='upcoming'?`<button data-update-outcome="${a.id}" data-source-date="${sourceDate}">Update Outcome</button>`:''}</div></article>`;
-  }).join(''):'<div class="empty"><strong>No appointments this week</strong><small>Booked appointments will appear here.</small></div>';
 }
 function previousWeekDate(base){const d=new Date(base);d.setDate(d.getDate()-7);return d}
 function signedChange(current,previous,unit='%'){
@@ -3265,17 +3235,26 @@ function signedChange(current,previous,unit='%'){
   const delta=unit==='%'?Math.round((current-previous)/Math.max(1,previous)*100):current-previous;
   return `${delta>0?'▲':delta<0?'▼':'•'} ${Math.abs(delta)}${unit}`;
 }
-function activityEvents(){return Object.entries(days).flatMap(([key,raw])=>(raw.events||[]).map(e=>({...e,key,date:new Date(e.at||`${key}T09:00:00`)}))).filter(e=>Number.isFinite(e.date.getTime()))}
 function productivityInsights(){
-  const workEntries=Object.keys(days).filter(isWorkDayKey).map(key=>({key,d:dayData(key),score:completion(key)}));
-  const dayGroups={};for(const x of workEntries){const name=workDayName(parseKey(x.key).getDay());(dayGroups[name]??=[]).push(x.score)}
-  const bestDay=Object.entries(dayGroups).map(([name,v])=>({name,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)})).sort((a,b)=>b.avg-a.avg)[0];
-  const totals=workEntries.reduce((a,x)=>({calls:a.calls+x.d.calls,connects:a.connects+x.d.connects}),{calls:0,connects:0});
-  const events=activityEvents(),hours={};for(const e of events){if(!['calls','connects','data'].includes(e.type))continue;const h=e.date.getHours();if(h<7||h>19)continue;hours[h]=(hours[h]||0)+Math.max(1,Number(e.delta)||1)}
+  const dayGroups={},hours={};
+  let calls=0,connects=0,knockTotal=0,knockCount=0;
+  for(const [key,day] of Object.entries(days)){
+    if(isWorkDayKey(key)){
+      const name=workDayName(parseKey(key).getDay()),group=(dayGroups[name]??={sum:0,count:0}),metrics=dayMetrics(key);
+      group.sum+=completion(key);group.count++;calls+=metrics.calls;connects+=metrics.connects;
+    }
+    for(const event of day.events||[]){
+      const metric=['calls','connects','data'].includes(event.type),knockStart=event.type==='knock'&&String(event.label||'').toLowerCase().includes('started');
+      if(!metric&&!knockStart)continue;
+      const date=new Date(event.at||`${key}T09:00:00`);if(!Number.isFinite(date.getTime()))continue;
+      const hour=date.getHours();
+      if(metric&&hour>=7&&hour<=19)hours[hour]=(hours[hour]||0)+Math.max(1,Number(event.delta)||1);
+      if(knockStart){knockTotal+=hour*60+date.getMinutes();knockCount++}
+    }
+  }
+  const bestDay=Object.entries(dayGroups).map(([name,{sum,count}])=>({name,avg:Math.round(sum/count)})).sort((a,b)=>b.avg-a.avg)[0];
   const bestHour=Object.entries(hours).sort((a,b)=>b[1]-a[1])[0];
-  const knockStarts=events.filter(e=>e.type==='knock'&&String(e.label||'').toLowerCase().includes('started')).map(e=>e.date.getHours()*60+e.date.getMinutes());
-  const avgKnock=knockStarts.length?Math.round(knockStarts.reduce((a,b)=>a+b,0)/knockStarts.length):null;
-  return{bestDay,bestHour,connectRate:totals.calls?Math.round(totals.connects/totals.calls*100):0,avgKnock};
+  return{bestDay,bestHour,connectRate:calls?Math.round(connects/calls*100):0,avgKnock:knockCount?Math.round(knockTotal/knockCount):null};
 }
 function formatHourRange(hour){hour=Number(hour);const a=new Date(2026,0,1,hour),b=new Date(2026,0,1,hour+1);return `${a.toLocaleTimeString('en-AU',{hour:'numeric',hour12:true}).replace(' ','')}–${b.toLocaleTimeString('en-AU',{hour:'numeric',hour12:true}).replace(' ','')}`}
 function formatMinutesTime(minutes){if(minutes==null)return '—';const h=Math.floor(minutes/60),m=minutes%60;return new Date(2026,0,1,h,m).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',hour12:true}).replace(' ','')}
@@ -3286,8 +3265,8 @@ function insightMomentum(){
   const consistency=records.length?Math.round(records.filter(record=>record.score>=90).length/records.length*100):0;
   return{current:streak(),best,average,consistency};
 }
-function insightAchievements(){
-  const workKeys=Object.keys(days).filter(isWorkDayKey),totalCalls=workKeys.reduce((sum,key)=>sum+dayData(key).calls,0),totalAppointments=Object.entries(days).reduce((sum,[key,d])=>sum+(d.appointments||[]).filter(a=>['MAP','LAP','BAP'].includes(appointmentType(a))).length,0),momentum=insightMomentum(),records=scorecardWeekRecords(),bestWeek=records.length?Math.max(...records.map(record=>record.score)):0;
+function insightAchievements(momentum){
+  const workKeys=Object.keys(days).filter(isWorkDayKey),totalCalls=workKeys.reduce((sum,key)=>sum+dayMetrics(key).calls,0),totalAppointments=Object.entries(days).reduce((sum,[key,d])=>sum+(d.appointments||[]).filter(a=>['MAP','LAP','BAP'].includes(appointmentType(a))).length,0),records=scorecardWeekRecords(),bestWeek=records.length?Math.max(...records.map(record=>record.score)):0;
   return[
     {label:'1,000 Calls',value:totalCalls,target:1000},
     {label:'10-Day 90% Streak',value:momentum.best,target:10},
@@ -3334,12 +3313,10 @@ function renderScorecard(){
   $('#insightMostConnects').textContent=bests.bestConnects.value;$('#insightMostConnectsDate').textContent=bests.bestConnects.key?fmtDate(bests.bestConnects.key):'No activity recorded yet';
   $('#insightLongestKnock').textContent=`${bests.bestKnock.value} min`;$('#insightLongestKnockDate').textContent=bests.bestKnock.key?fmtDate(bests.bestKnock.key):'No activity recorded yet';
   $('#insightBestAppointmentDay').textContent=`${bests.bestAppointments.value} appointment${bests.bestAppointments.value===1?'':'s'}`;$('#insightBestAppointmentDate').textContent=bests.bestAppointments.key?fmtDate(bests.bestAppointments.key):'No appointments recorded yet';
-  $('#scorecardAchievements').innerHTML=insightAchievements().map(item=>{const complete=item.value>=item.target,progress=Math.min(100,Math.round(item.value/item.target*100));return `<article class="${complete?'complete':''}"><span>${escapeHtml(item.label)}</span><strong>${complete?'Achieved':`${progress}%`}</strong><small>${Math.min(item.value,item.target)} / ${item.target}</small></article>`}).join('');
+  $('#scorecardAchievements').innerHTML=insightAchievements(momentum).map(item=>{const complete=item.value>=item.target,progress=Math.min(100,Math.round(item.value/item.target*100));return `<article class="${complete?'complete':''}"><span>${escapeHtml(item.label)}</span><strong>${complete?'Achieved':`${progress}%`}</strong><small>${Math.min(item.value,item.target)} / ${item.target}</small></article>`}).join('');
   $('#scorecardNext').disabled=scorecardWeekOffset>=0;
 }
 
-function renderInsights(){renderScorecard();renderLeaderboard()}
-function renderYearOverview(){const labels=['M','T','W','T','F','S','S'];const months=[];for(let m=0;m<12;m++){const first=new Date(year,m,1),pad=(first.getDay()+6)%7;let cells=`<div class="mini-weekdays">${labels.map(x=>`<b>${x}</b>`).join('')}</div><div class="mini-days">${'<i></i>'.repeat(pad)}`;for(let d=1;d<=new Date(year,m+1,0).getDate();d++){const dt=new Date(year,m,d),k=dateKey(dt),p=completion(k),off=!workDays.includes(dt.getDay());cells+=`<button class="mini-day ${levelClass(p)} ${off?'off':''} ${k===todayKey()?'today':''} ${k===selectedDate?'selected':''}" data-date="${k}" aria-label="${fmtDate(k)}, ${p}% complete">${d}</button>`}cells+='</div>';months.push(`<section class="mini-month"><h3>${new Date(year,m,1).toLocaleDateString('en-AU',{month:'short'})}</h3>${cells}</section>`)}$('#yearHeatmap').innerHTML=months.join('')}
 function levelClass(p){return p>=100?'l4':p>=67?'l3':p>=34?'l2':p>0?'l1':''}
 function renderMonth(){const y=monthCursor.getFullYear(),m=monthCursor.getMonth();$('#monthLabel').textContent=monthCursor.toLocaleDateString('en-AU',{month:'long',year:'numeric'});const vals=[];for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const dt=new Date(y,m,d);if(workDays.includes(dt.getDay()))vals.push(completion(dateKey(dt)))}const groups=[];for(let i=0;i<vals.length;i+=4){const g=vals.slice(i,i+4);groups.push(Math.round(g.reduce((a,b)=>a+b,0)/Math.max(1,g.length)))}$('#monthBars').innerHTML=groups.map((p,i)=>`<div title="${p}%"><i style="height:${Math.max(3,p)}%"></i><small>W${i+1}</small></div>`).join('')}
 function renderCalendar(){const labels=['M','T','W','T','F','S','S'];$('#calendarYear').textContent=year;const months=[];for(let m=0;m<12;m++){const first=new Date(year,m,1),pad=(first.getDay()+6)%7;let cells=`<div class="weekday-row">${labels.map(x=>`<b>${x}</b>`).join('')}</div><div class="days">${'<i></i>'.repeat(pad)}`;for(let d=1;d<=new Date(year,m+1,0).getDate();d++){const dt=new Date(year,m,d),k=dateKey(dt),p=completion(k),off=!workDays.includes(dt.getDay());cells+=`<button class="day-cell ${levelClass(p)} ${off?'off':''} ${k===todayKey()?'today':''} ${k===selectedDate?'selected':''}" data-date="${k}" title="${fmtDate(k)} · ${p}%">${d}</button>`}cells+='</div>';months.push(`<section class="month"><h3>${new Date(year,m,1).toLocaleDateString('en-AU',{month:'long'})}</h3>${cells}</section>`)}$('#calendarGrid').innerHTML=months.join('')}
@@ -3596,22 +3573,41 @@ function activeBuyerProspects(){return prospects.filter(prospectHasActiveBuyerRo
 function archivedBuyerProspects(){return prospects.filter(prospectBuyerArchived)}
 function interactionsFor(id){return prospectInteractions.filter(x=>x.prospectId===id).sort((a,b)=>b.at-a.at)}
 const PROSPECT_CONNECTED_OUTCOMES=new Set(['Connected','Appraisal opportunity','Appointment booked','Not interested','Do not contact']);
-function prospectLastConnectedDate(id){const interaction=interactionsFor(id).find(x=>PROSPECT_CONNECTED_OUTCOMES.has(x.outcome));return interaction?.date||''}
-function prospectContactedToday(id){const today=todayKey();return prospectInteractions.some(x=>x.prospectId===id&&x.date===today&&x.type==='Call')}
+function prospectCallsOn(date=todayKey()){
+  const ids=new Set();for(const row of prospectInteractions)if(row.type==='Call'&&row.date===date)ids.add(row.prospectId);return ids;
+}
 const PROSPECT_SESSION_COOLDOWN_MS=21*24*60*60*1000;
 const REACH_BUYER_MATCH_OUTCOMES=new Set(['Interested','Details sent','Inspection arranged','Maybe','No answer','Property match contacted']);
 function prospectInteractionCountsForReach(interaction){return interaction.type==='Call'||interaction.type==='SMS'||interaction.type==='Appointment'||interaction.type==='Buyer match'&&REACH_BUYER_MATCH_OUTCOMES.has(interaction.outcome)||interaction.type==='Follow-up'&&interaction.outcome==='Seller priority cleared after contact.'}
-function prospectLastLoggedAt(id){return prospectInteractions.reduce((latest,interaction)=>interaction.prospectId===id&&prospectInteractionCountsForReach(interaction)?Math.max(latest,Number(interaction.at)||0):latest,0)}
-function prospectRecentlyLogged(id){const lastLoggedAt=prospectLastLoggedAt(id);return lastLoggedAt>0&&Date.now()-lastLoggedAt<PROSPECT_SESSION_COOLDOWN_MS}
-function prospectPipelineEligible(p){if(!p||!primaryProspectPhone(p))return false;if(interactionsFor(p.id).some(x=>x.outcome==='Do not contact'))return false;if(p.nextFollowUp&&p.nextFollowUp<=todayKey())return false;return !prospectRecentlyLogged(p.id)}
 function dailyProspectPipelineKey(){return`${storagePrefix(uid)}prospect-pipeline-v105-${todayKey()}`}
 function dailyProspectServedKey(){return`${storagePrefix(uid)}prospect-pipeline-served-v1345-${todayKey()}`}
 function getDailyProspectServedIds(){try{const raw=safeJsonParse(localStorage.getItem(dailyProspectServedKey())||'[]',[]);return new Set(Array.isArray(raw)?raw.filter(id=>typeof id==='string'):[])}catch(err){console.warn('Daily served pipeline could not be read',err);return new Set()}}
 function addDailyProspectServedIds(ids=[]){const served=getDailyProspectServedIds();ids.forEach(id=>{if(typeof id==='string'&&id)served.add(id)});try{localStorage.setItem(dailyProspectServedKey(),JSON.stringify([...served]))}catch(err){console.warn('Daily served pipeline could not be saved',err)}return served}
-function sortedEligibleProspectPipeline(){return activeProspects().filter(prospectPipelineEligible).sort((a,b)=>{const aConnected=prospectLastConnectedDate(a.id)||'',bConnected=prospectLastConnectedDate(b.id)||'';if(!aConnected&&bConnected)return-1;if(aConnected&&!bConnected)return 1;return aConnected.localeCompare(bConnected)||({Hot:0,Warm:1,Cold:2}[a.temperature]-({Hot:0,Warm:1,Cold:2}[b.temperature]))||a.name.localeCompare(b.name)})}
+function sortedEligibleProspectPipeline(){
+  const index=new Map();
+  for(const row of prospectInteractions){
+    let entry=index.get(row.prospectId);
+    if(!entry){entry={doNotContact:false,latest:0,connectedAt:-Infinity,connectedDate:''};index.set(row.prospectId,entry)}
+    if(row.outcome==='Do not contact')entry.doNotContact=true;
+    const at=Number(row.at)||0;
+    if(prospectInteractionCountsForReach(row))entry.latest=Math.max(entry.latest,at);
+    // Keep the first record on equal timestamps, as in the stable history sort.
+    if(PROSPECT_CONNECTED_OUTCOMES.has(row.outcome)&&at>entry.connectedAt){entry.connectedAt=at;entry.connectedDate=row.date||''}
+  }
+  const today=todayKey(),now=Date.now(),temperature={Hot:0,Warm:1,Cold:2};
+  return activeProspects().filter(person=>{
+    if(!primaryProspectPhone(person)||(person.nextFollowUp&&person.nextFollowUp<=today))return false;
+    const entry=index.get(person.id);
+    return !entry?.doNotContact&&!(entry?.latest>0&&now-entry.latest<PROSPECT_SESSION_COOLDOWN_MS);
+  }).sort((a,b)=>{
+    const ac=index.get(a.id)?.connectedDate||'',bc=index.get(b.id)?.connectedDate||'';
+    if(!ac&&bc)return -1;if(ac&&!bc)return 1;
+    return ac.localeCompare(bc)||(temperature[a.temperature]-temperature[b.temperature])||a.name.localeCompare(b.name);
+  });
+}
 function getDailyProspectPipeline(){let ids=[];try{const raw=safeJsonParse(localStorage.getItem(dailyProspectPipelineKey())||'[]',[]);if(Array.isArray(raw))ids=raw.filter(id=>typeof id==='string'&&prospectById(id)&&!prospectById(id).archived)}catch(err){console.warn('Daily pipeline could not be read',err)}if(!ids.length){ids=sortedEligibleProspectPipeline().slice(0,50).map(p=>p.id);try{localStorage.setItem(dailyProspectPipelineKey(),JSON.stringify(ids))}catch(err){console.warn('Daily pipeline could not be saved',err)}}return ids}
 function dueProspectFollowUps(){const today=todayKey();return priorityProspects().filter(p=>p.nextFollowUp&&p.nextFollowUp<=today)}
-function prospectDueRank(p){const today=todayKey();if(p.nextFollowUp&&p.nextFollowUp<today)return 0;if(p.nextFollowUp===today)return 1;if(p.temperature==='Hot')return 2;if(!p.lastContact)return 3;return 4}
+function prospectDueRank(p,today=todayKey()){if(p.nextFollowUp&&p.nextFollowUp<today)return 0;if(p.nextFollowUp===today)return 1;if(p.temperature==='Hot')return 2;if(!p.lastContact)return 3;return 4}
 function priorityProspects(){return activeProspects().sort((a,b)=>prospectDueRank(a)-prospectDueRank(b)||(a.nextFollowUp||'9999').localeCompare(b.nextFollowUp||'9999')||b.motivation-a.motivation||b.updatedAt-a.updatedAt)}
 function primaryProspectPhone(p){
   const raw=cleanText(p?.phone||'',120);if(!raw)return'';
@@ -4171,8 +4167,8 @@ function sellerEventPropertyConfiguration(event={}){
   return{propertyType:propertyType||buyerConfig.propertyType,bedrooms:buyerConfig.bedrooms,bathrooms:buyerConfig.bathrooms,cars:buyerConfig.cars,landSizeBand:sellerLandSizeBandFromValue(landMatch?.[1]),titleType};
 }
 function sellerConfigurationLabel(p={}){const parts=[];if(p.sellerBedrooms)parts.push(`${p.sellerBedrooms} bed`);if(p.sellerBathrooms)parts.push(`${p.sellerBathrooms} bath`);if(p.sellerCars)parts.push(`${p.sellerCars} car`);if(p.sellerPropertyType)parts.push(p.sellerPropertyType);if(p.sellerLandSizeBand)parts.push(SELLER_LAND_SIZE_LABELS[p.sellerLandSizeBand]);if(p.sellerTitleType)parts.push(p.sellerTitleType);return parts.join(' · ')}
-function sellerMarketSimilarity(p={},event={}){
-  if(!sellerPropertyConfigured(p))return{score:0,ratio:0,evidence:0,close:false};const config=sellerEventPropertyConfiguration(event);let available=0,score=0,evidence=0;
+function sellerMarketSimilarity(p={},event={},eventConfig=null){
+  if(!sellerPropertyConfigured(p))return{score:0,ratio:0,evidence:0,close:false};const config=eventConfig||sellerEventPropertyConfiguration(event);let available=0,score=0,evidence=0;
   const exact=(sellerValue,eventValue,weight)=>{if(!sellerValue||!eventValue)return;available+=weight;evidence++;if(sellerValue===eventValue)score+=weight};
   exact(p.sellerPropertyType,config.propertyType,40);
   const numeric=(sellerValue,eventValue,weight)=>{sellerValue=Number(sellerValue)||0;eventValue=Number(eventValue)||0;if(!sellerValue||!eventValue)return;available+=weight;evidence++;const difference=Math.abs(sellerValue-eventValue);if(!difference)score+=weight;else if(difference===1)score+=Math.round(weight*.45)};
@@ -4181,11 +4177,30 @@ function sellerMarketSimilarity(p={},event={}){
   const ratio=available?score/available:0,propertyConflict=Boolean(p.sellerPropertyType&&config.propertyType&&p.sellerPropertyType!==config.propertyType);return{score,ratio,evidence,close:!propertyConflict&&evidence>0&&ratio>=.75,config};
 }
 function marketTriggeredFollowUp(event,prospectId){return prospectInteractions.find(x=>x.prospectId===prospectId&&x.marketFollowUpStatus==='triggered'&&x.marketFollowUpTriggeredEventId===event.id)||null}
-function marketMatches(event){
-  const eventKey=marketStreetKey(event.address,event.suburb)||event.streetKey;
-  const blocked=new Set(prospectInteractions.filter(item=>item.outcome==='Do not contact').map(item=>item.prospectId));
-  return activeProspects().filter(p=>primaryProspectPhone(p)&&prospectMarketKey(p)===eventKey&&!blocked.has(p.id)).sort((a,b)=>sellerMarketSimilarity(b,event).ratio-sellerMarketSimilarity(a,event).ratio||Number(Boolean(marketTriggeredFollowUp(event,b.id)))-Number(Boolean(marketTriggeredFollowUp(event,a.id)))||prospectDueRank(a)-prospectDueRank(b)||(a.lastContact||'').localeCompare(b.lastContact||'')||a.name.localeCompare(b.name,'en-AU'))
+// A render owns its matching index; the next render sees newly edited
+// addresses, phone numbers, conversation outcomes and do-not-contact decisions.
+function marketMatcher(activity=marketInteractionIndex()){
+  const byStreet=new Map();
+  for(const person of activeProspects()){
+    if(activity.blocked.has(person.id)||!primaryProspectPhone(person))continue;
+    const key=prospectMarketKey(person);
+    let rows=byStreet.get(key);
+    if(!rows){rows=[];byStreet.set(key,rows)}
+    rows.push(person);
+  }
+  return event=>{
+    const key=marketStreetKey(event.address,event.suburb)||event.streetKey,rows=byStreet.get(key)||[];
+    if(rows.length<2)return [...rows];
+    const requests=activity.requests.get(event.id);
+    let config=null;
+    const ranked=rows.map(person=>{
+      if(!config&&sellerPropertyConfigured(person))config=sellerEventPropertyConfiguration(event);
+      return{person,similarity:sellerMarketSimilarity(person,event,config).ratio,requested:Number(requests?.has(person.id)||false),due:prospectDueRank(person,activity.today)};
+    });
+    return ranked.sort((a,b)=>b.similarity-a.similarity||b.requested-a.requested||a.due-b.due||(a.person.lastContact||'').localeCompare(b.person.lastContact||'')||a.person.name.localeCompare(b.person.name,'en-AU')).map(row=>row.person);
+  };
 }
+function marketMatches(event){return marketMatcher()(event)}
 function marketEventId(eventType,address,suburb,receivedDate=todayKey()){const eventDate=validDateKey(receivedDate)?receivedDate:todayKey();return`${eventDate}|${normalisePlace(eventType)}|${normalisePlace(address)}|${normalisePlace(suburb)}`}
 function parseMarketMoney(value=''){
   const raw=cleanMarketLine(value).replace(/,/g,'').replace(/^\$\s*/,'').trim(),match=raw.match(/(-?\d+(?:\.\d+)?)\s*([kKmM])?/);if(!match)return 0;
@@ -4336,8 +4351,31 @@ function currentCallStreakSummary(){const calls=prospectInteractions.filter(x=>x
 function prospectLiveInsight({overdue=0,due=0,hot=0,remainingPipeline=0,hotSpottingReady=0}={}){const todayCalls=prospectInteractions.filter(x=>x.type==='Call'&&x.date===todayKey()),connects=todayCalls.filter(x=>PROSPECT_CONNECTED_OUTCOMES.has(x.outcome)).length,rate=todayCalls.length?Math.round(connects/todayCalls.length*100):0;if(overdue)return`${overdue} overdue follow-up${overdue===1?' is':'s are'} the clearest risk. Clear ${Math.min(overdue,3)} before adding new work.`;if(hotSpottingReady)return`${hotSpottingReady} nearby contact${hotSpottingReady===1?' is':'s are'} tied to live market events. Work the highest-priority street first.`;if(remainingPipeline)return`${remainingPipeline} pipeline contact${remainingPipeline===1?' remains':'s remain'}. ${todayCalls.length?`Your live connect rate is ${rate}%.`:'Start with the hottest seller.'}`;if(hot)return`${hot} Hot prospect${hot===1?' is':'s are'} active. Protect the next action while momentum is high.`;if(due)return`${due} follow-up${due===1?' is':'s are'} due today. Complete them before the day closes.`;return todayCalls.length?`${todayCalls.length} calls logged with a ${rate}% connect rate. Keep the rhythm while the database is warm.`:'Start with one purposeful call. AGNT will refine the next move from the result.'}
 function streetConversationCount(events=[],prospectIds=[]){const ids=new Set(prospectIds.length?prospectIds:events.flatMap(event=>marketMatches(event).map(p=>p.id)));return prospectInteractions.filter(x=>ids.has(x.prospectId)&&x.type==='Call'&&!events.some(event=>x.marketEventId===event.id)).length}
 
-function marketSessionProgress(event,matches=marketMatches(event)){
-  const matchIds=new Set(matches.map(p=>p.id)),calls=prospectInteractions.filter(x=>x.type==='Call'&&x.marketEventId===event.id&&matchIds.has(x.prospectId)),messages=prospectInteractions.filter(x=>x.type==='SMS'&&x.marketEventId===event.id&&matchIds.has(x.prospectId));
+// Rebuild for the current render, never reuse a stale outcome or request.
+function marketInteractionIndex(){
+  const today=todayKey(),byEvent=new Map(),calledToday=new Set(),requests=new Map(),blocked=new Set();
+  for(const row of prospectInteractions){
+    if(row.outcome==='Do not contact')blocked.add(row.prospectId);
+    if(row.type==='Call'&&row.date===today)calledToday.add(row.prospectId);
+    if(row.marketEventId&&(row.type==='Call'||row.type==='SMS')){
+      let rows=byEvent.get(row.marketEventId);
+      if(!rows){rows=[];byEvent.set(row.marketEventId,rows)}
+      rows.push(row);
+    }
+    if(row.marketFollowUpStatus==='triggered'&&row.marketFollowUpTriggeredEventId){
+      let ids=requests.get(row.marketFollowUpTriggeredEventId);
+      if(!ids){ids=new Set();requests.set(row.marketFollowUpTriggeredEventId,ids)}
+      ids.add(row.prospectId);
+    }
+  }
+  return{today,byEvent,calledToday,requests,blocked};
+}
+function marketSessionProgress(event,matches=marketMatches(event),history=prospectInteractions){
+  const matchIds=new Set(matches.map(p=>p.id)),calls=[],messages=[];
+  for(const row of history){
+    if(row.marketEventId!==event.id||!matchIds.has(row.prospectId))continue;
+    if(row.type==='Call')calls.push(row);else if(row.type==='SMS')messages.push(row);
+  }
   const calledIds=new Set(calls.map(x=>x.prospectId)),smsIds=new Set(messages.map(x=>x.prospectId)),skippedIds=new Set((event.skippedProspectIds||[]).filter(id=>matchIds.has(id))),workedIds=new Set([...calledIds,...smsIds,...skippedIds]),connectedIds=new Set(calls.filter(x=>PROSPECT_CONNECTED_OUTCOMES.has(x.outcome)).map(x=>x.prospectId)),followUpIds=new Set(calls.filter(x=>validDateKey(x.nextFollowUp)).map(x=>x.prospectId));
   const complete=Boolean(event.sessionCompletedAt),active=Boolean(event.sessionStartedAt)&&!complete;
   return{total:matches.length,remaining:complete?0:Math.max(0,matches.length-workedIds.size),called:Math.min(calledIds.size,matches.length),sms:Math.min(smsIds.size,matches.length),skipped:Math.min(skippedIds.size,matches.length),connects:connectedIds.size,followUps:followUpIds.size,active,complete,workedIds};
@@ -4352,8 +4390,8 @@ function marketCollectionReviewRow(row){
  const data=marketBriefingRowData(row),event=data.event,price=data.kind==='sold'?(event.price||'Price undisclosed'):(event.guide||event.price||''),configuration=[data.suburb,event.propertyDetails||data.configuration].filter(Boolean).join(' · '),secondary=[data.kind==='sold'&&event.guide?`Reported guide ${event.guide}`:'',marketMovementLabel(event),event.priorPrice?`Prior price ${event.priorPrice}`:'',marketAuctionLabel(event),event.daysOnMarket,event.agency?`Agency ${event.agency}`:'',event.agents?.length?`Agents ${event.agents.join(', ')}`:''].filter(Boolean),footer=[data.opportunity,data.requestedFollowUps?`${data.requestedFollowUps} requested follow-up${data.requestedFollowUps===1?'':'s'}`:''].filter(Boolean).join(' · '),details=secondary.length?`<details class="market-collection-row-details"><summary>Report details</summary><p>${secondary.map(escapeHtml).join(' · ')}</p></details>`:'';
  return `<article class="market-collection-row" data-briefing-event-id="${escapeHtml(event.id)}">${marketCollectionRowBody({status:data.label,address:data.address,configuration,price,footer,date:data.timing,details})}</article>`;
 }
-function renderMarketPulseReview(){
-  const list=$('#marketReviewList');if(!list)return;const model=dailyBriefingMarketModel(),all=marketBriefingRows(model),filters={listed:row=>row.bucket==='listed',sold:row=>row.bucket==='sold',price:row=>row.bucket==='price',other:row=>row.bucket==='other'},rows=marketReviewFilter==='all'?all:all.filter(filters[marketReviewFilter]||(()=>true)),date=$('#marketReviewDate'),status=$('#marketReviewStatus'),summary=$('#marketReviewOpportunitySummary'),counts=$('#marketReviewCounts');
+function renderMarketPulseReview(activity,match){
+  const list=$('#marketReviewList');if(!list)return;const model=dailyBriefingMarketModel(activity,match),all=marketBriefingRows(model),filters={listed:row=>row.bucket==='listed',sold:row=>row.bucket==='sold',price:row=>row.bucket==='price',other:row=>row.bucket==='other'},rows=marketReviewFilter==='all'?all:all.filter(filters[marketReviewFilter]||(()=>true)),date=$('#marketReviewDate'),status=$('#marketReviewStatus'),summary=$('#marketReviewOpportunitySummary'),counts=$('#marketReviewCounts');
   if(date)date.textContent=model.events.length?`${model.fresh?'Today':dailyBriefingDateLabel(model.activeDate)} · ${model.suburbCount} suburb${model.suburbCount===1?'':'s'}`:'Daily property intelligence';
   if(status){status.textContent=model.statusLabel;status.dataset.state=model.statusState}
   if(summary)summary.textContent=model.debrief;
@@ -4383,13 +4421,15 @@ let renderedHotSpottingDay='';
 function renderMarketPulse(){
   if(!$('#prospectingView')?.classList.contains('active')||prospectSection!=='market')return;
   if(marketPageMode==='hub'){renderMyMarketHub();return}
-  renderMarketPulseReview();
-  const list=$('#marketPulseList');if(!list)return;
-  // Keep this cache inside one synchronous render: later edits always get fresh matches.
+  // Keep this index inside one synchronous render: later edits always get fresh matches.
+  const activity=marketInteractionIndex();
   renderedHotSpottingDay=sydneyDateKey();
-  const events=hotSpottingQueueEvents(marketPulseEvents,renderedHotSpottingDay),matchesByEvent=new Map(events.map(event=>[event,marketMatches(event)]));
+  const events=hotSpottingQueueEvents(marketPulseEvents,renderedHotSpottingDay),match=events.length?marketMatcher(activity):null;
+  renderMarketPulseReview(activity,match);
+  const list=$('#marketPulseList');if(!list)return;
+  const matchesByEvent=new Map(events.map(event=>[event,match(event)]));
   events.sort((a,b)=>{const ap=hotSpottingPriority(a,matchesByEvent.get(a).length),bp=hotSpottingPriority(b,matchesByEvent.get(b).length);return bp.score-ap.score||b.createdAt-a.createdAt});
-  const progressByEvent=new Map(events.map(event=>[event,marketSessionProgress(event,matchesByEvent.get(event))]));
+  const progressByEvent=new Map(events.map(event=>[event,marketSessionProgress(event,matchesByEvent.get(event),activity.byEvent.get(event.id)||[])]));
   const matched=events.reduce((n,event)=>n+matchesByEvent.get(event).length,0),remaining=events.reduce((n,event)=>n+progressByEvent.get(event).remaining,0);
   $('#marketPulseEventCount').textContent=events.length;
   $('#marketPulseMatchSummary').textContent=events.length?`${events.length} market event${events.length===1?'':'s'} · ${matched} matching contact${matched===1?'':'s'}`:'Paste an email to find matching contacts.';
@@ -4397,7 +4437,7 @@ function renderMarketPulse(){
   const previousMarkup=renderedMarkup.get(list);
   const expandedEvents=new Set([...list.querySelectorAll('.market-pulse-completed-disclosure[open]')].map(details=>details.parentElement.dataset.marketEventId));
   setRenderedMarkup(list,events.length?events.map(event=>{
-    const matches=matchesByEvent.get(event),progress=progressByEvent.get(event),eventRemaining=progress.remaining,marketFollowUps=progress.complete?0:matches.filter(person=>!progress.workedIds.has(person.id)&&marketTriggeredFollowUp(event,person.id)).length,recency=relativeEventRecency(event),priority=hotSpottingPriority(event,matches.length),buttonLabel=progress.active?'Active Session':'Start Session',buttonClass=progress.active?'primary market-session-active-btn':'primary market-session-start-btn',bulkSmsReady=!progress.complete&&matches.some(person=>!progress.workedIds.has(person.id)&&usableBulkSmsPhone(person)),details=`${marketEventDetailHtml(event)}${marketFollowUps?`<div class="market-followup-ready"><strong>${marketFollowUps}</strong><span>requested market follow-up${marketFollowUps===1?'':'s'} ready first</span></div>`:''}<div class="hotspot-opportunity-summary"><span><strong>${eventRemaining}</strong> remaining</span><span><strong>${formatEstimatedTime(estimatedMinutes(eventRemaining))}</strong> session</span><span class="priority-${priority.label.toLowerCase()}"><strong>${priority.label}</strong> priority</span><span><strong>${recency.label}</strong> event</span></div>`;
+    const matches=matchesByEvent.get(event),progress=progressByEvent.get(event),eventRemaining=progress.remaining,requested=activity.requests.get(event.id),marketFollowUps=progress.complete||!requested?0:matches.filter(person=>!progress.workedIds.has(person.id)&&requested.has(person.id)).length,recency=relativeEventRecency(event),priority=hotSpottingPriority(event,matches.length),buttonLabel=progress.active?'Active Session':'Start Session',buttonClass=progress.active?'primary market-session-active-btn':'primary market-session-start-btn',bulkSmsReady=!progress.complete&&matches.some(person=>!progress.workedIds.has(person.id)&&usableBulkSmsPhone(person)),details=`${marketEventDetailHtml(event)}${marketFollowUps?`<div class="market-followup-ready"><strong>${marketFollowUps}</strong><span>requested market follow-up${marketFollowUps===1?'':'s'} ready first</span></div>`:''}<div class="hotspot-opportunity-summary"><span><strong>${eventRemaining}</strong> remaining</span><span><strong>${formatEstimatedTime(estimatedMinutes(eventRemaining))}</strong> session</span><span class="priority-${priority.label.toLowerCase()}"><strong>${priority.label}</strong> priority</span><span><strong>${recency.label}</strong> event</span></div>`;
     if(progress.complete){const completionMeta=[`${progress.called} call${progress.called===1?'':'s'}`,`${progress.sms} SMS`,progress.skipped?`${progress.skipped} skipped`:''].filter(Boolean).join(' · ');return`<article class="market-pulse-card market-session-complete-card" data-market-event-id="${escapeHtml(event.id)}">${marketPulseCardHeadingMarkup(event)}<details class="market-pulse-completed-disclosure"><summary><span><strong>Completed</strong><small>${completionMeta}</small></span><i aria-hidden="true">›</i></summary><div class="market-pulse-card-content">${details}</div></details></article>`}
     return`<article class="market-pulse-card${progress.active?' market-session-active-card':''}" data-market-event-id="${escapeHtml(event.id)}">${marketPulseCardHeadingMarkup(event)}<div class="market-pulse-card-content">${details}<div class="market-pulse-card-actions"><button class="${buttonClass}" type="button" data-start-market-session="${escapeHtml(event.id)}" ${matches.length?'':'disabled'}>${matches.length?buttonLabel:'No Matching Contacts'}</button><button class="secondary market-bulk-sms-btn" type="button" data-market-bulk-sms="${escapeHtml(event.id)}" aria-label="Open Bulk SMS" title="Bulk SMS" ${bulkSmsReady?'':'disabled'}>${bulkSmsMessageIconMarkup()}</button><button class="secondary market-session-skip-btn" type="button" data-skip-market-session="${escapeHtml(event.id)}" aria-label="Skip and complete Market Updates session for ${escapeHtml(event.address)}">Skip</button></div></div></article>`
   }).join(''):'<div class="prospect-empty"><strong>No market updates opportunities yet</strong><small>Paste today’s email below, then tap Find Opportunities.</small></div>');
@@ -5541,10 +5581,10 @@ function renderProspecting(){
   if(!$('#prospectingView'))return;
   const detail=$('#prospectDetail'),dashboard=$('#prospectingDashboard'),session=$('#prospectingSession'),detailWasOpen=Boolean(detail&&!detail.classList.contains('hidden')),sessionWasOpen=Boolean(session&&!session.classList.contains('hidden')),editorWasOpen=Boolean(detail?.querySelector('form'));
   if(prospectSection==='today'&&prospectTodayMode==='dashboard'){
-  const today=todayKey(),active=activeProspects(),overdue=active.filter(p=>p.nextFollowUp&&p.nextFollowUp<today).length,due=active.filter(p=>p.nextFollowUp===today).length,hot=active.filter(p=>p.temperature==='Hot').length,followUps=dueProspectFollowUps(),pipeline=getDailyProspectPipeline(),remainingPipeline=pipeline.filter(id=>!prospectContactedToday(id));
+  const today=todayKey(),active=activeProspects(),overdue=active.filter(p=>p.nextFollowUp&&p.nextFollowUp<today).length,due=active.filter(p=>p.nextFollowUp===today).length,hot=active.filter(p=>p.temperature==='Hot').length,followUps=dueProspectFollowUps(),pipeline=getDailyProspectPipeline(),calledToday=prospectCallsOn(today),remainingPipeline=pipeline.filter(id=>!calledToday.has(id));
   $('#prospectingOverdue').textContent=overdue;$('#prospectingToday').textContent=due;$('#prospectingHot').textContent=hot;$('#prospectingDueCount').textContent=remainingPipeline.length;$('#prospectingDueLabel').textContent=remainingPipeline.length===1?'client ready':'clients ready';
   const pipelineSessionActive=prospectSessionActive&&!cleanText(prospectSessionContext?.eventId,160),pipelineSessionComplete=Boolean(pipeline.length)&&remainingPipeline.length===0,pipelineSessionButton=$('#startProspectingSession');if(pipelineSessionButton){pipelineSessionButton.textContent=pipelineSessionComplete?'Session Complete':pipelineSessionActive?'Active Session':'Start Session';pipelineSessionButton.classList.remove('market-session-start-btn','market-session-active-btn','market-session-complete-btn');pipelineSessionButton.classList.add(pipelineSessionComplete?'market-session-complete-btn':pipelineSessionActive?'market-session-active-btn':'market-session-start-btn');pipelineSessionButton.disabled=pipelineSessionComplete}
-  const hotSpottingMatches=hotSpottingQueueEvents().map(event=>({event,matches:marketMatches(event)})).filter(row=>row.matches.length),hotSpottingEvents=hotSpottingMatches.map(row=>row.event),hotSpottingRemaining=hotSpottingMatches.map(({event,matches})=>marketSessionProgress(event,matches).remaining),hotSpottingReady=hotSpottingRemaining.reduce((total,remaining)=>total+remaining,0),hotSpottingComplete=Boolean(hotSpottingEvents.length)&&hotSpottingRemaining.every(remaining=>remaining===0),hotSpottingActive=!hotSpottingComplete&&hotSpottingEvents.some(event=>Boolean(event.sessionStartedAt)&&!event.sessionCompletedAt),hotSpottingButton=$('#openHotSpotting');if($('#hotSpottingReadyCount'))$('#hotSpottingReadyCount').textContent=hotSpottingReady;if($('#hotSpottingReadyLabel'))$('#hotSpottingReadyLabel').textContent=hotSpottingReady===1?'client ready':'clients ready';if(hotSpottingButton){hotSpottingButton.textContent='View updates';hotSpottingButton.classList.remove('market-session-start-btn','market-session-active-btn','market-session-complete-btn');hotSpottingButton.classList.add(hotSpottingComplete?'market-session-complete-btn':hotSpottingActive?'market-session-active-btn':'market-session-start-btn')}
+  const queue=hotSpottingQueueEvents(),marketActivity=queue.length?marketInteractionIndex():null,match=marketActivity?marketMatcher(marketActivity):null,hotSpottingMatches=queue.map(event=>({event,matches:match(event)})).filter(row=>row.matches.length),hotSpottingEvents=hotSpottingMatches.map(row=>row.event),hotSpottingRemaining=hotSpottingMatches.map(({event,matches})=>marketSessionProgress(event,matches,marketActivity.byEvent.get(event.id)||[]).remaining),hotSpottingReady=hotSpottingRemaining.reduce((total,remaining)=>total+remaining,0),hotSpottingComplete=Boolean(hotSpottingEvents.length)&&hotSpottingRemaining.every(remaining=>remaining===0),hotSpottingActive=!hotSpottingComplete&&hotSpottingEvents.some(event=>Boolean(event.sessionStartedAt)&&!event.sessionCompletedAt),hotSpottingButton=$('#openHotSpotting');if($('#hotSpottingReadyCount'))$('#hotSpottingReadyCount').textContent=hotSpottingReady;if($('#hotSpottingReadyLabel'))$('#hotSpottingReadyLabel').textContent=hotSpottingReady===1?'client ready':'clients ready';if(hotSpottingButton){hotSpottingButton.textContent='View updates';hotSpottingButton.classList.remove('market-session-start-btn','market-session-active-btn','market-session-complete-btn');hotSpottingButton.classList.add(hotSpottingComplete?'market-session-complete-btn':hotSpottingActive?'market-session-active-btn':'market-session-start-btn')}
   const streak=currentCallStreakSummary();if($('#currentCallStreak'))$('#currentCallStreak').textContent=streak.count;if($('#currentCallStreakMeta'))$('#currentCallStreakMeta').textContent=streak.meta;if($('#agntLiveInsight'))$('#agntLiveInsight').textContent=prospectLiveInsight({overdue,due,hot,remainingPipeline:remainingPipeline.length,hotSpottingReady});
   if($('#pipelineWorkState'))$('#pipelineWorkState').textContent=pipelineSessionActive?`${Math.max(0,prospectSessionIds.length-prospectSessionIndex)} remaining · session active`:pipelineSessionComplete?'Daily pipeline cleared':remainingPipeline.length?`${remainingPipeline.length} remaining · ${formatEstimatedTime(estimatedMinutes(remainingPipeline.length,180))}`:'No pipeline queue waiting';
   if($('#hotSpottingWorkState'))$('#hotSpottingWorkState').textContent=hotSpottingActive?'Live street session in progress':hotSpottingComplete?'All current opportunities completed':hotSpottingReady?`${hotSpottingEvents.length} opportunit${hotSpottingEvents.length===1?'y':'ies'} · ${formatEstimatedTime(estimatedMinutes(hotSpottingReady))}`:'No matching neighbours yet';
@@ -5777,9 +5817,9 @@ function openProspectLog(id,fromSession=false,{returnMode=''}={}){
 }
 function prospectSessionStorageKey(){return`agnt-prospect-session-v105-${uid||currentUser?.uid||'device'}`}
 function nextProspectPipelineBatch(){
-  const served=getDailyProspectServedIds();
+  const served=getDailyProspectServedIds(),calledToday=prospectCallsOn();
   prospectSessionIds.forEach(id=>served.add(id));
-  return sortedEligibleProspectPipeline().filter(p=>!served.has(p.id)&&!prospectContactedToday(p.id)).slice(0,50).map(p=>p.id);
+  return sortedEligibleProspectPipeline().filter(p=>!served.has(p.id)&&!calledToday.has(p.id)).slice(0,50).map(p=>p.id);
 }
 function closePipelineRefreshConfirm(){document.querySelectorAll('.pipeline-refresh-overlay').forEach(node=>node.remove());document.body.classList.remove('pipeline-refresh-open')}
 function openPipelineRefreshConfirm(){
@@ -5804,7 +5844,7 @@ function confirmPipelineRefresh(){
 function saveProspectingSessionState(){try{localStorage.setItem(prospectSessionStorageKey(),JSON.stringify({active:prospectSessionActive,ids:prospectSessionIds,index:prospectSessionIndex,stats:prospectSessionStats,context:prospectSessionContext,updatedAt:Date.now()}))}catch(err){console.warn('Session state could not be saved',err)}}
 function clearProspectingSessionState(){try{localStorage.removeItem(prospectSessionStorageKey())}catch(err){console.warn('Session state could not be cleared',err)}}
 function restoreProspectingSessionState(){try{const raw=JSON.parse(localStorage.getItem(prospectSessionStorageKey())||'null');if(!raw?.active||!Array.isArray(raw.ids)||!raw.ids.length)return;prospectSessionIds=raw.ids.filter(id=>typeof id==='string');prospectSessionIndex=Math.max(0,Math.min(Number(raw.index)||0,prospectSessionIds.length));prospectSessionStats={calls:Number(raw.stats?.calls)||0,connects:Number(raw.stats?.connects)||0,temperate:Number(raw.stats?.temperate)||0,appointments:Number(raw.stats?.appointments)||0,sms:Number(raw.stats?.sms)||0};prospectSessionContext=raw.context&&typeof raw.context==='object'?raw.context:null;prospectSessionActive=prospectSessionIds.length>0}catch(err){console.warn('Session state could not be restored',err);clearProspectingSessionState()}}
-function startProspectingSession(){if(prospectSessionActive){showProspectingSession();return}prospectSessionIds=getDailyProspectPipeline().filter(id=>!prospectContactedToday(id));prospectSessionIndex=0;prospectSessionActive=true;prospectSessionStats={calls:0,connects:0,temperate:0,appointments:0,sms:0};prospectSessionContext=null;if(!prospectSessionIds.length){prospectSessionActive=false;return toast('Today’s pipeline is complete')}addDailyProspectServedIds(prospectSessionIds);saveProspectingSessionState();showProspectingSession()}
+function startProspectingSession(){if(prospectSessionActive){showProspectingSession();return}const calledToday=prospectCallsOn();prospectSessionIds=getDailyProspectPipeline().filter(id=>!calledToday.has(id));prospectSessionIndex=0;prospectSessionActive=true;prospectSessionStats={calls:0,connects:0,temperate:0,appointments:0,sms:0};prospectSessionContext=null;if(!prospectSessionIds.length){prospectSessionActive=false;return toast('Today’s pipeline is complete')}addDailyProspectServedIds(prospectSessionIds);saveProspectingSessionState();showProspectingSession()}
 function prospectOutcomeMetricDelta(outcome){
   const connectedOutcomes=new Set(['Connected','Appraisal opportunity','Appointment booked','Not interested','Do not contact']);
   const isSms=outcome==='Sent SMS';
@@ -5934,16 +5974,38 @@ function knockingStreetContacts(event={}){
   return activeProspects().filter(p=>prospectMarketKey(p)===eventKey&&!interactionsFor(p.id).some(item=>item.outcome==='Do not contact'))
 }
 function knockingHotSpottingRecommendations(){
-  const eligible=normaliseMarketPulseHistory([...marketPulseHistory,...marketPulseEvents]).filter(marketPulseKnockingEventEligible).map(event=>({event,contacts:knockingStreetContacts(event)})).filter(item=>item.contacts.length),latestDate=eligible.reduce((latest,item)=>item.event.receivedDate>latest?item.event.receivedDate:latest,'');
+  const eventsByDate=new Map();
+  for(const event of normaliseMarketPulseHistory([...marketPulseHistory,...marketPulseEvents])){
+    if(!marketPulseKnockingEventEligible(event))continue;
+    let rows=eventsByDate.get(event.receivedDate);
+    if(!rows){rows=[];eventsByDate.set(event.receivedDate,rows)}
+    rows.push(event);
+  }
+  if(!eventsByDate.size)return[];
+  const excluded=new Set(prospectInteractions.filter(row=>row.outcome==='Do not contact').map(row=>row.prospectId)),neighboursByStreet=new Map();
+  for(const person of activeProspects()){
+    if(excluded.has(person.id))continue;
+    const key=prospectMarketKey(person);if(!key)continue;
+    let rows=neighboursByStreet.get(key);
+    if(!rows){rows=[];neighboursByStreet.set(key,rows)}
+    rows.push(person);
+  }
+  let latestDate='',eligible=[];
+  // Fall back to an older date only if the newer date has no eligible street.
+  for(const date of [...eventsByDate.keys()].reverse()){
+    eligible=eventsByDate.get(date).map(event=>({event,contacts:neighboursByStreet.get(marketStreetKey(event.address,event.suburb)||event.streetKey)||[]})).filter(item=>item.contacts.length);
+    if(eligible.length){latestDate=date;break}
+  }
   if(!latestDate)return[];
-  const grouped=new Map();
-  for(const {event,contacts} of eligible.filter(item=>item.event.receivedDate===latestDate)){
+  const grouped=new Map(),today=todayKey();
+  for(const {event,contacts} of eligible){
     const key=marketStreetKey(event.address,event.suburb)||event.streetKey;if(!key)continue;
     const [street,suburb]=key.split('|'),priority=hotSpottingPriority(event,contacts.length),recency=relativeEventRecency(event);
-    const existing=grouped.get(key)||{key,street:titleCaseMarketStreet(street),suburb:titleCaseMarketStreet(suburb),score:0,events:[],neighbours:new Set(),newestDays:Infinity,sourceDate:latestDate,fallback:latestDate!==todayKey()};
+    const existing=grouped.get(key)||{key,street:titleCaseMarketStreet(street),suburb:titleCaseMarketStreet(suburb),score:0,events:[],neighbours:new Set(),newestDays:Infinity,sourceDate:latestDate,fallback:latestDate!==today};
     existing.score=Math.max(existing.score,priority.score);existing.events.push(event);contacts.forEach(p=>existing.neighbours.add(p.id));existing.newestDays=Math.min(existing.newestDays,recency.days);grouped.set(key,existing);
   }
-  return [...grouped.values()].map(item=>({...item,neighbourCount:item.neighbours.size,priority:item.score>=72?'High':item.score>=50?'Medium':'Standard',recency:item.newestDays===0?'Today':item.newestDays===1?'Yesterday':`${item.newestDays} days ago`,conversations:streetConversationCount(item.events,[...item.neighbours])})).sort((a,b)=>b.score-a.score||b.neighbourCount-a.neighbourCount||a.newestDays-b.newestDays).slice(0,3);
+  return [...grouped.values()].sort((a,b)=>b.score-a.score||b.neighbours.size-a.neighbours.size||a.newestDays-b.newestDays).slice(0,3)
+    .map(item=>({...item,neighbourCount:item.neighbours.size,priority:item.score>=72?'High':item.score>=50?'Medium':'Standard',recency:item.newestDays===0?'Today':item.newestDays===1?'Yesterday':`${item.newestDays} days ago`,conversations:streetConversationCount(item.events,[...item.neighbours])}));
 }
 function renderKnockingHotSpotting(){
   const section=$('#knockingHotSpottingRecommendations'),host=$('#knockingHotSpottingList'),count=$('#knockingHotSpottingCount'),select=$('#knockingStreetSelect'),summary=$('#knockingStreetSummary');if(!section||!host||!select)return;
@@ -5973,7 +6035,7 @@ function renderKnockingSession(){
   $('#knockingSessionRates').innerHTML=knockingRatesMarkup(dailyStats);
   renderKnockingSessionLog();
 }
-function knockingSessionElapsedSeconds(){return Math.max(0,liveKnockSeconds(dayData(todayKey()))-knockingSessionStartSeconds)}
+function knockingSessionElapsedSeconds(){return Math.max(0,liveKnockSeconds(dayMetrics(todayKey()))-knockingSessionStartSeconds)}
 function renderKnockingSessionTimerOnly(){const timer=$('#knockingSessionTimer');if(timer&&knockingSessionActive&&knockingSessionVisible)timer.textContent=fmtTimer(knockingSessionElapsedSeconds())}
 function openKnockingSession(){if(!knockingSessionActive)knockingSessionStartSeconds=liveKnockSeconds(dayData(todayKey()));knockingSessionActive=true;knockingSessionVisible=true;saveKnockingSessionState();renderKnockingSession();const button=$('#toggleKnockingHotSpotting'),list=$('#knockingHotSpottingList'),section=$('#knockingHotSpottingRecommendations');if(button&&list&&section&&!section.classList.contains('hidden')){button.setAttribute('aria-expanded','true');list.classList.remove('hidden');section.classList.add('expanded')}}
 async function startKnockingSession(){
@@ -6459,12 +6521,16 @@ function renderSettings(){gciGoals.renderProfile();emailImports.syncContext();re
 function renderDayViews({changedMetric=''}={}){
   const view=activeViewId();
   if(view==='todayView')renderToday({changedMetric});
-  else if(view==='scheduleView')renderTimeline();
+  else if(view==='scheduleView'){
+    if(todayPage==='insights')renderScorecard();
+    else renderTimeline();
+  }
   else if(view==='appointmentsView')renderAppointments();
-  else if(view==='insightsView')renderInsights();
+  else if(view==='insightsView')renderLeaderboard();
   else if(view==='settingsView')renderSettings();
 }
-function renderAll(){operatingSystem.syncContext();operatingSystem.renderSchedule();renderDayViews();renderProspecting();if($('#manualDiallerModal')?.classList.contains('open')&&manualDiallerMode==='keypad')renderSavedDiallerContact();const reviewButton=$('#openDayReview');if(reviewButton)reviewButton.classList.toggle('hidden',new Date().getHours()<17||selectedDate!==todayKey()||!isWorkDayKey(todayKey()));maybeShowDayReview()}
+function renderWorkspaceExtras(){if($('#manualDiallerModal')?.classList.contains('open')&&manualDiallerMode==='keypad')renderSavedDiallerContact();const reviewButton=$('#openDayReview');if(reviewButton)reviewButton.classList.toggle('hidden',new Date().getHours()<17||selectedDate!==todayKey()||!isWorkDayKey(todayKey()));maybeShowDayReview()}
+function renderAll(){operatingSystem.syncContext();operatingSystem.renderSchedule();renderDayViews();renderProspecting();renderWorkspaceExtras()}
 
 let cloudStartPending=null;
 function startCloud(user,options={}){
@@ -6609,8 +6675,12 @@ function showApp(){
   requestAnimationFrame(async()=>{
     if(currentUser!==openingUser||!startupReady)return;
     try{
-      restoreProspectingSessionState();restoreKnockingSessionState();renderKnockingSession();renderAll();ensureTick();
+      restoreProspectingSessionState();restoreKnockingSessionState();renderKnockingSession();
+      operatingSystem.syncContext();operatingSystem.renderSchedule();
+      // Open the intended screen once. Rendering the previous/initial view first
+      // does not help the user and can perform heavy hidden work.
       if(resumeBuyer){setProspectorSection('today');switchView('prospectingView');showBuyerSession()}else switchView('todayView');
+      renderWorkspaceExtras();ensureTick();
       const resumedExternal=resumePendingExternalAction(),restoredDraft=resumedExternal?false:restoreContactDraftWorkflow({silent:true});
       $('#appointmentDatePicker').value=appointmentDate;
       dismissBootGate(boot);
@@ -6767,7 +6837,9 @@ function consumerAuthError(error,action='sign in'){
   if(code==='auth/network-request-failed')return 'You appear to be offline. Check your connection and try again.';
   return action==='create'?'We couldn’t create your account. Please try again.':'We couldn’t sign you in. Please try again.';
 }
-async function init(){bindViewport();bindAppLifecycle();loadLocal('local');await restoreProspectingDevice('local');await finaliseExpiredTimers();if(!configured()){revealStartupFallback('AGNT is temporarily unavailable. Please try again shortly.');return}startupReady=false;startupDeviceOnly=false;clearTimeout(startupWatchdog);startupWatchdog=setTimeout(()=>revealStartupFallback(),STARTUP_WATCHDOG_MS);try{const fb=initializeApp(firebaseConfig);auth=getAuth(fb);await setPersistence(auth,browserLocalPersistence);db=initializeFirestore(fb,{experimentalAutoDetectLongPolling:true,localCache:memoryLocalCache()});onAuthStateChanged(auth,u=>{if(startupDeviceOnly)return;if(u){if(creatingAccount){currentUser=u;return}if(cloud&&uid===u.uid&&startupReady)return;startCloud(u).catch(err=>{console.error('Cloud session failed to start',err);revealStartupFallback('AGNT could not finish loading. Please check your connection and try again.')})}else{markStartupReady();clearActiveSession();$('#bootGate')?.classList.add('hidden');setAuthScreenActive(true);$('#app').classList.add('hidden');$('#authGate').classList.remove('hidden')}})}catch(err){console.error(err);revealStartupFallback('AGNT is temporarily unavailable. Please try again shortly.')}}
+// Authenticated sessions load only their own device state. The device-only
+// entry point restores and finalises its separate data when invoked.
+async function init(){bindViewport();bindAppLifecycle();if(!configured()){revealStartupFallback('AGNT is temporarily unavailable. Please try again shortly.');return}startupReady=false;startupDeviceOnly=false;clearTimeout(startupWatchdog);startupWatchdog=setTimeout(()=>revealStartupFallback(),STARTUP_WATCHDOG_MS);try{const fb=initializeApp(firebaseConfig);auth=getAuth(fb);await setPersistence(auth,browserLocalPersistence);db=initializeFirestore(fb,{experimentalAutoDetectLongPolling:true,localCache:memoryLocalCache()});onAuthStateChanged(auth,u=>{if(startupDeviceOnly)return;if(u){if(creatingAccount){currentUser=u;return}if(cloud&&uid===u.uid&&startupReady)return;startCloud(u).catch(err=>{console.error('Cloud session failed to start',err);revealStartupFallback('AGNT could not finish loading. Please check your connection and try again.')})}else{markStartupReady();clearActiveSession();$('#bootGate')?.classList.add('hidden');setAuthScreenActive(true);$('#app').classList.add('hidden');$('#authGate').classList.remove('hidden')}})}catch(err){console.error(err);revealStartupFallback('AGNT is temporarily unavailable. Please try again shortly.')}}
 function showAuthMessage(msg){$('#authMessage').textContent=msg}
 // v1.46.22 — presentation routing over the existing workflow screens.
 function workspaceAreaForView(id=activeViewId()){
@@ -6989,7 +7061,7 @@ function applyWorkspaceRoute(route,entry=captureWorkflowPlace()){
   }
 }
 
-function switchView(id,{bookingMode='editor',visitListings=true}={}){if(activeViewId()==='listingsView'&&id!=='listingsView')operatingSystem.leaving();if(activeViewId()!==id)cancelWorkspaceMotion();if(!workspaceNavigationDepth){cancelPendingWorkspaceRoute();releaseInactiveWorkspaceLists(id==='prospectingView'?(prospectSection==='market'?(marketPageMode==='hub'?'market':marketPageMode):prospectSection):id);}if(id==='appointmentsView')workspaceBookingEditor=bookingMode!=='browse';if(!document.getElementById(id)?.classList.contains('view'))id='todayView';$$('.view').forEach(v=>setWorkspaceClass(v,'active',v.id===id));updateTopbar(id);updateBackTodayVisibility(id);if(id==='todayView')renderToday();if(id==='scheduleView'){setTodayPage(todayPage);if(todayPage==='overview')renderTimeline();}if(id==='appointmentsView'){$('#appointmentMainContent')?.classList.toggle('hidden',Boolean(appointmentHistoryMode));$('#appointmentHistoryScreen')?.classList.toggle('hidden',!appointmentHistoryMode);renderAppointments()}if(id==='prospectingView')renderProspecting();if(id==='insightsView')renderInsights();if(id==='settingsView')renderSettings();if(id==='listingsView'&&visitListings)operatingSystem.visit();syncWorkspaceChrome(id)}
+function switchView(id,{bookingMode='editor',visitListings=true}={}){if(activeViewId()==='listingsView'&&id!=='listingsView')operatingSystem.leaving();if(activeViewId()!==id)cancelWorkspaceMotion();if(!workspaceNavigationDepth){cancelPendingWorkspaceRoute();releaseInactiveWorkspaceLists(id==='prospectingView'?(prospectSection==='market'?(marketPageMode==='hub'?'market':marketPageMode):prospectSection):id);}if(id==='appointmentsView')workspaceBookingEditor=bookingMode!=='browse';if(!document.getElementById(id)?.classList.contains('view'))id='todayView';$$('.view').forEach(v=>setWorkspaceClass(v,'active',v.id===id));updateTopbar(id);updateBackTodayVisibility(id);if(id==='todayView')renderToday();if(id==='scheduleView'){setTodayPage(todayPage);if(todayPage==='overview')renderTimeline();}if(id==='appointmentsView'){$('#appointmentMainContent')?.classList.toggle('hidden',Boolean(appointmentHistoryMode));$('#appointmentHistoryScreen')?.classList.toggle('hidden',!appointmentHistoryMode);renderAppointments()}if(id==='prospectingView')renderProspecting();if(id==='insightsView')renderLeaderboard();if(id==='settingsView')renderSettings();if(id==='listingsView'&&visitListings)operatingSystem.visit();syncWorkspaceChrome(id)}
 function returnToActiveTabRoot(id){
   if(id==='prospectingView'){
     const detail=$('#prospectDetail'),form=detail?.classList.contains('hidden')?null:detail?.querySelector('form');
@@ -7139,7 +7211,13 @@ document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if($(
 
 $('#startDayButton').onclick=dismissDailyWelcome;
 $('#openAgntButton').onclick=dismissOffDayReview;
-$('#localMode').onclick=async()=>{clearActiveSession();startupDeviceOnly=true;uid='local';loadLocal('local');await restoreProspectingDevice('local');setSync('offline','This device');showApp()};
+$('#localMode').onclick=async()=>{
+  clearActiveSession();startupDeviceOnly=true;uid='local';loadLocal('local');
+  const epoch=accountStateEpoch,isCurrent=()=>uid==='local'&&accountStateEpoch===epoch&&startupDeviceOnly;
+  await restoreProspectingDevice('local');if(!isCurrent())return;
+  await finaliseExpiredTimers();if(!isCurrent())return;
+  setSync('offline','This device');showApp();
+};
 document.addEventListener('click',event=>{const link=event.target.closest?.('a[href^="tel:"]');if(link)primeDirectCallOutcome(link)},true);
 $$('[data-action]').forEach(b=>b.onclick=()=>changeMetric(b.dataset.metric,b.dataset.action==='plus'?1:-1));
 $('#timerButton').onclick=()=>dayData(selectedDate).timerStartedAt?toggleTimer():startKnockingSession();
@@ -7627,7 +7705,7 @@ $('#settingsView').addEventListener('change',event=>{const field=event.target;if
 $('#saveSettings').onclick=async()=>{const fields=['callsTarget','connectsTarget','dataTarget','weeklyKnockTarget'];const invalid=fields.find(id=>{const value=Number($('#'+id).value);return !Number.isSafeInteger(value)||value<=0});if(invalid){toast('Enter a whole number greater than zero for every target.');$('#'+invalid).focus();return}const savingOwner=uid,savingEpoch=accountStateEpoch;const selectedWorkDays=normaliseWorkDays($$('[name=workDay]:checked').map(el=>Number(el.value)));if(!selectedWorkDays.length)return toast('Choose at least one tracking day');agentName=$('#agentName').value.trim()||displayAgentName();agentMobile=cleanText($('#agentMobile').value,50);targets={calls:+$('#callsTarget').value||50,connects:+$('#connectsTarget').value||25,data:+$('#dataTarget').value||10,weeklyKnock:+$('#weeklyKnockTarget').value||240};workDays=selectedWorkDays;calendarPreference=$('[name=calendarPreference]:checked')?.value==='apple'?'apple':'outlook';appearancePreference=normaliseAppearance($('[name=appearancePreference]:checked')?.value);applyAppearance(appearancePreference);settingsDraftFields.clear();await saveTargets();if(uid!==savingOwner||accountStateEpoch!==savingEpoch)return;if(cloud&&accountMode==='team'&&teamId&&uid){try{await setDoc(doc(db,'teams',teamId,'members',uid),{name:agentName,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.error('Team profile name sync failed',err)}}renderAll();toast('Settings saved')};
 $('#signOut').onclick=async()=>{clearActiveSession();await stopPhoneNotifications().catch(()=>{});if(auth?.currentUser)await firebaseSignOut(auth);location.reload()};
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.1',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.5',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -7745,11 +7823,11 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.1',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.5',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const raw=JSON.parse(await file.text());if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){console.error('Backup import failed',err);toast('Backup could not be read')}};
-$('#openCalendarFromInsights')&&($('#openCalendarFromInsights').onclick=openCalendar);$('#closeCalendar').onclick=()=>$('#calendarModal').classList.remove('open');$('#calendarPrev').onclick=()=>{year--;renderCalendar();renderInsights()};$('#calendarNext').onclick=()=>{year++;renderCalendar();renderInsights()};$('#prevYear')&&($('#prevYear').onclick=()=>{year--;renderCalendar();renderInsights()});$('#nextYear')&&($('#nextYear').onclick=()=>{year++;renderCalendar();renderInsights()});
+$('#openCalendarFromInsights')&&($('#openCalendarFromInsights').onclick=openCalendar);$('#closeCalendar').onclick=()=>$('#calendarModal').classList.remove('open');$('#calendarPrev').onclick=()=>{year--;renderCalendar()};$('#calendarNext').onclick=()=>{year++;renderCalendar()};$('#prevYear')&&($('#prevYear').onclick=()=>{year--;renderCalendar()});$('#nextYear')&&($('#nextYear').onclick=()=>{year++;renderCalendar()});
 $('#calendarGrid').onclick=e=>{const b=e.target.closest('[data-date]');if(!b)return;selectedDate=b.dataset.date;appointmentDate=selectedDate;$('#appointmentDatePicker').value=appointmentDate;$('#calendarModal').classList.remove('open');switchView('todayView');renderAll();ensureTick()};
 $('#yearHeatmap')&&($('#yearHeatmap').onclick=e=>{const b=e.target.closest('[data-date]');if(!b)return;selectedDate=b.dataset.date;appointmentDate=selectedDate;$('#appointmentDatePicker').value=appointmentDate;switchView('todayView');renderAll();ensureTick()});
 $('#prevMonth')&&($('#prevMonth').onclick=()=>{monthCursor.setMonth(monthCursor.getMonth()-1);renderMonth()});$('#nextMonth')&&($('#nextMonth').onclick=()=>{monthCursor.setMonth(monthCursor.getMonth()+1);renderMonth()});

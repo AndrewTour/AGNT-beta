@@ -1,5 +1,7 @@
-const money=n=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(n||0);
-const compact=n=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',notation:'compact',maximumFractionDigits:1}).format(n||0);
+// AGNT GCI view 2.30.5
+let currencyFormatter,compactFormatter;
+const money=n=>(currencyFormatter??=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0})).format(n||0);
+const compact=n=>(compactFormatter??=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',notation:'compact',maximumFractionDigits:1})).format(n||0);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const percent=n=>Math.max(0,Math.min(100,n||0));
 function bar(actual,target,projection=0){

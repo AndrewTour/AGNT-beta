@@ -1,4 +1,4 @@
-// AGNT Campaign storage 2.30.1
+// AGNT Campaign storage 2.30.5
 // Per-account/workspace rows. Firestore remains the cloud source of truth.
 const databaseName='agnt-campaign-cache-v2';
 const stores=['workspace','drafts','campaigns','outbox','migration'];
@@ -82,21 +82,32 @@ export async function openCampaignStorage(scope,{onMigration}={}){
     if(raw!==null)onMigration?.();
     const legacy=raw===null?{}:JSON.parse(raw);
     if(!legacy||Array.isArray(legacy)||typeof legacy!=='object')throw Error('Legacy campaign cache could not be read safely.');
-    const imported=await insertLegacy(db,scope,legacy,raw);
+    await insertLegacy(db,scope,legacy,raw);
     snapshot=await load(db,scope);
-    if(imported&&raw!==null){
-      const backup=await transaction(db,['migration'],'readonly',(get,set)=>{
-        const request=get('migration').get(scope);request.onsuccess=()=>set(request.result?.raw);
-      });
-      const exact=(oldRows,newRows)=>{const byId=new Map(newRows.map(row=>[row.id,row]));return oldRows.length===newRows.length&&oldRows.every(row=>JSON.stringify(row)===JSON.stringify(byId.get(row.id)));};
-      const {records,outbox,viewDraft,...oldView}=legacy;
-      if(backup===raw&&JSON.stringify(oldView)===JSON.stringify(snapshot.view)&&exact(records||[],snapshot.records)&&exact(outbox||[],snapshot.outbox)&&JSON.stringify(viewDraft??null)===JSON.stringify(snapshot.draft)){
-        // Free the small localStorage slot only after the original and all
-        // migrated data were read back. A changed legacy key is never removed.
-        try{if(localStorage.getItem(scope)===raw)localStorage.removeItem(scope);}catch{}
-      }
-    }
   }
+  // An interrupted cleanup is retried only against a durable, exact backup.
+  // Mark a verified readback before deletion so later writes cannot prevent retry.
+  try{
+    const raw=localStorage.getItem(scope);
+    if(raw!==null&&snapshot.view){
+      const verified=await transaction(db,['migration'],'readwrite',(get,set)=>{
+        const store=get('migration'),request=store.get(scope);
+        request.onsuccess=()=>{
+          const backup=request.result;
+          if(backup?.raw!==raw)return set(false);
+          if(backup.verified)return set(true);
+          try{
+            const {records=[],outbox=[],viewDraft,...view}=JSON.parse(raw);
+            const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+            const exact=(a,b)=>{const ids=new Map(b.map(row=>[row.id,row]));return Array.isArray(a)&&a.length===b.length&&a.every(row=>same(row,ids.get(row.id)));};
+            if(!same(view,snapshot.view)||!exact(records,snapshot.records)||!exact(outbox,snapshot.outbox)||!same(viewDraft??null,snapshot.draft))return set(false);
+            store.put({...backup,verified:true});set(true);
+          }catch{set(false);}
+        };
+      });
+      if(verified&&localStorage.getItem(scope)===raw)localStorage.removeItem(scope);
+    }
+  }catch{/* The durable workspace remains usable if cleanup is unavailable. */}
   const modify=async ({view,draft,records=[],removeRecords=[],operations=[],removeOperations=[]})=>{
     const names=[];
     if(view!==undefined)names.push('workspace');
@@ -134,5 +145,20 @@ export async function openCampaignStorage(scope,{onMigration}={}){
       try{store.add({scope,id:value.id,listingId:listing,order,value});set(value);}catch(error){abort(error);}
     };
   });
-  return {snapshot,modify,append};
+  const resolveFailure=(listingId,operationId,error)=>transaction(db,['campaigns','outbox'],'readwrite',(get,set)=>{
+    const store=get('outbox'),receipt=get('campaigns').get([scope,listingId]);
+    const request=store.index('listing').getAll([scope,listingId]);
+    request.onsuccess=()=>{
+      const pending=request.result.sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
+      const blocked=pending.some(row=>row.id===operationId);
+      // If another tab retired the operation, do not recreate or block it.
+      const operations=pending.map(row=>{
+        if(!blocked)return row.value;
+        const value={...row.value,state:'blocked',error};
+        store.put({...row,value});return value;
+      });
+      set({record:receipt.result?.value,operations});
+    };
+  });
+  return {snapshot,modify,append,resolveFailure};
 }

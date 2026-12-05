@@ -1,3 +1,114 @@
+AGNT v2.30.5 | Leaner Performance Beta
+Built only from AGNT-v2.30.4-Leaner-Startup-Beta.zip. This full replacement includes all v2.30.4 changes; do not install the two packages in sequence.
+Baseline ZIP SHA-256: e6e3ba99f94ca8dbe8bd3c2bfb53dcf42541cba524960ce37dcb760384482f32
+
+What changed
+- Performance > Leaderboard no longer builds the hidden weekly Scorecard. Performance > Overview still renders the Scorecard on entry and refreshes it when updated day or profile data arrives. Changing the calendar year no longer invokes a report or redraws the leaderboard.
+- Today, the knocking timer, completion calculations and Leaderboard history read metric values without copying appointment, task and event arrays. The full record is still normalised for editing, logging, import, persistence, backups and sync. No new cache, data model or storage key.
+- Performance > Overview aggregates activity events in one pass, skips irrelevant events before parsing dates, reuses the already calculated momentum for achievement badges and reads only metrics plus appointments for personal bests.
+- Schedule uses the same calculated status for the heading count and rows. Older and off-day schedules collect their appointment follow-ups only once per render.
+- Cut 12 retired declarations (7,405 raw bytes): old call-plan data and renderer/helpers, obsolete pace and guidance helpers, redundant weekly rankings and scorecard functions, a retired year heatmap renderer, and an unused calendar-button template. Parsed the module, checked every candidate against the retained code and searched all packaged JS, markup and assets for references. Active calendar exports and the old-date Schedule branch are retained.
+
+Validation
+- 4x CPU-throttled Chromium, mocked Firebase, three alternating trials per build with 730 days, 87,600 activity events and 4,380 appointment records: median tap-to-ready DOM in Performance > Leaderboard was 2,516 to 131 ms; Overview was 1,984 to 1,637 ms. Deliberately heavy local fixture, not typical device or end-to-end network timings.
+- Matched the previous build's visible Performance Overview text, metric and timer outputs, report data, Leaderboard payload (excluding its changing timestamps), legacy Schedule rows and full day JSON bytes in the fixture. Confirmed visible Scorecard responds to new activity and no hidden Scorecard runs on opening the Leaderboard.
+- Passed 22-tap Team metrics burst, timer control, backup/reload and account isolation; Save & Next while the local checkpoint and cloud acknowledgement were held; scoped worker upgrade and cached reopening; 320/390/430 px in both themes; Schedule task routing, booking/assignment/outcomes, Market and GCI goal retry. The metrics harness was adjusted to stop instrumenting the removed v2.30.4 chart function before rerunning.
+- Existing schedule, operating-system and archive tests, complete ZIP and worker/asset/version validation passed. No physical iPhone, live Firebase or production network tested.
+
+Limits
+- No broad deletion of older styles, fallbacks or native-bridge paths. Conditional forms, separate account data, offline opening, older backups and Android setups still need that coverage. This pass cuts verified redundant work, not every line inactive in a single trace.
+- No database schema / rules, Auth, Firebase configuration, Apps Script, Android, or GitHub Pages changes. Save & Next stays non-blocking. Nothing was deployed or pushed.
+
+Changed files
+- app.js: metric read path, report and Schedule rendering, verified obsolete code removal.
+- index.html, runtime.js, service-worker.js, operating-system-checks.mjs, operating-system.js, campaign-storage.js, prospecting-storage.js, gci-view.js: release markers only.
+- BETA-INSTALL.txt: this debrief, with previous release notes retained verbatim.
+
+AGNT v2.30.4 | Leaner Startup Beta
+Built only from AGNT-v2.30.3-Leaner-Market-and-Leaderboard-Beta.zip.
+Baseline ZIP SHA-256: dc0334463a04e2c7e069a6be9b0afebc55b9605a7941321b549608cacacc94a6
+
+What changed
+- Today now draws once during the initial route instead of rendering the default panel and then rendering it again. The first-route decision still restores an open Buyer session, pending calls/SMS, contact drafts or Campaigns where appropriate. Day review, campaign context, timers and the startup cue are retained.
+- A signed-in launch no longer reads and normalises the separate device-only account first. Continue on this device only still restores that account and finalises expired knocking timers. No local data is deleted or moved.
+- Today's rank and connection status still update immediately. The full Leaderboard rows and charts render only when that screen is visible, using current data. Publication and listeners are unchanged.
+- Campaigns > GCI uses one merged campaign snapshot per draw, builds team rankings only when they are shown and reuses currency formatters. Goals, fee allocations, dates, projections and layout are unchanged. No new download or wait on the first tap; the report remains part of the cached app.
+- Removed two old Today chart renderers whose targets (#dayTrend and #weekDays) no longer exist, their private date helper, and an uncalled Leaderboard wrapper.
+
+Validation and limits
+- Throttled local Chromium (4x CPU, mocked Firebase, five alternating trials per build) with 500 signed-in fixture contacts, plus a separately seeded old device-only profile with 2,000 contacts and 365 days: median navigation until Today became usable 1,685 to 1,354 ms; synchronous time spent in local hydration, Today rendering and full Leaderboard rendering before that point 278 to 59 ms. On the same fixture, first GCI tap to report DOM 38 to 31 ms, with matching report content.
+- Without old device-only data, three final-build trials per build (730 fixture contacts and days) measured 1,554 to 1,421 ms median to Today, 127 to 68 ms of that measured work, and 42 to 32 ms to show the GCI report. An earlier fresh-profile batch with the same startup changes was slower overall (1,497 vs 1,660 ms), so the repeatable result is less work, not a guaranteed shorter startup on every device. No physical iPhone, production network or real account was tested.
+- Tested signed-in startup, device-only recovery, resumed Buyer session, scoped worker update and cached offline reopening, six light/dark mobile viewport sizes, Market, GCI goal retry, bookings and Save & Next. Existing archive, schedule and operating-system checks, JS/asset/manifest checks and ZIP integrity passed.
+
+Why now / what's left
+- Features working correctly does not mean they only do necessary work. At smaller data sizes, repeated history scans, rendering a hidden screen or loading a different local profile can go unnoticed. The growing app and larger data fixtures made those costs easier to isolate.
+- Not a full dead-code clearance. Some candidates are straightforward (no reachable call or absent DOM target), while older styles and branches may still cover Android, dark mode, drafts, restores, legacy data or offline. Approximately 9% stylesheet coverage in a prior cold-boot view is not proof the rest is obsolete. Keep a separate route-by-route cleanup before splitting or removing shared assets.
+- This avoids adding a lazy network request for a small GCI module. The main bundle and rules/schema stay intact; a broader startup bundle split should be benchmarked as a separate change.
+
+Changed files
+- app.js: startup routing, device-only hydration, visible-only Leaderboard rendering and obsolete renderer removal.
+- operating-system.js, gci-view.js: GCI reporting work.
+- service-worker.js: release marker and cached GCI asset release check.
+- index.html, runtime.js, operating-system-checks.mjs, campaign-storage.js, prospecting-storage.js: release markers only.
+- BETA-INSTALL.txt: this debrief followed by existing release notes, preserved verbatim.
+
+No changes to Firebase configuration, auth, Firestore rules/paths/indexes, Apps Script, Android or GitHub Pages settings. Nothing was deployed or pushed.
+
+AGNT v2.30.3 | Leaner Market and Leaderboard Beta
+Built only from AGNT-v2.30.2-Date-and-Field-Speed-Beta.zip.
+Baseline ZIP SHA-256: 2cfdc05a207fefbb1814d1040f41600afc0ddbcfa3dd467ceeb2bbd17293fe23
+
+What changed
+- MarketPulse, Hotspotting and the market work in Today/Schedule: group eligible contacts by street once for the current render. Calculate property similarity, follow-up priority and contact rank once per candidate instead of recalculating in the sort. The next render reads fresh addresses, outcomes and do-not-contact choices. The same phone eligibility, suburb/street matching, rankings, historical evidence, review states, freshness signals and contact rules remain.
+- Leaderboard: assemble daily and weekly appointment details and contact credits from one date index per publish, instead of scanning the full history for each day and each week. The published payload, scope, ranking, timetable, retry rules, dirty markers and Firestore paths are unchanged.
+- No navigation, layout, role, data schema, device storage or save behaviour changes. Save & Next stays immediate.
+
+Validation
+- Local Chromium at 4× CPU throttle, mocked Firebase, 1,000 contacts, 6,000 interactions, 60 live market events and 730 days: median of five calculations on each build. Market briefing model 2,980 → 36 ms; leaderboard payload assembly 168 → 24 ms. Controlled calculations only, not screen paint, iPhone responsiveness, or live Firebase time.
+- Matched baseline Market briefing rows, match order, focus, totals, requested follow-ups, freshness and outreach progress exactly. The leaderboard payload matched exactly apart from its intentionally changing timestamps. A newly recorded do-not-contact decision and changed day metric appeared in the next calculation.
+- Existing Market/GCI, Campaign/Schedule/booking shell, non-blocking Save & Next, six light/dark mobile layouts, operational modules, archive compatibility, offline worker upgrade and asset coverage checks passed. No live account or physical iPhone tested.
+
+Remaining
+- Cold-start bundle splitting and any change to cloud history fetching were left out. They need separate rollout/testing because they can affect startup fallbacks, offline shell and older reports.
+
+Changed files
+- app.js: per-render street/matching index and per-publication date index.
+- index.html, runtime.js, service-worker.js, operating-system-checks.mjs, operating-system.js, campaign-storage.js, prospecting-storage.js: release markers only.
+- BETA-INSTALL.txt: this debrief and previous release notes.
+
+No Firebase, authentication, rules/paths/indexes, Apps Script, Android or GitHub Pages settings changes required. Nothing was deployed or pushed.
+
+--- Previous release notes ---
+
+AGNT v2.30.2 | Date and Field Speed Beta
+Built only from AGNT-v2.30.1-Quiet-Loading-Cue-Beta.zip.
+Baseline ZIP SHA-256: b2e584d66a14a5166e2b7e666ed8f54da9906721910ff678275d330a9618d7e1
+
+Fixes and where to check
+- Schedule → Campaign Tasks: retains the date you opened Tasks from after a reload. Back to Schedule restores that date and scroll position, rather than silently switching to Today.
+- Campaign sync: if a second tab tries to send an action already acknowledged and retired by another tab, AGNT rechecks that campaign's on-device queue and receipt instead of showing a false conflict. Genuine pending conflicts remain blocked and exportable.
+- Campaign storage: an interrupted old-cache cleanup can retry once the backup is verified. A different or unverified old entry is kept; AGNT does not clear site data.
+- Prospecting queue: build a per-contact interaction index once per calculation instead of repeatedly scanning the same history. The existing ranking, cooldown, due follow-up and do-not-contact logic stays intact. Save & Next still does not wait for device or cloud acknowledgement.
+- Door knocking: build eligible contact matches once per street, choose the newest date with a viable match and calculate conversation counts only for the top three. The older-date fallback and priority ordering stay intact.
+- MarketPulse briefing and Hotspotting: index calls, texts and requested follow-ups for the current render rather than re-scanning the history for each event or person. Report freshness, session progress, follow-up counts and outreach checks remain in place.
+
+Validation
+- Side-by-side browser fixtures, 4× CPU throttling, 1,000 contacts, 6,000 interactions, 60 current and 120 historical market events. Median synchronous calculation times: prospecting queue 3,316 → 15 ms; knocking recommendations 3,942 → 35 ms; MarketPulse briefing 3,653 → 2,658 ms. Matched the previous release's queue order, MarketPulse results and chosen streets exactly, including older-date fallback. Checked cooldown boundary, tie-breaking, follow-up exclusions and a new do-not-contact decision. These are calculation timings in a controlled fixture, not total screen load, live Firebase or physical iPhone timings.
+- Chromium IndexedDB with mocked Firebase: verified Schedule date after reload and on Back, second-tab stale queue recovery without duplicate write, real conflict preservation, exact-match migration cleanup, preservation of a changed legacy key and non-blocking Save & Next.
+- Existing Campaigns, Market/GCI, Schedule/booking and six 320/390/430px light/dark browser checks passed. Archive, schedule and operating-system modules passed. Service worker update from v2.30.1 and offline shell passed on a clean rerun after a concurrent harness timed out while attaching the older worker. Full ZIP CRC, JavaScript syntax, 31 shell assets, manifest and icon checks passed.
+- Cold-start file splitting and Firestore document/collection changes were intentionally not included. No screen redesign, data format migration or new storage keys.
+
+Changed files
+- app.js: selected Schedule return date and per-calculation prospecting/market/knocking indexes.
+- operating-system.js: Campaign Tasks date preservation and stale queue reconciliation.
+- campaign-storage.js: scoped recovery receipt and verified legacy cleanup retry.
+- index.html, runtime.js, service-worker.js, operating-system-checks.mjs, prospecting-storage.js: release/cache versions only.
+- BETA-INSTALL.txt: this debrief; all earlier release notes retained.
+
+No Firebase, authentication, rules/paths/indexes, Apps Script, Android or GitHub Pages settings changes. Nothing deployed or pushed.
+
+--- Previous release notes ---
+
 AGNT v2.30.1 | Quiet Loading Cue Beta
 Built only from AGNT-v2.30.0-Scalable-Campaign-Storage-Beta.zip.
 Baseline ZIP SHA-256: a91bb26d6f163e51285807499fe8fd91303e7b21c00b4a6d0310e162cb6d01f3

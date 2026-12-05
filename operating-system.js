@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.1
+// AGNT Campaign workspace 2.30.5
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -13,7 +13,7 @@ export function createOperatingSystem(env){
   const reviewCloudWrites=new Set(),editLocks=new Set();
   let storage=null,storageOpening=null,storageIssue='',savedView='',savedDraft,placeWrite=0,loadingRoute=null,loadingVisit=false;
   let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
-  let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0,planPreferences={};
+  let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0,todayDate='',planPreferences={};
   let page='listings',selected='',detailTab='overview',editor=null,viewDraft=null,search='',stage='All',chaseDue=false,mine=false,period='fy',resume=false,restorePending=false;
   const root=()=>document.getElementById('listingsView');
   const same=token=>token===generation&&context&&env.context().uid===context.uid&&env.context().mode===context.mode&&(env.context().mode==='team'?env.context().teamId:'solo')===context.scope;
@@ -24,7 +24,7 @@ export function createOperatingSystem(env){
   const ref=id=>context.mode==='team'?doc(env.db(),'teams',context.scope,'listings',id):doc(env.db(),'users',context.uid,'listings',id);
   function savePlace(){
     if(!storage)return;
-    const value={planPreferences,todayTeam,returnToday,todayScroll,search,chaseDue,taskGroups:[...expanded].filter(k=>k.startsWith('property:')||k.startsWith('today:')),gciView,gciAgent,searchOpen,page,selected,detailTab,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
+    const value={planPreferences,todayTeam,returnToday,todayScroll,todayDate,search,chaseDue,taskGroups:[...expanded].filter(k=>k.startsWith('property:')||k.startsWith('today:')),gciView,gciAgent,searchOpen,page,selected,detailTab,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
     const encoded=JSON.stringify(value),patch={};
     if(encoded!==savedView)patch.view=value;
     if(viewDraft!==savedDraft)patch.draft=viewDraft;
@@ -66,7 +66,7 @@ export function createOperatingSystem(env){
   function stop(){
     stopCampaignLoading();
     storage=null;storageOpening=null;loadingRoute=null;loadingVisit=false;storageIssue='';savedView='';savedDraft=undefined;placeWrite++;
-    editLocks.clear();reviewCloudWrites.clear();planPreferences={};todayTeam=false;returnToday=false;todayScroll=0;contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
+    editLocks.clear();reviewCloudWrites.clear();planPreferences={};todayTeam=false;returnToday=false;todayScroll=0;todayDate='';contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
     if(root())root().replaceChildren();const schedule=document.getElementById('osSchedule');if(schedule){schedule.replaceChildren();schedule.hidden=true;}
   }
   function applyCachedWorkspace(c,scope,{view:cached,draft,records:stored,outbox:queued}){
@@ -82,7 +82,7 @@ export function createOperatingSystem(env){
         if(journal.baseRevision===null||base)recoveredDraft={...journal.form,base:base||null};
       }
     }catch{}
-    planPreferences=cached.planPreferences&&typeof cached.planPreferences==='object'?cached.planPreferences:{};todayTeam=!!cached.todayTeam;returnToday=!!cached.returnToday;todayScroll=Number(cached.todayScroll)||0;search=typeof cached.search==='string'?cached.search:'';chaseDue=!!cached.chaseDue;expanded=new Set((cached.taskGroups||[]).filter(k=>typeof k==='string'&&(k.startsWith('property:')||k.startsWith('today:'))));gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=recoveredDraft||null;savedDraft=draft||null;stage=cached.stage==='Active'?'All':cached.stage||'All';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);
+    planPreferences=cached.planPreferences&&typeof cached.planPreferences==='object'?cached.planPreferences:{};todayTeam=!!cached.todayTeam;returnToday=!!cached.returnToday;todayScroll=Number(cached.todayScroll)||0;todayDate=validDate(cached.todayDate)?cached.todayDate:'';search=typeof cached.search==='string'?cached.search:'';chaseDue=!!cached.chaseDue;expanded=new Set((cached.taskGroups||[]).filter(k=>typeof k==='string'&&(k.startsWith('property:')||k.startsWith('today:'))));gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=recoveredDraft||null;savedDraft=draft||null;stage=cached.stage==='Active'?'All':cached.stage||'All';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);
     if(viewDraft!==savedDraft)savePlace();
   }
   function subscribeCampaigns(c,scope,token){
@@ -123,7 +123,7 @@ export function createOperatingSystem(env){
       if(!same(token))return;
       storage=store;applyCachedWorkspace(c,scope,store.snapshot);
       if(loadingRoute){
-        ({page,selected,detailTab,resume,returnToday,todayScroll,mine,chaseDue}=loadingRoute);
+        ({page,selected,detailTab,resume,returnToday,todayScroll,todayDate,mine,chaseDue}=loadingRoute);
         restorePending=false;loadingRoute=null;savePlace();
       }else if(loadingVisit){resume=true;restorePending=false;savePlace();}
       loadingVisit=false;
@@ -159,10 +159,17 @@ export function createOperatingSystem(env){
       }catch(error){
         if(!same(token))return;
         if(['os/conflict','permission-denied','invalid-argument'].includes(error.code)){
-          const blocked=outbox.filter(o=>o.listingId===op.listingId).map(o=>({...o,state:'blocked',error:error.code==='os/conflict'?'Another device changed this workspace. Your unsynced draft has been kept.':error.code==='permission-denied'?'Permission denied. Check team membership, lead-agent permissions and the supplied rules.':'The server rejected this record. Your draft has been kept.'}));
-          try{await storage.modify({operations:blocked});}catch{if(same(token))storageIssue='A sync conflict needs review. The device could not update its recovery status.';}
+          const detail=error.code==='os/conflict'?'Another device changed this workspace. Your unsynced draft has been kept.':error.code==='permission-denied'?'Permission denied. Check team membership, lead-agent permissions and the supplied rules.':'The server rejected this record. Your draft has been kept.';
+          const knownIds=new Set(outbox.filter(o=>o.listingId===op.listingId).map(o=>o.id));
+          let durable;
+          try{durable=await storage.resolveFailure(op.listingId,op.id,detail);}
+          catch{if(same(token)){storageIssue='A sync conflict needs review. The device could not update its recovery status.';later();}break;}
           if(!same(token))return;
-          const known=new Map(blocked.map(o=>[o.id,o]));outbox=outbox.map(o=>known.get(o.id)||o);
+          const latest=records.find(r=>r.id===op.listingId);
+          if(durable.record&&(!latest||latest.revision<durable.record.revision))records=[...records.filter(r=>r.id!==op.listingId),durable.record];
+          const other=outbox.filter(o=>o.listingId!==op.listingId);
+          const fresh=outbox.filter(o=>o.listingId===op.listingId&&!knownIds.has(o.id)&&!durable.operations.some(row=>row.id===o.id));
+          outbox=[...durable.operations,...fresh,...other];
         }else{message='Cloud sync interrupted. Changes remain saved on this device.';later();break}
       }
       render();renderSchedule();
@@ -181,7 +188,7 @@ export function createOperatingSystem(env){
     try{
       await localStore.append(op);
       if(!same(token))return null;
-      outbox=[...outbox,op];message='';storageIssue='';renderSchedule();env.scheduleChanged?.();flush();return op.record;
+      if(!outbox.some(row=>row.id===op.id))outbox=[...outbox,op];message='';storageIssue='';renderSchedule();env.scheduleChanged?.();flush();return op.record;
     }finally{if(same(token))editLocks.delete(next.id);}
   }
   async function updateListing(l,change,label){const next=appendHistory({...l,...change},context.uid,label);const saved=await enqueue(l,next);if(saved)render();return saved;}
@@ -251,10 +258,10 @@ export function createOperatingSystem(env){
   }
   function open(nextPage=page,id='',beforeRender){
     contactEntryId='';syncContext();if(id&&!selected)listScroll=root()?.scrollTop||0;page=nextPage;selected=id;editor=null;detailTab='overview';resume=true;
-    beforeRender?.();if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,mine,chaseDue};env.navigate({prepared:true});render();if(root())root().scrollTop=0;savePlace();
+    beforeRender?.();if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,todayDate,mine,chaseDue};env.navigate({prepared:true});render();if(root())root().scrollTop=0;savePlace();
   }
   function visit(){syncContext();if(storageOpening)loadingVisit=true;resume=true;savePlace();render();}
-  function leaving(){if(!context)return;loadingVisit=false;resume=false;returnToday=false;savePlace()}
+  function leaving(){if(!context)return;loadingVisit=false;resume=false;returnToday=false;todayDate='';savePlace()}
   async function restore(canResume=()=>true){const loading=syncContext(),token=generation;if(loading)await loading;if(!same(token)||!canResume()||!restorePending)return false;restorePending=false;if(resume){env.navigate({prepared:true});render();if(root())root().scrollTop=resumeScroll;return true}return false}
   function memberOptions(value='',blank=false){return`${blank?'<option value="">No associate · lead handles actions</option>':''}${!blank&&!value?'<option value="">Choose an agent</option>':''}${value&&!members().some(m=>m.uid===value)?`<option value="${esc(value)}">${esc(name(value))}</option>`:''}${members().map(m=>`<option value="${esc(m.uid)}"${m.uid===value?' selected':''}>${esc(m.name)}</option>`).join('')}`}
   function field(label,key,value='',type='text',extra=''){return`<label>${esc(label)}<input name="${key}" type="${type}" value="${esc(value)}" ${extra}></label>`}
@@ -353,7 +360,7 @@ export function createOperatingSystem(env){
 
   function taskRows(rows,{readonly=false,grouped=false}={}){return rows.map(({listing:l,task:t})=>`<article class="os-task-row${t.status==='done'?' is-done':''}"><button type="button" class="os-check" data-os="toggle-task" data-id="${esc(l.id)}" data-task="${esc(t.id)}" aria-label="${t.status==='done'?'Reopen':'Complete'} ${esc(t.title)}" aria-pressed="${t.status==='done'}"${readonly?' disabled':''}>${t.status==='done'?'✓':''}</button><div><button type="button" class="os-task-title" data-os="open-task" data-id="${esc(l.id)}">${esc(t.title)}</button>${grouped||selected===l.id&&root()?.classList.contains('active')?'':`<small>${esc(l.address)}</small>`}<small class="${t.status!=='done'&&t.dueDate<env.today()?'os-overdue':''}">${esc(name(t.assignedToUid))} · ${t.status==='done'?'Completed':dueLabel(t.dueDate)}</small>${t.note?`<p>${esc(t.note)}</p>`:''}</div>${!readonly?`<button type="button" class="os-edit-action" data-os="edit-task" data-id="${esc(l.id)}" data-task="${esc(t.id)}" aria-label="Edit action: ${esc(t.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a3 3 0 0 0-4-4L4 15z"/></svg></button>`:''}</article>`).join('')}
   function chaseMarkup(){
-    const selectedDate=returnToday?env.viewDate?.():'',dueDate=validDate(selectedDate)?selectedDate:env.today();
+    const dueDate=returnToday&&validDate(todayDate)?todayDate:env.today();
     const rows=actionQueue(visible(),{uid:context.uid,mine,date:chaseDue?dueDate:''}),properties=new Map();
     for(const row of rows){if(!properties.has(row.listing.id))properties.set(row.listing.id,[]);properties.get(row.listing.id).push(row);}
     return `${returnToday?`<div class="os-detail-nav">${button('‹ Back to Schedule','back-to-schedule')}</div>`:''}<div class="os-filters"><label>Responsibility<select data-os-filter="mine"><option value="team"${!mine?' selected':''}>${context.mode==='team'?'Team tasks':'All tasks'}</option><option value="mine"${mine?' selected':''}>My tasks</option></select></label><label>When<select data-os-filter="chase"><option value="all"${!chaseDue?' selected':''}>All outstanding</option><option value="due"${chaseDue?' selected':''}>${dueDate===env.today()?'Due and overdue':'Due by '+esc(dateLabel(dueDate))}</option></select></label></div>${rows.length?`<p class="os-list-caption">${rows.length} outstanding ${rows.length===1?'task':'tasks'} · ${properties.size} ${properties.size===1?'property':'properties'}</p>`+[...properties.values()].map(items=>{
@@ -364,17 +371,17 @@ export function createOperatingSystem(env){
   }
   function personalFollowUpsMarkup(){const rows=env.followUps?.()||[];return `<section class="os-section"><h3>Your contact and appointment follow-ups</h3><p class="os-muted">Your existing AGNT follow-ups, read directly from their original records. These private details are not published to the team workspace.</p>${rows.map(row=>`<article class="os-task-row"><div><strong>${esc(row.name)}</strong><small>${esc(row.role)} · ${esc(dateLabel(row.dueDate))}</small><p>${esc(row.why)}</p></div>${button('Open follow-up','personal-followup',row.id)}</article>`).join('')||'<p class="os-muted">No existing follow-ups due.</p>'}</section>`;}
   function gciMarkup(){
-    const people=new Map(members().map(m=>[m.uid,m]));
-    for(const l of visible())for(const split of l.splits)if(!people.has(split.uid))people.set(split.uid,{uid:split.uid,name:name(split.uid)});
+    const rows=visible(),people=new Map(members().map(m=>[m.uid,m]));
+    for(const l of rows)for(const split of l.splits)if(!people.has(split.uid))people.set(split.uid,{uid:split.uid,name:name(split.uid)});
     for(const uid of env.goals?.agentIds()||[])if(!people.has(uid))people.set(uid,{uid,name:name(uid)});
     const list=[...people.values()];
     if(!list.some(m=>m.uid===gciAgent))gciAgent=context.uid;
     const selectedPeriod=['month','year','fy'].includes(period)?period:'fy';
     const options={period:selectedPeriod,today:env.today()};
-    const leaderboard=list.map(m=>({...m,...gciPerformance(visible(),{...options,uid:m.uid,annualTarget:env.goals?.target(m.uid)||0})}))
-      .sort((a,b)=>b.actual-a.actual||b.listedGci-a.listedGci||a.name.localeCompare(b.name));
     const team=context.mode==='team'&&gciView==='team';
-    const summary=gciPerformance(visible(),{...options,uid:team?'':gciAgent,
+    const leaderboard=team?list.map(m=>({...m,...gciPerformance(rows,{...options,uid:m.uid,annualTarget:env.goals?.target(m.uid)||0})}))
+      .sort((a,b)=>b.actual-a.actual||b.listedGci-a.listedGci||a.name.localeCompare(b.name)):[];
+    const summary=gciPerformance(rows,{...options,uid:team?'':gciAgent,
       annualTarget:team?(env.goals?.target('team')||0):(env.goals?.target(gciAgent)||0)});
     return gciDashboard({team,teamAvailable:context.mode==='team',agent:gciAgent,period:selectedPeriod,members:list,summary,leaderboard,error:env.goals?.error()||''});
   }
@@ -576,7 +583,7 @@ export function createOperatingSystem(env){
   }
   function renderSchedule(){const host=document.getElementById('osSchedule');if(host){host.hidden=true;host.replaceChildren();}}
   async function handle(event){
-    const b=event.target.closest('[data-os]');if(!b)return;if(b.closest('#osSchedule')&&!['today-scope','toggle-task'].includes(b.dataset.os)){returnToday=true;todayScroll=document.getElementById('scheduleView')?.scrollTop||0;}const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
+    const b=event.target.closest('[data-os]');if(!b)return;if(b.closest('#osSchedule')&&!['today-scope','toggle-task'].includes(b.dataset.os)){returnToday=true;todayScroll=document.getElementById('scheduleView')?.scrollTop||0;todayDate=scheduleDate();}const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
       if(action==='today-scope'){todayTeam=!todayTeam;savePlace();renderSchedule();env.scheduleChanged?.();return;}
       if(action==='open-callbacks'){if(!l)return;open('listings',l.id);detailTab='buyers';savePlace();render();return;}
       if(action==='buyer-call'){event.preventDefault();const buyer=l?.buyers.find(x=>x.id===b.dataset.buyer);if(!buyer?.phone)return;showEditor('buyer-call',l,buyer.id,{...buyer,callId:newId()});window.location.href='tel:'+buyer.phone.replace(/[^+\d]/g,'');return;}
@@ -645,10 +652,10 @@ export function createOperatingSystem(env){
       }
       if(action==='vendor-call'){event.preventDefault();if(!l)return;const o=ownersFor(l).find(o=>o.phone===b.dataset.phone&&o.contactId===b.dataset.owner&&o.contactOwnerUid===b.dataset.ownerUid);if(!o)return;showEditor('vendor-call',l,'',{...o,callId:newId()});window.location.href='tel:'+o.phone.replace(/[^+\d]/g,'');return;}
       if(action==='call-phone'){event.preventDefault();env.callPhone(b.dataset.phone);return}
-      if(action==='page'){if(id!=='chase')returnToday=false;page=id;selected='';editor=null;if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,mine,chaseDue};savePlace();render();return}
+      if(action==='page'){if(id!=='chase'){returnToday=false;todayDate='';}page=id;selected='';editor=null;if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,todayDate,mine,chaseDue};savePlace();render();return}
       if(action==='new'){if(!storage)return env.toast('Campaign storage is not ready. Retry before editing.');open('listings');showEditor('listing');return}
       if(action==='open'||action==='open-task'){open(page,id);render();return}
-      if(action==='back-to-schedule'&&returnToday){returnToday=false;selected='';editor=null;savePlace();env.returnToday?.(todayScroll);return;}
+      if(action==='back-to-schedule'&&returnToday){const date=validDate(todayDate)?todayDate:env.today();returnToday=false;todayDate='';selected='';editor=null;savePlace();env.returnToday?.(todayScroll,date);return;}
       if(action==='back'){contactEntryId='';selected='';detailTab='overview';savePlace();render();root().scrollTop=listScroll;return}
       if(action==='detail-tab'){detailTab=id;savePlace();render();root().scrollTop=0;return}
       if(action==='review-buyers'){
@@ -777,7 +784,8 @@ export function createOperatingSystem(env){
     const linked=visible().filter(l=>!l.archived&&ownersFor(l).some(o=>o.contactId===id&&o.contactOwnerUid===context.uid));
     return button('‹ Campaigns','back')+`<section class="os-section"><h3>${esc(p.name)}</h3><p>Choose a property or open an existing campaign.</p><div class="os-contact-campaigns">${linked.map(l=>button(l.address,'open',l.id)).join('')}</div>${button('Create campaign','create-from-contact',id)}<label>Find an existing campaign<input type="search" data-link-campaign-contact="${esc(id)}" placeholder="Search property address"></label><div id="osLinkCampaignResults" class="os-lookup-results"></div></section>`;
   }
-  return {openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0;open('chase','',()=>{returnToday=true;todayScroll=scroll;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
+  function scheduleDate(){const date=env.viewDate?.();return validDate(date)?date:env.today();}
+  return {openScheduledTasks(){const scroll=document.getElementById('scheduleView')?.scrollTop||0,date=scheduleDate();open('chase','',()=>{returnToday=true;todayScroll=scroll;todayDate=date;mine=!todayTeam;chaseDue=true;});},scheduleWorkload,vendorLogOptions,saveContactCallCampaigns,propertyHistory,linkVisitor,syncContext,stop,open,visit,leaving,restore,renderSchedule,render,fromContact(id){
     open('listings');if(!context){env.toast('Choose Solo or a team in Profile first.');return}
     if(!env.contacts().some(p=>p.id===id))return;
     contactEntryId=id;render();
