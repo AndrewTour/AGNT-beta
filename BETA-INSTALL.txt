@@ -1,3 +1,29 @@
+AGNT v2.30.18 | Cleaner Campaign Buyer Rows Beta
+Built exclusively from AGNT-v2.30.17-Vendor-Buyers-and-Offer-Slider-Beta.zip.
+Baseline ZIP SHA-256: de342586aef5cb0528bfd7f0c64d6c52f1cf6b61e224ba79ef3e5f1f118785f1
+One complete replacement for GitHub Pages. Keep the Android assets inside android/.
+
+What changed
+- Campaigns → People now shows one flat, more generously spaced row per buyer: name, status or offer, and the usual Call, SMS and Log call icons. The separate Buyer details strip and repeated follow-up labels are gone.
+- Tap the buyer name to expand the row. Only one buyer expands at a time. The linked follow-up appears once as a tappable row with the due date; inspections, recent activity and existing Book, Update and History actions are still there. Offers shown in the header are not repeated in the details.
+- Existing Plan buyer links, offer editing, vendor brief and WhatsApp remain unchanged. The Campaigns walkthrough explains the new tap target; its completion setting is unchanged.
+
+Validation
+- Chromium fixtures at 320, 390 and 430px, light and dark, with a 14-buyer campaign, a long name and missing numbers. Checked action sizing, single expanded record, touch/keyboard navigation, inspection disclosure, linked follow-up and buyer outcome editors, and no writes from opening rows.
+- Existing buyer link and offer slider, Next Move, WhatsApp, Campaigns walkthrough and domain checks passed. Verified .17 → .18 app-shell upgrade, offline reopen, JavaScript syntax, manifest/icons and full ZIP integrity.
+- No physical iPhone or live Firebase test. No calls or messages placed.
+
+Changed files
+- operating-system.js: simpler buyer row, single disclosure and deduplicated details.
+- operating-system.css: buyer row spacing and controls.
+- campaign-walkthrough.js: current buyer navigation copy and release marker.
+- app.js, campaign-storage.js, gci-view.js, index.html, operating-system-data.js, operating-system-checks.mjs, prospecting-storage.js, runtime.js, service-worker.js: release markers only.
+- BETA-INSTALL.txt: this debrief, preserving earlier notes.
+
+No Firebase configuration, rules, authentication, Apps Script, Android, or deployment settings changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.17 | Vendor Section, Buyer Links and Offer Slider Beta
 Built exclusively from AGNT-v2.30.16-Compact-Campaign-Tabs-Beta.zip.
 Baseline ZIP SHA-256: d44107492dcd53efcb44bcb0720ead785aeacc1f8459b397321be39a4cdc1ec7
