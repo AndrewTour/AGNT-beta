@@ -1,3 +1,33 @@
+AGNT v2.30.15 | Campaigns Owner Update and WhatsApp Beta
+Built exclusively from AGNT-v2.30.14-Campaigns-Next-Move-Beta.zip.
+Baseline ZIP SHA-256: 93a02fd37db2a1a6729e5ae47477430d02b54f81ebf918fa2adefb9e64cca3a5
+Complete replacement for the existing GitHub Pages workflow. Preserve both Android assets inside android/.
+
+What changed
+- Campaigns → Plan → Vendor call brief shows recorded visits, active visitors without a connected callback, due buyer tasks and the next campaign date. It starts from the last connected vendor call, not a missed call or voicemail. If none is logged, it clearly shows the last seven calendar days.
+- Expand Buyer feedback to see up to five recent notes actually logged on connected buyer calls. Missing feedback is labelled and History retains the original entries. Expand Current buyer position to see the current contracts and recorded offers, separately from activity since the call. A recorded offer does not prove it was written.
+- Log call lets you record an incoming conversation with the primary owner using the existing editor, without dialling. A logged connected call resets the brief's time window. Buyer-call history now records which buyer and outcome the existing note belongs to, without duplicating the note.
+- WhatsApp vendor summary offers Quick update, Full update and Offers first. Each adapts to recorded conversations, outstanding callbacks, current offers and prices, contracts taken and strong interest. Buyers' names and internal notes are not pulled into the draft. When a buyer's only evidence is date-only and their inspection was on the vendor-call date, the brief shows that separately rather than claiming it occurred after the call.
+- Review or edit the preview, choose a recipient where more than one owner has a usable number, then Open WhatsApp. The message is prefilled only; you review and press Send in WhatsApp. Copy message works without a recipient. Changing template or refreshing asks before replacing edited text. The draft stays in this campaign view during the current session and is not shared or saved as an activity.
+- Scope: counts reflect AGNT campaign records, not unlogged calls. Offer prices come from the current active buyer records, not a dated count of offers received. Older connected calls must be linked to a buyer to count as distinct conversations. Existing Today, Next Move, tour and Android setup are unchanged.
+
+Validation
+- Chromium fixtures at 320, 390 and 430px, light and dark: dated scope and deduplication, feedback and current figures, logging no answer versus connected, later buyer notes, editable templates, recipient selection, encoded WhatsApp draft link, local copy, no-number fallback, and no unintended writes.
+- Existing Next Move and walkthrough flows, Campaigns, settlement, Schedule, archive and packaging checks passed. Verified .14 → .15 cache upgrade and offline app reopening in Chromium, JavaScript syntax, manifest/icons and full ZIP.
+- WhatsApp opening was checked by intercepting the generated link, not by opening a real conversation. No calls or messages sent. No physical iPhone or live Firebase test.
+
+Changed files
+- operating-system.js: extended vendor brief, manual vendor call log, buyer history evidence and editable WhatsApp preview/recipient flow.
+- operating-system-data.js: owner brief model, honest date/offer scopes, adaptive templates, recipient phone formatting.
+- operating-system.css: compact Campaigns disclosures and mobile draft layout.
+- operating-system-checks.mjs: Owner Update and WhatsApp domain checks, release assertions.
+- app.js, campaign-storage.js, campaign-walkthrough.js, gci-view.js, index.html, prospecting-storage.js, runtime.js, service-worker.js: release and cache markers only.
+- BETA-INSTALL.txt: this debrief; all previous release notes preserved.
+
+No Firebase configuration, rules, paths, indexes, authentication, Apps Script, Android, or deployment settings changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.14 | Campaigns Next Move Beta
 Built exclusively from AGNT-v2.30.13-In-Place-Campaigns-Walkthrough-Beta.zip.
 Baseline ZIP SHA-256: 5c7bccb2b29dfe8e14e871382a18f8c936d9bceab627247dfc837ff4722bc708

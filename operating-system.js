@@ -1,10 +1,10 @@
-// AGNT Campaign workspace 2.30.14
+// AGNT Campaign workspace 2.30.15
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
 import {gciDashboard} from './gci-view.js';
 import {collection,doc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove} from './operating-system-data.js';
+import {STAGES,CLOSED,text,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,newId,normaliseListing,validateListing,applyChecklist,transition,appendHistory,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,suggestedCampaignBuyers,nextCampaignStage,campaignNextDate,buyerCallBrief,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber} from './operating-system-data.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0}).format(v||0);
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
@@ -13,7 +13,7 @@ export function createOperatingSystem(env,practice=null){
   const reviewCloudWrites=new Set(),editLocks=new Set();
   let storage=null,storageOpening=null,storageIssue='',savedView='',savedDraft,placeWrite=0,loadingRoute=null,loadingVisit=false;
   let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
-  let nextMoveTarget=null;
+  let nextMoveTarget=null,ownerShare=null;
   let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0,todayDate='',planPreferences={};
   let page='listings',selected='',detailTab='overview',editor=null,viewDraft=null,search='',stage='All',chaseDue=false,mine=false,period='fy',resume=false,restorePending=false;
   const root=()=>document.getElementById('listingsView');
@@ -111,7 +111,7 @@ export function createOperatingSystem(env,practice=null){
     },500);
   }
   function stop(){
-    nextMoveTarget=null;
+    nextMoveTarget=null;ownerShare=null;
     closeWalkthrough();
     stopCampaignLoading();
     storage=null;storageOpening=null;loadingRoute=null;loadingVisit=false;storageIssue='';savedView='';savedDraft=undefined;placeWrite++;
@@ -325,7 +325,7 @@ export function createOperatingSystem(env,practice=null){
   function render(){
     refreshPropertyHistory();
     if(!root()||!root().classList.contains('active')||root().hasAttribute('data-campaign-practice'))return;
-    if(editor||document.activeElement?.id==='osSearch'||document.activeElement?.matches('[data-link-campaign-contact]'))return; // Live snapshots must never replace a form or steal focus.
+    if(editor||ownerShare?.listingId===selected&&detailTab==='overview'&&document.activeElement?.closest('#osOwnerShare')||document.activeElement?.id==='osSearch'||document.activeElement?.matches('[data-link-campaign-contact]'))return; // Live snapshots must never replace a form or steal focus.
     if(contactEntryId&&context){root().innerHTML=contactEntryMarkup(contactEntryId);return;}
     if(!context){root().innerHTML='<div class="os-empty"><h2>Your campaigns, connected</h2><p>Choose Solo or a team in Profile to start your listing workspace.</p></div>';return}
     root().innerHTML=(selected?'':workspaceTabs())+header()+(!storage&&storageIssue?button('Retry device storage','retry'):'')+(denied?button('Retry access','retry')+(outbox.length?button('Download unsynced drafts','export-outbox'):''):selected?detailMarkup(byId(selected)):page==='chase'?chaseMarkup():page==='gci'?gciMarkup():listMarkup());
@@ -435,16 +435,75 @@ export function createOperatingSystem(env,practice=null){
       annualTarget:team?(env.goals?.target('team')||0):(env.goals?.target(gciAgent)||0)});
     return gciDashboard({team,teamAvailable:context.mode==='team',agent:gciAgent,period:selectedPeriod,members:list,summary,leaderboard,error:env.goals?.error()||''});
   }
+  const ownerCallTime=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
   function vendorCallBrief(l){
     if(!['Listed','Live','Under Offer'].includes(l.stage))return '';
-    const brief=buyerCallBrief(l), milestone=campaignNextDate(l,env.today());
-    const count=brief.missingFollowups.length;
-    const call=l.vendorPhone?`<a href="tel:${esc(l.vendorPhone.replace(/[^+\d]/g,''))}" ${vendorCallAttributes(l,{name:l.vendorName,phone:l.vendorPhone,contactId:l.contactId,contactOwnerUid:l.contactOwnerUid})}>Call vendor</a>`:'';
-    return `<section class="os-section os-call-brief"><div class="os-section-head"><h3>Vendor call brief</h3><div class="os-inline-actions">${call}</div></div>
-      <dl class="os-facts"><div><dt>Active buyers</dt><dd>${brief.activeCount}</dd></div>
-      <div><dt>Highest recorded offer from active buyers</dt><dd>${brief.highestOffer?dollars(brief.highestOffer):'None recorded'}</dd></div>
-      ${milestone?`<div><dt>${esc(milestone[0])}</dt><dd>${esc(dateLabel(milestone[1]))}</dd></div>`:''}</dl>
+    const today=env.today(),brief=buyerCallBrief(l),milestone=campaignNextDate(l,today),update=ownerUpdate(l,{today,now:Date.now()});
+    const count=brief.missingFollowups.length,last=update.lastCall;
+    const primary=ownersFor(l)[0];
+    const call=primary?.phone?`<a href="tel:${esc(primary.phone.replace(/[^+\d]/g,''))}" ${vendorCallAttributes(l,primary)}>Call vendor</a>`:'';
+    const log=!practice&&storage&&!viewDraft&&primary?button('Log call','vendor-log',l.id):'';
+    const since=last?'Since last connected vendor call · '+ownerCallTime.format(last.at)+(last.vendorName?' · '+last.vendorName:''):'Last 7 days · No connected vendor call logged';
+    const feedback=update.feedback.slice(0,5).map(f=>`<article class="os-owner-feedback"><strong>${esc(f.buyerName)}</strong><small>${esc(ownerCallTime.format(f.at))}</small><p>${esc(f.note)}</p></article>`).join('');
+    const expand=key=>expanded.has(l.id+':'+key)?' open':'';
+    return `<section class="os-section os-call-brief"><div class="os-section-head"><h3>Vendor call brief</h3><div class="os-inline-actions">${call}${log}</div></div>
+      <p class="os-owner-window">${esc(since)}</p>
+      <dl class="os-facts os-owner-period">
+        <div><dt>Recorded inspection visits</dt><dd>${update.inspections} · ${update.inspectedBuyers} ${update.inspectedBuyers===1?'buyer':'buyers'}</dd></div>
+        <div><dt>Active visitors without a connected callback</dt><dd>${update.feedbackGaps}</dd></div>
+        <div><dt>Buyer tasks due now</dt><dd>${update.dueBuyerTasks}</dd></div>
+        ${milestone?`<div><dt>Next date · ${esc(milestone[0])}</dt><dd>${esc(dateLabel(milestone[1]))}</dd></div>`:''}</dl>
+      ${update.sameDayVisits?`<p class="os-muted os-owner-evidence">${update.sameDayVisits} same-day ${update.sameDayVisits===1?'visit is':'visits are'} excluded because the timing relative to the vendor call isn’t confirmed.</p>`:''}
+      <details class="os-disclosure os-owner-update-details" data-os-expand="owner-feedback"${expand('owner-feedback')}><summary>Buyer feedback <span>${update.feedback.length||'None logged'}</span></summary>
+        ${feedback?`<p class="os-muted">Logged buyer call notes. Check what’s appropriate to share.</p>${feedback}${update.feedback.length>5?button('See all in History','detail-tab','activity'):''}`:'<p class="os-muted">No connected buyer call notes recorded in this period.</p>'}</details>
+      <details class="os-disclosure os-owner-update-details" data-os-expand="owner-pipeline"${expand('owner-pipeline')}><summary>Current buyer position <span>${brief.activeCount} active</span></summary>
+        <p class="os-muted">Current records, not changes since the call.</p>
+        <dl class="os-facts"><div><dt>Active buyers who took a contract</dt><dd>${update.contracts}</dd></div>
+          <div><dt>Active buyers with a recorded offer</dt><dd>${update.offers}</dd></div>
+          <div><dt>Highest recorded offer from active buyers</dt><dd>${brief.highestOffer?dollars(brief.highestOffer):'None recorded'}</dd></div></dl></details>
+      ${practice?'':`<details class="os-disclosure os-owner-update-details" data-os-expand="owner-share"${expand('owner-share')}><summary>WhatsApp vendor summary</summary><div id="osOwnerShare">${ownerShare?.listingId===l.id?ownerShareMarkup(l):''}</div></details>`}
       ${count?`<button type="button" class="os-brief-chase" data-os="review-buyers">${count} ${count===1?'buyer needs':'buyers need'} a follow-up <span aria-hidden="true">→</span></button>`:''}</section>`;
+  }
+  const ownerVariations=[['quick','Quick update'],['full','Full update'],['offers','Offers first']];
+  function shareRecipients(l){
+    return ownersFor(l).flatMap((o,i)=>{
+      const number=ownerWhatsAppNumber(o.phone);
+      return number?[{...o,number,key:(o.id||i)+':'+number}]:[];
+    });
+  }
+  function shareLink(owner,message){
+    return owner&&message.trim()?'https://wa.me/'+owner.number+'?text='+encodeURIComponent(message.trim().toWellFormed?.()??message.trim()):'';
+  }
+  function newOwnerDraft(l,variation){
+    const summary=ownerUpdate(l,{today:env.today(),now:Date.now()});
+    return ownerWhatsAppDraft({address:l.address,summary,variation});
+  }
+  function prepareOwnerShare(l){
+    if(ownerShare?.listingId===l.id)return;
+    const owners=shareRecipients(l),draft=newOwnerDraft(l,'quick');
+    ownerShare={listingId:l.id,variation:'quick',recipient:owners.length===1?owners[0].key:'',draft,generated:draft};
+  }
+  function ownerShareMarkup(l){
+    const owners=shareRecipients(l),owner=owners.find(o=>o.key===ownerShare.recipient),href=shareLink(owner,ownerShare.draft);
+    return `<p class="os-muted">Review the draft and the recipient. WhatsApp opens with the text filled in; you press Send there.</p>
+      ${!navigator.onLine||!ready||message||outbox.some(o=>o.listingId===l.id)?'<p class="os-muted">This draft may include cached or unsynced campaign information. Check the figures before sharing.</p>':''}
+      ${owners.length?`<label>Recipient<select name="ownerShareTo"><option value="">Choose an owner</option>${owners.map(o=>`<option value="${esc(o.key)}"${o.key===owner?.key?' selected':''}>${esc(o.name)} · +${esc(o.number)}</option>`).join('')}</select></label>`:'<p class="os-muted">No owner has a usable WhatsApp number recorded. You can still copy the draft.</p>'}
+      <label>Message version<select name="ownerShareVariation">${ownerVariations.map(([key,label])=>`<option value="${key}"${key===ownerShare.variation?' selected':''}>${label}</option>`).join('')}</select></label>
+      <label>Message preview<textarea name="ownerShareDraft" rows="8" maxlength="1800" spellcheck="true">${esc(ownerShare.draft)}</textarea></label>
+      <div class="os-inline-actions os-owner-share-actions">${button('Refresh draft','owner-share-refresh',l.id)}${button('Copy message','owner-share-copy',l.id)}<a data-os="owner-share-open" data-id="${esc(l.id)}" target="_blank" rel="noopener noreferrer"${href?' href="'+esc(href)+'"':' hidden'}>Open WhatsApp</a></div>`;
+  }
+  function updateOwnerShareLink(l,host=root()?.querySelector('#osOwnerShare')){
+    const owner=shareRecipients(l).find(o=>o.key===ownerShare.recipient),href=shareLink(owner,ownerShare.draft);
+    const link=host?.querySelector('[data-os="owner-share-open"]');
+    if(link){link.hidden=!href;if(href)link.href=href;else link.removeAttribute('href');}
+    return href;
+  }
+  function refreshOwnerShare(l,host,variant){
+    if(ownerShare.draft!==ownerShare.generated&&!window.confirm('Replace your edited message with a fresh campaign summary?')){
+      host.querySelector('[name="ownerShareVariation"]').value=ownerShare.variation;return;
+    }
+    ownerShare.variation=variant;ownerShare.generated=ownerShare.draft=newOwnerDraft(l,variant);
+    host.querySelector('[name="ownerShareDraft"]').value=ownerShare.draft;updateOwnerShareLink(l,host);
   }
   function inspectionMarkup(listing,buyer){
     const visits=buyer.openHomeVisits;
@@ -660,8 +719,8 @@ export function createOperatingSystem(env,practice=null){
         if(data.outcome==='Connected'){updated.interestLevel=data.interestLevel||buyer.interestLevel;updated.contractTaken=!!data.contractTaken;updated.offer=Math.max(0,Number(data.offer)||0);updated.madeOffer=updated.offer>0||buyer.madeOffer;updated.status=updated.offer>0?'Offer received':buyer.status;}
         if(editing.nextMove&&!linked&&title&&l.tasks.some(t=>t.relatedBuyerId===buyer.id&&t.status!=='done'))throw Error('There is already a follow-up for this buyer. Open it from People.');
         const task=!linked&&title?{id:'buyer_call_'+editing.callId,title,assignedToUid:data.callTaskUid,dueDate:data.callTaskDate,kind:'Buyer',relatedBuyerId:buyer.id,status:'open',note:text(data.note,2000)}:null;
-        next=appendHistory({...l,buyers:l.buyers.map(b=>b.id===buyer.id?updated:b),tasks:task?[...l.tasks,task]:mode==='move'||mode==='complete'?l.tasks.map(t=>t.id!==linked.id?t:mode==='move'?{...t,dueDate:data.nextMoveDate}:{...t,status:'done',completedAt:at,completedBy:context.uid}):l.tasks},context.uid,'Buyer call · '+buyer.name+' · '+data.outcome+(mode==='move'?' · Follow-up moved to '+dateLabel(data.nextMoveDate):mode==='complete'?' · Follow-up completed':'')+(data.note?'\n'+text(data.note,2000):''));
-        next.history[next.history.length-1].sourceCallId=editing.callId;if(!await enqueue(l,next)||!same(token))return;env.vendorOutcome?.({id:editing.callId,name:buyer.name,contactId:buyer.contactOwnerUid===context.uid?buyer.contactId:'',at,outcome:data.outcome,note:[l.address,data.note].filter(Boolean).join(' · ')});
+        next=appendHistory({...l,buyers:l.buyers.map(b=>b.id===buyer.id?updated:b),tasks:task?[...l.tasks,task]:mode==='move'||mode==='complete'?l.tasks.map(t=>t.id!==linked.id?t:mode==='move'?{...t,dueDate:data.nextMoveDate}:{...t,status:'done',completedAt:at,completedBy:context.uid}):l.tasks},context.uid,'Buyer call · '+String(buyer.name||'').replace(/[\r\n]+/g,' ')+' · '+data.outcome+(mode==='move'?' · Follow-up moved to '+dateLabel(data.nextMoveDate):mode==='complete'?' · Follow-up completed':'')+(data.note?'\n'+text(data.note,2000):''));
+        Object.assign(next.history[next.history.length-1],{type:'buyer-call',buyerId:buyer.id,buyerName:buyer.name,outcome:data.outcome,sourceCallId:editing.callId,at});if(!await enqueue(l,next)||!same(token))return;env.vendorOutcome?.({id:editing.callId,name:buyer.name,contactId:buyer.contactOwnerUid===context.uid?buyer.contactId:'',at,outcome:data.outcome,note:[l.address,data.note].filter(Boolean).join(' · ')});
         if(editor!==editing)return;editor=null;viewDraft=null;detailTab='buyers';if(editing.nextMove)nextMoveTarget=null;savePlace();render();if(editing.nextMove)focusNextMoveBuyer(buyer.id);return;
       }else if(editing.kind==='vendor-call'){
         const call={id:editing.callId,name:editing.vendor.name,outcome:data.outcome,note:text(data.note,2000),at:Date.now(),task:{title:data.callTaskTitle,uid:data.callTaskUid,date:data.callTaskDate},contactId:editing.vendor.contactOwnerUid===context.uid?editing.vendor.contactId:''};
@@ -700,6 +759,19 @@ export function createOperatingSystem(env,practice=null){
     const b=event.target.closest('[data-os]');if(!b)return;if(b.closest('#osSchedule')&&!['today-scope','toggle-task'].includes(b.dataset.os)){returnToday=true;todayScroll=document.getElementById('scheduleView')?.scrollTop||0;todayDate=scheduleDate();}const action=b.dataset.os,id=b.dataset.id,l=byId(id);try{
       if(action==='today-scope'){todayTeam=!todayTeam;savePlace();renderSchedule();env.scheduleChanged?.();return;}
       if(action==='open-callbacks'){if(!l)return;open('listings',l.id);detailTab='buyers';savePlace();render();return;}
+      if(action.startsWith('owner-share-')){
+        if(!l||l.archived||l.importDraft||ownerShare?.listingId!==l.id||selected!==l.id||detailTab!=='overview'||!['Listed','Live','Under Offer'].includes(l.stage)||!same(generation)){event.preventDefault();return;}
+        const host=b.closest('#osOwnerShare');if(!host){event.preventDefault();return;}
+        if(action==='owner-share-refresh'){refreshOwnerShare(l,host,ownerShare.variation);return;}
+        if(action==='owner-share-copy'){
+          const field=host.querySelector('[name="ownerShareDraft"]');if(!ownerShare.draft.trim())return;
+          try{await navigator.clipboard.writeText(ownerShare.draft.trim());if(field.isConnected)env.toast('Vendor message copied');}
+          catch{if(field.isConnected){field.focus();field.select();env.toast('Select Copy to copy the message.');}}
+          return;
+        }
+        if(action==='owner-share-open'&&!updateOwnerShareLink(l,host)){event.preventDefault();env.toast('Check the owner’s WhatsApp number before opening.');}
+        return;
+      }
       if(action==='next-move'){
         const move=nextMoveFor(l);if(!move||selected!==l.id)return;
         nextMoveTarget={listingId:l.id,buyerId:move.buyer.id,taskId:move.task?.id||''};
@@ -776,7 +848,14 @@ export function createOperatingSystem(env,practice=null){
         if(!await enqueue(l,next))return;
         if(editor===originalEditor&&viewDraft===originalDraft&&selected===originalSelection){editor=null;if(viewDraft?.listingId===l.id)viewDraft=null;selected='';savePlace();render();root().scrollTop=0;}return;
       }
-      if(action==='vendor-call'){event.preventDefault();if(!l)return;const o=ownersFor(l).find(o=>o.phone===b.dataset.phone&&o.contactId===b.dataset.owner&&o.contactOwnerUid===b.dataset.ownerUid);if(!o)return;showEditor('vendor-call',l,'',{...o,callId:newId()});window.location.href='tel:'+o.phone.replace(/[^+\d]/g,'');return;}
+      if(action==='vendor-call'||action==='vendor-log'){
+        event.preventDefault();if(!l||l.archived)return;
+        const owners=ownersFor(l),o=action==='vendor-log'?owners[0]:owners.find(o=>o.phone===b.dataset.phone&&o.contactId===b.dataset.owner&&o.contactOwnerUid===b.dataset.ownerUid);
+        if(!o||action==='vendor-log'&&viewDraft)return;
+        showEditor('vendor-call',l,'',{...o,callId:newId()});
+        if(editor?.kind==='vendor-call'&&action==='vendor-call')window.location.href='tel:'+o.phone.replace(/[^+\d]/g,'');
+        return;
+      }
       if(action==='call-phone'){event.preventDefault();env.callPhone(b.dataset.phone);return}
       if(action==='page'){if(id!=='chase'){returnToday=false;todayDate='';}page=id;selected='';editor=null;if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,todayDate,mine,chaseDue};savePlace();render();return}
       if(action==='new'){if(!storage)return env.toast('Campaign storage is not ready. Retry before editing.');open('listings');showEditor('listing');return}
@@ -884,7 +963,13 @@ export function createOperatingSystem(env,practice=null){
   document.addEventListener('change',event=>{if(!event.target.matches('[data-os-plan]')||env.viewDate()<env.today())return;const date=env.viewDate();planPreferences[date]={...(planPreferences[date]||{}),[event.target.dataset.osPlan]:event.target.value};savePlace();env.scheduleChanged?.();});
   document.addEventListener('toggle',event=>{const el=event.target;if(el.matches?.('#osSchedule details[data-priority-id]')){const key='today:'+el.dataset.priorityId;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);
   document.addEventListener('toggle',event=>{const el=event.target;if(!demoEvent(event)&&el.matches?.('#listingsView details[data-os-task-group]')){const key='property:'+el.dataset.osTaskGroup;if(el.open)expanded.add(key);else expanded.delete(key);savePlace();}},true);
-  document.addEventListener('toggle',event=>{const el=event.target;if(!demoEvent(event)&&el.matches?.('#listingsView details[data-os-expand]')&&selected){const key=selected+':'+el.dataset.osExpand;if(el.open)expanded.add(key);else expanded.delete(key)}},true);
+  document.addEventListener('toggle',event=>{const el=event.target;if(!demoEvent(event)&&el.matches?.('#listingsView details[data-os-expand]')&&selected){const key=selected+':'+el.dataset.osExpand;if(el.open){
+    expanded.add(key);
+    if(el.dataset.osExpand==='owner-share'){
+      const l=byId(selected),host=el.querySelector('#osOwnerShare');
+      if(l&&host&&!host.firstElementChild){prepareOwnerShare(l);host.innerHTML=ownerShareMarkup(l);}
+    }
+  }else expanded.delete(key)}},true);
   document.addEventListener('invalid',event=>{if(!demoEvent(event)&&event.target.closest?.('#osEditor')){let el=event.target.parentElement;while(el&&el.id!=='osEditor'){if(el.tagName==='DETAILS')el.open=true;el=el.parentElement}}},true);
   document.addEventListener('toggle',event=>{
     if(demoEvent(event)||!event.target.matches?.('#listingsView [data-os-expand="imports"]'))return;
@@ -893,6 +978,9 @@ export function createOperatingSystem(env,practice=null){
   document.addEventListener('submit',event=>{if(!demoEvent(event)&&event.target.id==='osEditor'){event.preventDefault();submit(event.target)}});
   document.addEventListener('input',event=>{
     if(demoEvent(event))return;
+    if(event.target.matches('#osOwnerShare [name=ownerShareDraft]')){
+      const l=byId(selected);if(l&&ownerShare?.listingId===l.id){ownerShare.draft=event.target.value;updateOwnerShareLink(l);}return;
+    }
     if(event.target.matches('[data-link-campaign-contact]')){
       const q=event.target.value.trim().toLowerCase(),id=event.target.dataset.linkCampaignContact;
       root().querySelector('#osLinkCampaignResults').innerHTML=q.length<2?'':visible().filter(l=>!l.archived&&[l.address,l.suburb].join(' ').toLowerCase().includes(q)).slice(0,8).map(l=>`<button type="button" data-os="link-campaign-owner" data-id="${esc(l.id)}" data-contact="${esc(id)}">${esc(l.address)} · ${esc(l.suburb)}</button>`).join('');
@@ -911,6 +999,13 @@ export function createOperatingSystem(env,practice=null){
   document.addEventListener('change',event=>{
     if(demoEvent(event))return;
     if(event.target.matches('[data-gci-agent]')){gciAgent=event.target.value;savePlace();render();}
+    if(event.target.closest('#osOwnerShare')){
+      const l=byId(selected),host=event.target.closest('#osOwnerShare');
+      if(!l||ownerShare?.listingId!==l.id)return;
+      if(event.target.name==='ownerShareTo'){ownerShare.recipient=event.target.value;updateOwnerShareLink(l,host);}
+      if(event.target.name==='ownerShareVariation'&&ownerVariations.some(([key])=>key===event.target.value))refreshOwnerShare(l,host,event.target.value);
+      return;
+    }
     if(event.target.matches('#osEditor [name=nextMoveAction]')){updateNextMoveDate(event.target.form);saveEditorDraft();}
     if(event.target.id==='osProgressStage'){updateProgressFields();saveEditorDraft();}
     else if(event.target.matches('#osEditor [name=stage],#osEditor [name=exchangeDate],#osEditor [name=settlementPeriod],#osEditor [name=settlementDate]')){updateSettlementFields(event.target.form,event.target.name==='settlementPeriod');saveEditorDraft();}

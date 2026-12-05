@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove} from './operating-system-data.js';
+import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber} from './operating-system-data.js';
 let sequence=0;const id=()=>String(++sequence),today='2026-12-02';
 const base=normaliseListing({id:'house',createdBy:'a',createdDate:today,address:'49 The Crescent',vendorName:'Vendor',leadUid:'a',estimate:1100000,feeRate:2,splits:[{uid:'a',percent:60},{uid:'b',percent:40}]});
 assert.equal(validateListing(base,today),'');assert(validateListing({...base,estimate:Infinity},today).includes('valid'));
@@ -43,8 +43,8 @@ async function installWorker({missing='',corrupt=''}={}){
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.14-campaigns-beta').size,32);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.14-campaigns-beta'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.15-campaigns-beta').size,32);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.15-campaigns-beta'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'android/setup.html'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'campaign-walkthrough.js'}),/Asset request failed/);
@@ -164,3 +164,60 @@ assert.equal(move([{...evidenceBuyer,callbackAt:Date.parse('2026-12-04T14:01:00Z
 assert.equal(move([evidenceBuyer,{...evidenceBuyer,id:'buyer2',offer:1500000}]).buyer.id,'buyer2');
 assert.equal(move([evidenceBuyer,{...evidenceBuyer,id:'buyer2',offer:1500000}],[recorded]).task.id,'promise');
 console.log('PASS Next Move evidence, roles, no-contact/closed records, dates, completed calls and task precedence');
+
+const ownerToday='2026-12-08',ownerNow=Date.parse('2026-12-08T04:00:00Z'),lastCallAt=Date.parse('2026-12-05T03:00:00Z');
+const ownerBase={...moveListing,history:[
+  {type:'vendor-call',at:lastCallAt,outcome:'Connected',vendorName:'Owner'},
+  {type:'vendor-call',at:Date.parse('2026-12-07T03:00:00Z'),outcome:'No answer'},
+  {type:'vendor-call',at:ownerNow+100,outcome:'Connected'},
+  {type:'buyer-call',sourceCallId:'prior',at:lastCallAt-1,outcome:'Connected',buyerId:'one',message:'Buyer call · One · Connected\nPrior note'},
+  {type:'buyer-call',sourceCallId:'blank',at:lastCallAt+1,outcome:'Connected',buyerId:'one',message:'Buyer call · One · Connected'},
+  {sourceCallId:'legacy',at:lastCallAt+1,outcome:'',message:'Buyer call · Other buyer · Connected · Follow-up completed\nBring the vendor feedback'},
+  {type:'buyer-call',sourceCallId:'one',at:ownerNow-100,outcome:'Connected',buyerId:'one',buyerName:'One',message:'Buyer call · One · Connected\nAsked about access.'},
+  {type:'buyer-call',sourceCallId:'no',at:ownerNow-1,outcome:'No answer',buyerId:'two',message:'Buyer call · Two · No answer\nDo not treat this as buyer feedback'},
+  {sourceCallId:'legacy',at:lastCallAt+1,message:'Buyer call · Other buyer · Connected\nDuplicate'},
+  {at:ownerNow-1,message:'Buyer call · Text only · Connected\nUnverified'},
+],buyers:[
+  {id:'one',status:'Inspected',contractTaken:true,inspectedDate:'2026-12-06',openHomeVisits:[{date:'2026-12-05',time:'11:00'},{date:'2026-12-06',time:'10:00'},{date:'2026-12-06',time:'10:00'},{date:'2026-12-06',time:'14:00'},{date:'2026-12-06'},{date:'2026-12-10',time:'09:00'}]},
+  {id:'two',status:'Offer received',inspectedDate:'2026-12-07'},
+  {id:'three',status:'Not proceeding',contractTaken:true,madeOffer:true,inspectedDate:'2026-12-03'},
+],tasks:[
+  {...recorded,relatedBuyerId:'one'},
+  {...recorded,id:'future',relatedBuyerId:'one',dueDate:'2026-12-09'},
+  {...recorded,id:'done',relatedBuyerId:'two',status:'done'},
+  {...recorded,id:'inactive',relatedBuyerId:'three'}
+]};
+const ownerOpts={today:ownerToday,now:ownerNow},owner=ownerUpdate(ownerBase,ownerOpts);
+assert.equal(owner.lastCall.at,lastCallAt);
+assert.equal(owner.sameDayVisits,1);
+assert.equal(owner.inspections,3);assert.equal(owner.inspectedBuyers,2);
+assert.equal(owner.feedbackGaps,1);
+assert.equal(owner.contracts,1);assert.equal(owner.offers,1);assert.equal(owner.dueBuyerTasks,1);
+assert.deepEqual(owner.feedback.map(x=>[x.buyerName,x.note]),[['One','Asked about access.'],['Other buyer','Bring the vendor feedback']]);
+const week=ownerUpdate({...ownerBase,history:[]},ownerOpts);
+assert.equal(week.sinceDay,'2026-12-02');assert.equal(week.lastCall,null);assert.equal(week.inspections,5);assert.equal(week.sameDayVisits,0);
+const sydney=ownerUpdate({...ownerBase,history:[{type:'vendor-call',outcome:'Connected',at:Date.parse('2026-12-05T14:00:00Z')}]},ownerOpts);
+assert.equal(sydney.sinceDay,'2026-12-06');assert.equal(sydney.sameDayVisits,2);
+console.log('PASS Owner Update Sydney boundary, no-answer fallback, visit dedupe, current snapshots, verified feedback and due tasks');
+
+assert.equal(ownerWhatsAppNumber('0401 234 567'),'61401234567');
+assert.equal(ownerWhatsAppNumber('+61 (4) 0123 4567'),'61401234567');
+assert.equal(ownerWhatsAppNumber('61401234567'),'61401234567');
+assert.equal(ownerWhatsAppNumber('02 9260 0000'),'61292600000');
+assert.equal(ownerWhatsAppNumber('+64 21 123 4567'),'64211234567');
+for(const invalid of ['+61 (0) 401 234 567','bad number','16105551234','0400000000 ext 22','0400000000/0400111111',''])assert.equal(ownerWhatsAppNumber(invalid),'');
+const whatsappSummary=ownerUpdate({...ownerBase,buyers:ownerBase.buyers.map(b=>b.id==='two'?{...b,callbackAt:ownerNow-1,callbackOutcome:'No answer',offer:1250000,interestLevel:'High'}:b)},ownerOpts);
+assert.equal(whatsappSummary.spoken,1);assert.equal(whatsappSummary.awaiting,1);
+const whatsapp=(summary,variation)=>ownerWhatsAppDraft({address:'7 Example Street',summary,variation});
+const quick=whatsapp(whatsappSummary,'quick'), full=whatsapp(whatsappSummary,'full'), offersFirst=whatsapp(whatsappSummary,'offers');
+assert.match(quick,/we spoke with 1 buyer/);assert.match(quick,/waiting to connect with 1 buyer/);
+assert.match(quick,/1 buyer has a recorded offer \(\$1,250,000\)/);assert.match(quick,/1 buyer has taken a contract/);
+assert.match(full,/3 inspection visits from 2 buyers/);assert.match(full,/strong interest/);
+assert(offersFirst.indexOf('Current buyer position')<offersFirst.indexOf('we spoke'));
+assert(!full.includes('Asked about access.')&&!full.includes('Other buyer'));
+const priced={...whatsappSummary,offers:3,prices:[[1420000,1],[1370000,1]],unpriced:1};
+assert.match(whatsapp(priced,'offers'),/\$1,420,000, \$1,370,000, 1 without a recorded price/);
+const noActivity=ownerUpdate({...ownerBase,buyers:[],history:[],tasks:[]},ownerOpts);
+assert.match(whatsapp(noActivity,'full'),/No new inspections or linked buyer calls/);
+assert.match(whatsapp(noActivity,'quick'),/No offers are recorded yet/);
+console.log('PASS WhatsApp summaries: number validation, three templates, connected vs attempted, amount coverage and no private notes');

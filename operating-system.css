@@ -380,3 +380,20 @@ html body #app #listingsView button.os-next-move {
 #listingsView .os-next-move small {color:var(--ds-secondary);font-size:11px;font-weight:500}
 #listingsView .os-next-move > span:last-child {flex:none;color:var(--ds-accent);font-size:21px;line-height:1}
 #listingsView #osEditor[data-kind="buyer-call"] .os-checkbox-label {min-height:44px}
+
+/* Owner Update shares the flat Campaigns facts and disclosure styles. */
+#listingsView .os-owner-window {color:var(--ds-secondary);font-size:11px;margin:2px 0 5px}
+#listingsView .os-call-brief .os-section-head {flex-wrap:wrap;column-gap:12px;row-gap:0}
+#listingsView .os-owner-update-details {margin:0;padding:0}
+#listingsView .os-owner-update-details[open] {padding-bottom:8px}
+#listingsView .os-owner-update-details > p {font-size:11px;margin:4px 0 8px}
+#listingsView .os-owner-feedback {padding:7px 0;border-top:1px solid var(--ds-rule);overflow-wrap:anywhere}
+#listingsView .os-owner-feedback strong {font-size:12px}
+#listingsView .os-owner-feedback small {display:block;color:var(--ds-secondary);font-size:10px}
+#listingsView .os-owner-feedback p {white-space:pre-wrap;margin:4px 0}
+#listingsView .os-owner-evidence {font-size:11px}
+#listingsView #osOwnerShare {display:grid;gap:12px;padding:0 0 10px}
+#listingsView #osOwnerShare > p {font-size:11px;margin:0}
+#listingsView #osOwnerShare textarea {resize:vertical}
+#listingsView #osOwnerShare [hidden] {display:none!important}
+#listingsView .os-owner-share-actions {margin:0;gap:0 8px}

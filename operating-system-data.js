@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.30.14 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.15 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
@@ -154,4 +154,118 @@ export function campaignNextMove(listing,{uid,today,excludedIds=new Set()}={}){
     if(!suggestion||rank>suggestion.rank||rank===suggestion.rank&&(date>suggestion.date||date===suggestion.date&&buyer.id<suggestion.buyer.id))suggestion={buyer,date,evidence,rank};
   }
   return suggestion||taskMove;
+}
+
+// Owner Update distinguishes dated evidence from the undated buyer snapshot.
+export function ownerUpdate(listing,{today,now}){
+  let lastCall=null;
+  const validAt=at=>Number.isFinite(at)&&at>0&&at<=now;
+  for(const h of listing.history){
+    if(h.type==='vendor-call'&&h.outcome==='Connected'&&validAt(h.at)&&(!lastCall||h.at>=lastCall.at))lastCall=h;
+  }
+  const sinceDay=lastCall?campaignDay(lastCall.at):addDays(today,-6);
+  const after=at=>validAt(at)&&(lastCall?at>lastCall.at:campaignDay(at)>=sinceDay);
+  const feedback=[],connectedDays=new Map(),connected=new Set(),seenCalls=new Set();
+  for(const h of listing.history){
+    if(!validAt(h.at)||!h.sourceCallId||seenCalls.has(h.sourceCallId))continue;
+    const message=String(h.message||''),breakAt=message.indexOf('\n'),header=breakAt<0?message:message.slice(0,breakAt);
+    // Older releases recorded a fixed buyer-call header plus sourceCallId.
+    const legacy=!h.type&&/^Buyer call · .+ · Connected(?: · Follow-up (?:completed|moved to .+))?$/.test(header);
+    if(!(h.type==='buyer-call'&&h.outcome==='Connected')&&!legacy)continue;
+    seenCalls.add(h.sourceCallId);
+    if(h.buyerId){
+      const day=campaignDay(h.at);if(day>(connectedDays.get(h.buyerId)||''))connectedDays.set(h.buyerId,day);
+      if(after(h.at))connected.add(h.buyerId);
+    }
+    if(!after(h.at)||breakAt<0)continue;
+    const note=text(message.slice(breakAt+1),2000);if(!note)continue;
+    const buyerName=h.buyerName||header.replace(/^Buyer call · /,'').replace(/ · Connected(?: · Follow-up (?:completed|moved to .+))?$/,'');
+    feedback.push({at:h.at,buyerName,note});
+  }
+  feedback.sort((a,b)=>b.at-a.at);
+  let inspections=0,inspectedBuyers=0,sameDayVisits=0,feedbackGaps=0,awaiting=0,contracts=0,offers=0,highInterest=0,unpriced=0;
+  const prices=new Map(),known=new Set();
+  const active=new Set();
+  for(const b of listing.buyers){
+    known.add(b.id);
+    if(b.id&&b.callbackOutcome==='Connected'&&after(b.callbackAt))connected.add(b.id);
+    const eligible=!['Not proceeding','Successful buyer'].includes(b.status);
+    if(eligible){
+      active.add(b.id);
+      if(b.contractTaken===true)contracts++;
+      if(b.interestLevel==='High')highInterest++;
+      const price=Number(b.offer);
+      if(b.madeOffer===true||Number.isFinite(price)&&price>0||b.status==='Offer received'){
+        offers++;
+        if(Number.isFinite(price)&&price>0)prices.set(price,(prices.get(price)||0)+1);else unpriced++;
+      }
+    }
+    const days=new Map();
+    const add=(date,time)=>{
+      if(!validDate(date)||date<sinceDay||date>today)return;
+      if(!days.has(date))days.set(date,new Set());
+      if(time)days.get(date).add(time);
+    };
+    for(const v of b.openHomeVisits||[])add(v.date,text(v.time,40));
+    add(b.inspectedDate,''); // A manual date must not double count an imported visit.
+    let latest='';
+    for(const [day,times] of days){
+      const visits=Math.max(1,times.size);
+      if(lastCall&&day===sinceDay){sameDayVisits+=visits;continue;} // Date only: can't place relative to the call.
+      inspections+=visits;
+      if(day>latest)latest=day;
+    }
+    if(latest){
+      inspectedBuyers++;
+      const callback=b.callbackOutcome==='Connected'&&validAt(b.callbackAt)?campaignDay(b.callbackAt):'';
+      if(eligible&&callback<latest&&(connectedDays.get(b.id)||'')<latest){
+        feedbackGaps++;
+        if(['No answer','Left voicemail'].includes(b.callbackOutcome)&&after(b.callbackAt)&&campaignDay(b.callbackAt)>=latest)awaiting++;
+      }
+    }
+  }
+  const dueBuyerTasks=listing.tasks.filter(t=>t.status!=='done'&&t.kind==='Buyer'&&active.has(t.relatedBuyerId)&&validDate(t.dueDate)&&t.dueDate<=today).length;
+  return {lastCall,sinceDay,inspections,inspectedBuyers,sameDayVisits,feedbackGaps,awaiting,contracts,offers,highInterest,unpriced,
+    prices:[...prices].sort((a,b)=>b[0]-a[0]),spoken:[...connected].filter(id=>known.has(id)).length,dueBuyerTasks,feedback};
+}
+
+export function ownerWhatsAppNumber(raw){
+  const value=String(raw||'').trim();
+  if(!/^(?:\+|00)?[\d() .-]+$/.test(value))return '';
+  let digits=value.replace(/\D/g,'');
+  if(value.startsWith('+')||value.startsWith('00')){
+    if(value.startsWith('00'))digits=digits.slice(2);
+    // Australian country codes must not retain the domestic trunk zero.
+    if(digits.startsWith('61')&&!/^61[23478]\d{8}$/.test(digits))return '';
+    return /^[1-9]\d{6,14}$/.test(digits)?digits:'';
+  }
+  if(/^0[23478]\d{8}$/.test(digits))return '61'+digits.slice(1);
+  return /^61[23478]\d{8}$/.test(digits)?digits:'';
+}
+const ownerPricing=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:0,maximumFractionDigits:2});
+const ownerDraftDate=new Intl.DateTimeFormat('en-AU',{timeZone:'UTC',day:'numeric',month:'long'});
+const itemCount=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+export function ownerWhatsAppDraft({address,summary:s,variation='quick'}){
+  const place=text(address,240).replace(/\s+/g,' ');
+  const start='Hi, a quick update on '+place+'.';
+  const range=s.lastCall?'Since '+ownerDraftDate.format(new Date(s.sinceDay+'T12:00:00Z')):'Over the last seven days';
+  const calls=s.spoken?range+', we spoke with '+itemCount(s.spoken,'buyer')+'.':'';
+  const visits=s.inspections?'We recorded '+itemCount(s.inspections,'inspection visit')+' from '+itemCount(s.inspectedBuyers,'buyer')+'.':'';
+  const remain=Math.max(0,s.feedbackGaps-s.awaiting);
+  const followup=[
+    s.awaiting?'We’re still waiting to connect with '+itemCount(s.awaiting,'buyer')+' we’ve tried to reach.':'',
+    remain?'We’re following up with '+itemCount(remain,s.awaiting?'other buyer':'buyer')+' from the inspections.':''
+  ].filter(Boolean).join(' ');
+  const prices=s.prices.slice(0,4).map(([price,count])=>ownerPricing.format(price)+(count>1?' ('+count+' buyers)':''));
+  if(s.prices.length>4)prices.push(itemCount(s.prices.length-4,'other recorded price'));
+  if(s.unpriced&&prices.length)prices.push(s.unpriced+' without a recorded price');
+  const offers=s.offers?itemCount(s.offers,'buyer')+(s.offers===1?' has':' have')+' a recorded offer'+(prices.length?' ('+prices.join(', ')+')':' with no price recorded')+'.':'No offers are recorded yet.';
+  const contract=s.contracts?itemCount(s.contracts,'buyer')+(s.contracts===1?' has':' have')+' taken a contract.':'';
+  const interest=s.highInterest?itemCount(s.highInterest,'buyer')+(s.highInterest===1?' has':' have')+' shown strong interest.':'';
+  const activity=[calls,variation==='quick'&&calls?'':visits,followup].filter(Boolean).join(' ');
+  const current=[offers,contract,variation==='quick'&&contract?'':interest].filter(Boolean).join(' ');
+  const paragraphs=variation==='offers'?['Current buyer position: '+current,activity]
+    :[activity,'Current buyer position: '+current];
+  if(variation==='full'&&!activity)paragraphs[0]='No new inspections or linked buyer calls are recorded for this update.';
+  return [start,...paragraphs.filter(Boolean),'If you have any questions, please let us know.'].join('\n\n');
 }
