@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.30.18 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.19 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
@@ -268,4 +268,34 @@ export function ownerWhatsAppDraft({address,summary:s,variation='quick'}){
     :[activity,'Current buyer position: '+current];
   if(variation==='full'&&!activity)paragraphs[0]='No new inspections or linked buyer calls are recorded for this update.';
   return [start,...paragraphs.filter(Boolean),'If you have any questions, please let us know.'].join('\n\n');
+}
+
+// Only currently callable buyers with an explicit due action or recent inspection
+// evidence enter the run. Checked again before every step, with one row per buyer.
+export function inspectionFollowupQueue(listing,{uid,today,excludedIds=new Set(),excludedBuyerIds=new Set()}={}){
+  if(!uid||!validDate(today)||listing.archived||listing.importDraft||!['Listed','Live','Under Offer'].includes(listing.stage))return [];
+  const due=new Map(),blocked=new Set(),doneDay=new Map(),cutoff=addDays(today,-14);
+  for(const task of listing.tasks){
+    if(!task.relatedBuyerId)continue;
+    if(task.status==='done'){
+      const day=campaignDay(task.completedAt);
+      if(day>(doneDay.get(task.relatedBuyerId)||''))doneDay.set(task.relatedBuyerId,day);
+      continue;
+    }
+    blocked.add(task.relatedBuyerId);
+    if(!task.id||task.kind!=='Buyer'||task.assignedToUid!==uid||!validDate(task.dueDate)||task.dueDate>today)continue;
+    const current=due.get(task.relatedBuyerId);
+    if(!current||task.dueDate<current.dueDate||task.dueDate===current.dueDate&&task.id<current.id)due.set(task.relatedBuyerId,task);
+  }
+  return listing.buyers.flatMap(buyer=>{
+    if(!buyer.id||!buyer.name||['Not proceeding','Successful buyer'].includes(buyer.status)||excludedBuyerIds.has(buyer.id)
+       ||buyer.contactOwnerUid===uid&&excludedIds.has(buyer.contactId)||String(buyer.phone||'').replace(/\D/g,'').length<6)return [];
+    const task=due.get(buyer.id);
+    if(task)return [{buyerId:buyer.id,taskId:task.id,dueDate:task.dueDate,date:''}];
+    if(listing.leadUid!==uid||blocked.has(buyer.id))return [];
+    let date=validDate(buyer.inspectedDate)&&buyer.inspectedDate<=today?buyer.inspectedDate:'';
+    for(const visit of buyer.openHomeVisits||[])if(validDate(visit.date)&&visit.date<=today&&visit.date>date)date=visit.date;
+    if(date<cutoff||campaignDay(buyer.callbackAt)>=date||(doneDay.get(buyer.id)||'')>=date)return [];
+    return [{buyerId:buyer.id,taskId:'',dueDate:'',date}];
+  }).sort((a,b)=>Number(Boolean(b.taskId))-Number(Boolean(a.taskId))||a.dueDate.localeCompare(b.dueDate)||b.date.localeCompare(a.date)||a.buyerId.localeCompare(b.buyerId));
 }

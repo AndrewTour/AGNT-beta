@@ -519,3 +519,12 @@ html body #app #listingsView #osEditor .os-offer-slider input[type="range"]:focu
 @media (forced-colors:active) {
   html body #app #listingsView #osEditor .os-offer-slider input[type="range"]:focus-visible {outline-color:Highlight}
 }
+
+/* The callback run sits inside the existing campaign editor, not a new tab. */
+#listingsView .os-run-entry {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html body #app #listingsView .os-run-entry button {padding-inline:0;font-size:12px}
+#listingsView .os-run-entry small,#listingsView .os-run-header>small {font-size:11px;color:var(--ds-muted)}
+#listingsView .os-run-header {padding-bottom:4px;border-bottom:1px solid var(--ds-rule);overflow-wrap:anywhere}
+#listingsView .os-run-header h3 {font-size:20px;margin:4px 0 0}
+#listingsView .os-run-header .os-inline-actions {margin-top:2px}
+#listingsView .os-run-offer[open] > label {margin:8px 0}

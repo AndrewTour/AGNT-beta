@@ -1,3 +1,31 @@
+AGNT v2.30.19 | Open Home Follow-up Beta
+Built exclusively from AGNT-v2.30.18-Cleaner-Campaign-Buyer-Rows-Beta.zip.
+Baseline ZIP SHA-256: 35cdac82b7c59c2002711b2591d58595282ccc143888041ea1b36d1d48638c81
+One complete replacement for GitHub Pages. Keep the Android assets inside android/.
+
+What changed
+- Campaigns → People → Work callbacks appears when the campaign has eligible buyers. Your due assigned buyer callbacks come first. Campaign leads then see buyers with a recorded inspection in the last 14 days and no logged callback for that inspection. The run excludes inactive buyers, known do-not-contact records, and buyers with no callable number. It does not take over another agent’s task or surface a future commitment early.
+- The run uses the existing campaign call editor. Tap Call buyer yourself, choose an outcome, and use Save & next. Existing follow-ups can be retained, moved or explicitly completed; missed calls without a task require a dated callback. Skip leaves the buyer unchanged. Notes, offers and outcomes use the existing campaign history so they still feed the vendor brief.
+- Pause saves the current position and call draft on this device. Resume callbacks rechecks eligibility rather than using stale buyer or task information. Automatic advances happen after a successful local save; the app does not dial by itself.
+- Add to Buyers opens the normal Buyers editor outside Campaigns. Cancel or save returns to the same buyer in the run and preserves the unfinished call. Saving uses the existing Buyers deduplication and links the resulting record to the same campaign buyer when possible; it does not add a second campaign buyer.
+
+Validation
+- Chromium fixtures at 320, 390 and 430px, light and dark: ordering, no-repeat buyer grouping, pause and document reload, draft preservation, Save & next, skipping without a write, real Buyers editor save/cancel, and only one dated callback. Domain checks cover task assignment, recent inspection evidence, closed campaigns and do-not-contact exclusions.
+- Existing buyer rows, Next Move, WhatsApp, walkthrough, Campaigns, Schedule, archive and settlement checks run. Verified app-shell upgrade and offline reopen, syntax, manifest/icons and complete ZIP integrity.
+- No physical iPhone or live Firebase test. No calls or messages placed.
+
+Changed files
+- app.js: return from the regular Buyers editor on save or cancel.
+- operating-system.js: callback-run screen, pause/resume, existing call outcome reuse and Buyer editor handoff.
+- operating-system-data.js and operating-system-checks.mjs: queue eligibility and regression checks.
+- operating-system.css: minimal run layout in the existing Campaigns editor.
+- campaign-storage.js, campaign-walkthrough.js, gci-view.js, index.html, prospecting-storage.js, runtime.js, service-worker.js: release/cache markers only.
+- BETA-INSTALL.txt: this debrief with earlier release notes retained.
+
+No Firebase configuration, rules, indexes, authentication, Apps Script, Android or deployment settings changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.18 | Cleaner Campaign Buyer Rows Beta
 Built exclusively from AGNT-v2.30.17-Vendor-Buyers-and-Offer-Slider-Beta.zip.
 Baseline ZIP SHA-256: de342586aef5cb0528bfd7f0c64d6c52f1cf6b61e224ba79ef3e5f1f118785f1

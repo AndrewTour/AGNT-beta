@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber} from './operating-system-data.js';
+import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
 let sequence=0;const id=()=>String(++sequence),today='2026-12-02';
 const base=normaliseListing({id:'house',createdBy:'a',createdDate:today,address:'49 The Crescent',vendorName:'Vendor',leadUid:'a',estimate:1100000,feeRate:2,splits:[{uid:'a',percent:60},{uid:'b',percent:40}]});
 assert.equal(validateListing(base,today),'');assert(validateListing({...base,estimate:Infinity},today).includes('valid'));
@@ -43,8 +43,8 @@ async function installWorker({missing='',corrupt=''}={}){
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.18-campaigns-beta').size,32);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.18-campaigns-beta'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.19-campaigns-beta').size,32);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.19-campaigns-beta'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'android/setup.html'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'campaign-walkthrough.js'}),/Asset request failed/);
@@ -221,3 +221,21 @@ const noActivity=ownerUpdate({...ownerBase,buyers:[],history:[],tasks:[]},ownerO
 assert.match(whatsapp(noActivity,'full'),/No new inspections or linked buyer calls/);
 assert.match(whatsapp(noActivity,'quick'),/No offers are recorded yet/);
 console.log('PASS WhatsApp summaries: number validation, three templates, connected vs attempted, amount coverage and no private notes');
+
+const callbackListing={...moveListing,buyers:[
+  {...evidenceBuyer,id:'new'}, {...evidenceBuyer,id:'mine'}, {...evidenceBuyer,id:'future'}, {...evidenceBuyer,id:'other'},
+  {...evidenceBuyer,id:'old',inspectedDate:'2026-11-01'},
+  {...evidenceBuyer,id:'handled',callbackAt:Date.parse('2026-12-06T00:00:00Z')},
+  {...evidenceBuyer,id:'dnc',contactId:'local-dnc',contactOwnerUid:'a'},
+  {...evidenceBuyer,id:'closed',status:'Not proceeding'}
+],tasks:[
+  {...recorded,id:'my-first',relatedBuyerId:'mine',dueDate:'2026-12-06'},
+  {...recorded,id:'my-second',relatedBuyerId:'mine',dueDate:'2026-12-07'},
+  {...recorded,id:'not-due',relatedBuyerId:'future',dueDate:'2026-12-09'},
+  {...recorded,id:'not-mine',relatedBuyerId:'other',assignedToUid:'b'}
+]};
+assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,excludedIds:new Set(['local-dnc'])}).map(r=>[r.buyerId,r.taskId]),[['mine','my-first'],['new','']]);
+assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,uid:'b'}).map(r=>r.buyerId),['other']);
+assert.deepEqual(inspectionFollowupQueue({...callbackListing,stage:'Sold'},opts),[]);
+assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,excludedBuyerIds:new Set(['new','mine','dnc'])}),[]);
+console.log('PASS callback run ordering, one per buyer, date/assignment/evidence and no-contact exclusions');
