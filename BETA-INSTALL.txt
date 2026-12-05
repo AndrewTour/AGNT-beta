@@ -1,3 +1,26 @@
+AGNT v2.30.10 | Stable People Rendering Beta
+Built only from AGNT-v2.30.9-Campaign-Settlement-Presets-Beta.zip.
+Baseline ZIP SHA-256: 292f93faea3668606da3d8e71f78e6be14b8b5677c25a42141a4cebd51b7e935
+Complete replacement; includes the previous performance, spacing, field-focus and settlement updates.
+
+What changed
+- People > All people now paints in place when entering from another tab or returning from a contact. Removed the workspace fade on tab entry and the sideways page transition on the way back, only when the Contacts list is visible. Tab tap feedback, contact detail animations and other screens were not changed.
+- The recording showed both row columns snap sideways together after Back. A browser fixture reproduced the 6px shift with the 165ms back transition before the change; the same path now has zero lateral movement. Follow-up and Last spoken are already in the row on first render, not loaded from a second request.
+- The approved row layout and text, search, A–Z, scroll return and offscreen-row optimisation are unchanged. No records or saved settings moved.
+
+Validation
+- Compared v2.30.9 and v2.30.10 in Chromium using 608 synthetic contacts. Tested tab entry, Back and tab revisit with light/dark mobile fixtures at 320, 390 and 430px and 4× CPU throttling in the updated build. All three arrivals had zero lateral shift and no list animation. Also checked rendered timing labels, A–Z jump, contact opening, Back at a scrolled position, search and navigation to Buyers.
+- Checked JavaScript modules, app-shell cache upgrade and offline reload, manifest/icons and complete ZIP integrity. The recording was from the field; the fix itself has not been tested on a physical iPhone or against live accounts.
+
+Changed files
+- app.js: narrow Contacts list motion exception and release marker.
+- index.html, runtime.js, service-worker.js, campaign-storage.js, operating-system.js, operating-system-data.js, operating-system-checks.mjs, prospecting-storage.js, gci-view.js: release/cache markers only.
+- BETA-INSTALL.txt: this debrief; previous release notes retained verbatim.
+
+No Firebase configuration, authentication, permissions, rules/paths/indexes, Apps Script, Android or GitHub Pages changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.9 | Campaign Settlement Presets Beta
 Built only from AGNT-v2.30.8-Orange-Field-Focus-Beta.zip.
 Baseline ZIP SHA-256: 9325868b8038aeeb1a7f85c4351d94ef758b098f25247e851fa540a1c2957b25
