@@ -368,3 +368,15 @@ html body #app #campaignWalkthrough :is(h2,p,small,span,button){text-transform:n
 #campaignWalkthrough .ct-primary{background:var(--ds-ink);color:var(--ds-canvas)}
 #campaignWalkthrough button:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
 #listingsView[data-campaign-practice] [data-tour-focus]{outline:2px solid var(--ds-accent);outline-offset:2px;border-radius:4px}
+
+/* Next Move is one flat row, not a new card or surface. */
+html body #app #listingsView button.os-next-move {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;min-height:52px;padding:9px 2px;text-align:left;border-radius:0;white-space:normal!important;
+  border-block:1px solid var(--ds-rule);color:var(--ds-ink);
+}
+#listingsView .os-next-move > span:first-child {display:grid;gap:2px;overflow-wrap:anywhere}
+#listingsView .os-next-move strong {font-size:13px;font-weight:650}
+#listingsView .os-next-move small {color:var(--ds-secondary);font-size:11px;font-weight:500}
+#listingsView .os-next-move > span:last-child {flex:none;color:var(--ds-accent);font-size:21px;line-height:1}
+#listingsView #osEditor[data-kind="buyer-call"] .os-checkbox-label {min-height:44px}

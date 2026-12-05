@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.30.13 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.14 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
@@ -113,4 +113,45 @@ export function buyerCallBrief(listing){
   const active = rows.filter(row=>row.active);
   return {rows, activeCount:active.length, highestOffer:Math.max(0,...active.map(row=>row.offer)),
     missingFollowups:active.filter(row=>row.engaged && !row.followup)};
+}
+
+// Next Move reads campaign evidence only. A suggestion never creates a task.
+const campaignDayFormat=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'});
+function campaignDay(at){
+  if(!Number.isFinite(at)||at<=0||at>8.64e15)return '';
+  const parts=Object.fromEntries(campaignDayFormat.formatToParts(at).map(({type,value})=>[type,value]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+}
+export function campaignNextMove(listing,{uid,today,excludedIds=new Set()}={}){
+  if(!uid||!validDate(today)||listing.archived||listing.importDraft||!['Listed','Live','Under Offer'].includes(listing.stage))return null;
+  const buyers=new Map(listing.buyers.filter(b=>b.id&&b.name&&!['Not proceeding','Successful buyer'].includes(b.status)&&!(b.contactOwnerUid===uid&&excludedIds.has(b.contactId))).map(b=>[b.id,b]));
+  if(!buyers.size)return null;
+  const open=new Set(),completed=new Map();
+  let task=null;
+  for(const t of listing.tasks){
+    if(!buyers.has(t.relatedBuyerId))continue;
+    if(t.status==='done'){
+      const date=campaignDay(t.completedAt);
+      if(date>(completed.get(t.relatedBuyerId)||''))completed.set(t.relatedBuyerId,date);
+    }else{
+      open.add(t.relatedBuyerId); // Respect an existing commitment even when it belongs to someone else.
+      if(t.kind==='Buyer'&&t.assignedToUid===uid&&t.id&&validDate(t.dueDate)&&(!task||t.dueDate<task.dueDate||t.dueDate===task.dueDate&&t.id<task.id))task=t;
+    }
+  }
+  const taskMove=task?{buyer:buyers.get(task.relatedBuyerId),task}:null;
+  if(task&&task.dueDate<=today)return taskMove;
+  // Unassigned opportunities go to the lead only. Associates see their assigned buyer follow-ups.
+  if(listing.leadUid!==uid)return taskMove;
+  const cutoff=addDays(today,-14);
+  let suggestion=null;
+  for(const buyer of buyers.values()){
+    if(open.has(buyer.id)||!/\d{6,}/.test(String(buyer.phone||'').replace(/\D/g,'')))continue;
+    let date=validDate(buyer.inspectedDate)&&buyer.inspectedDate<=today?buyer.inspectedDate:'';
+    for(const v of buyer.openHomeVisits||[])if(validDate(v.date)&&v.date<=today&&v.date>date)date=v.date;
+    if(date<cutoff||campaignDay(buyer.callbackAt)>=date||(completed.get(buyer.id)||'')>=date)continue;
+    const evidence=Number(buyer.offer)>0||buyer.madeOffer||buyer.status==='Offer received'?'Offer recorded':buyer.contractTaken?'Contract taken':buyer.status==='Contract requested'?'Contract requested':'';
+    const rank=evidence==='Offer recorded'?3:evidence==='Contract taken'?2:evidence?1:0;
+    if(!suggestion||rank>suggestion.rank||rank===suggestion.rank&&(date>suggestion.date||date===suggestion.date&&buyer.id<suggestion.buyer.id))suggestion={buyer,date,evidence,rank};
+  }
+  return suggestion||taskMove;
 }

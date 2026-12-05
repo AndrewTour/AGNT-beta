@@ -1,3 +1,32 @@
+AGNT v2.30.14 | Campaigns Next Move Beta
+Built exclusively from AGNT-v2.30.13-In-Place-Campaigns-Walkthrough-Beta.zip.
+Baseline ZIP SHA-256: 5c7bccb2b29dfe8e14e871382a18f8c936d9bceab627247dfc837ff4722bc708
+Complete replacement for the existing GitHub Pages workflow. Keep the android/ directory and both files in it in their original paths.
+
+What changed
+- One Next move row above Plan / People / Figures / History on eligible campaigns. It opens the exact buyer in the existing People tab. It never places a call by itself. Call explicitly or use Log outcome after reaching the buyer another way.
+- Your due and overdue linked buyer tasks take priority. Otherwise, campaign leads can see a suggestion for an active buyer with a dated inspection in the last 14 days and no newer or same-day campaign callback/completion. Recorded offers and contract activity help order those suggestions. A future assigned commitment appears with its date when nothing more pressing qualifies.
+- Open follow-ups suppress a fresh suggestion for that buyer, even if assigned to another agent. Next Move stays out of archived, draft, closed or blocked campaigns. No change to Today, campaign tabs, Quick Call or the one-time tour.
+- Save an outcome with an optional new dated follow-up, or explicitly keep, reschedule or complete the existing linked task. Rescheduling preserves its ID, assignment and instructions. An unanswered call cannot mark that task complete. Existing campaign history, storage, revision checks and sync are reused; opening Next Move performs no write.
+- Scoped mobile layout fixes: long evidence wraps in the flat row; the buyer outcome checkbox stays within the form. Date input is hidden and disabled unless Change date is selected.
+
+Validation
+- Chromium fixtures: 320, 390 and 430px in light/dark; right buyer and keyboard focus, outcome, task ID preserved on reschedule and completion, no extra tasks, validation, History and reload. No actual calls/messages were sent.
+- Existing in-place walkthrough passed at the same sizes. Existing archive, Campaigns, settlement, Schedule, manifest/icon and service-worker checks passed. Verified .13 to .14 app-shell upgrade and offline reopening in Chromium. Complete ZIP CRC, assets and files verified.
+- Not tested on a physical iPhone or with live Firebase. Suggestions use campaign evidence, not calls made outside AGNT or unrelated private reminders. Missing/stale inspection evidence does not produce a new suggestion.
+
+Changed files
+- operating-system.js: campaign row, navigation to buyer, outcome flow, existing-task controls and validation.
+- operating-system-data.js: deterministic evidence and prioritisation logic.
+- operating-system.css: flat row, safe text wrapping, and buyer outcome checkbox spacing.
+- operating-system-checks.mjs: Next Move regression cases and release assertions.
+- app.js, campaign-storage.js, campaign-walkthrough.js, gci-view.js, index.html, prospecting-storage.js, runtime.js, service-worker.js: release/cache marker changes only.
+- BETA-INSTALL.txt: this release debrief; existing notes retained unchanged.
+
+No changes required to Firebase configuration, authentication, rules, paths, indexes, permissions, Apps Script, Android files or GitHub Pages settings. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.13 | In-place Campaigns Walkthrough Beta
 Built only from AGNT-v2.30.12-Quick-Call-and-Campaigns-Polish-Beta.zip.
 Baseline ZIP SHA-256: d47693b4f715c4abdac161e3ff845647aaeb3bf0d9e5be10173ea942a45ec0a0
