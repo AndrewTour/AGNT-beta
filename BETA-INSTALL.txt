@@ -1,3 +1,47 @@
+AGNT v2.30.7 | Mobile Spacing Polish Beta
+Built only from AGNT-v2.30.6-Home-Navigation-Divider-Beta.zip.
+Baseline ZIP SHA-256: cd1e8fba85fc6297d3f0d5d89f52feb1a43d0df59c07b98b692f568a96d585b4
+Use this complete replacement directly. It includes the prior performance improvements and the Home navigation divider.
+
+What changed and why
+- Easier taps: the sync status dot stays visually 9 px, but opens its existing popover from a 44-by-44 px target. Performance Daily/Weekly and Campaign GCI period controls are at least 44 px wide, and the campaign task title is at least 44 px tall. Task edit/complete controls are not displaced into the title target. No routes, actions or statuses were removed.
+- Consistent editors: the matching Contact, Buyer, Seller Property, Campaign, Booking and Add Task controls use 8 px from label to field and 12 px between paired rows. Larger visual section breaks, validation messages, warnings, selected or conditional fields and existing field sizes are retained.
+- More of the first record: tightened the intro and control spacing in Contacts, Buyers, Sellers, Market Overview and MarketPulse. Sellers no longer runs empty-state headings into the help text. Existing search, counts, sorting, filters, A–Z, Back, disclosures and freshness warnings remain. Property and people record design is unchanged.
+- Home remains a fixed, no-scroll metric screen with the shared bottom divider. No stylesheet rules for metric geometry or tab placement changed.
+
+Validation
+- Compared 36 screens or panels at 320, 390 and 430px in light and dark with mocked Firebase. No document, active-view or measured panel horizontal overflow. Confirmed equivalent form gaps and identical Today metric/nav geometry. First fixture rows sit 14 px higher in Contacts, 31 px in Buyers, 71–72 px in Sellers, 26 px in Market Overview and 30 px in MarketPulse.
+- Checked 320x568 Home and historical day views; used edge taps to open the status popover, select Daily/Weekly and Campaign GCI periods, and open the intended campaign task without blocking adjacent actions. Tested Team and Solo status label layouts at the smaller width.
+- Existing Market evidence/filter and GCI goal retry checks; booking conditional inputs, assignment, outcome/save/return and campaign task routing; app-shell reload/retry, scoped worker upgrade and cached offline reopening; archive/campaign/schedule modules; JavaScript/import/assets, manifest/icons and full ZIP integrity passed.
+- Mocked browser only. No physical iPhone, live account, or production network tests.
+
+Changed files
+- design-cohesion.css: tap targets, supported form spacing and list introductions.
+- app.js, index.html, runtime.js, service-worker.js, operating-system.js, operating-system-checks.mjs, campaign-storage.js, prospecting-storage.js, gci-view.js: release markers only.
+- BETA-INSTALL.txt: this debrief; previous notes retained verbatim.
+
+No Firebase configuration, Firestore rules/paths/indexes, authentication, Apps Script, Android or GitHub Pages changes required. Nothing was deployed or pushed.
+
+AGNT v2.30.6 | Home Navigation Divider Beta
+Built only from AGNT-v2.30.5-Leaner-Performance-Beta.zip.
+Baseline ZIP SHA-256: f6542f0b9803cd0d6827fb6bcd5b69c70ea2893738c8ae0b81c9500e66b8b8ef
+This complete replacement includes the previous performance and startup changes.
+
+What changed
+- Home / Today now shows the shared thin line directly above the five bottom navigation tabs. Removed the Home-only CSS exception that suppressed that line. It uses the same placement, thickness, width and theme-specific colour as the other tabs.
+- No change to the navigation controls, layout structure, workflows, records or sync.
+
+Validation
+- Reproduced the previous zero-width Home border and the one-pixel People border. Verified that Home, People, Market, Campaigns and Performance use the matching full-width line in light and dark at 320, 390 and 430px in Chromium, with no overflow or reduced touch targets. Tested returning to Home.
+- Existing archive, Campaigns and Schedule modules, service-worker update and cached offline reopening, JS syntax, assets, manifest and full ZIP integrity checked. No physical iPhone or live account tested.
+
+Changed files
+- design-cohesion.css: removed the one rule suppressing the shared bottom navigation divider on Home.
+- index.html, app.js, runtime.js, service-worker.js, operating-system.js, operating-system-checks.mjs, campaign-storage.js, prospecting-storage.js, gci-view.js: release/cache markers only.
+- BETA-INSTALL.txt: this debrief, with previous release notes retained verbatim.
+
+No Firebase, auth, rules/paths/indexes, Apps Script, Android or GitHub Pages settings changes required. Nothing was deployed or pushed.
+
 AGNT v2.30.5 | Leaner Performance Beta
 Built only from AGNT-v2.30.4-Leaner-Startup-Beta.zip. This full replacement includes all v2.30.4 changes; do not install the two packages in sequence.
 Baseline ZIP SHA-256: e6e3ba99f94ca8dbe8bd3c2bfb53dcf42541cba524960ce37dcb760384482f32

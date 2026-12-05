@@ -76,7 +76,6 @@ html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate str
 html[data-theme] body #app #prospectDetail .contact-compact .seller-estimate small{font-size:11px!important;line-height:1.5!important;color:var(--ds-muted)!important}
 html[data-theme] body #app #todayView #knockingMetricCard{border-bottom:0!important}
 @media(max-width:350px){html[data-theme] body #app #prospectDetail .contact-compact .contact-tools-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
-html[data-theme] body #app:has(#todayView.active) .tabbar{border-top:0!important}
 html body #app #prospectDetail .contact-compact .prospect-profile-grid span{display:block!important;min-height:25px!important}
 
 /* Shared contact/buyer profile rhythm, v2.21.0. */
@@ -292,3 +291,66 @@ body:has(#app:not(.hidden) #listingsView.active[data-preparing-campaigns]):not(:
   }
 }
 @keyframes agnt-loading-cue {from{transform:translateX(-75%)}to{transform:translateX(75%)}}
+
+/* v2.30.7 — spacing audit: named controls, comparable editors and list introductions only. */
+html[data-theme] body #app .topbar .top-actions #todaySyncSlot{
+  flex:0 0 44px;width:44px;min-width:44px;height:36px;
+}
+html[data-theme] body #app #syncBadge{
+  --sync-dot:#d79a20;
+  --sync-halo:rgba(215,154,32,.13);
+  position:relative;display:grid;place-items:center;flex:none;
+  width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;
+  background:transparent!important;border:0!important;box-shadow:none!important;transform:none;
+}
+html[data-theme] body #app #syncBadge::after{
+  content:"";width:9px;height:9px;border-radius:50%;pointer-events:none;
+  background:var(--sync-dot);box-shadow:0 0 0 2px var(--sync-halo);
+}
+html[data-theme] body #app #syncBadge.live{--sync-dot:#18aa75;--sync-halo:rgba(24,170,117,.13)}
+html[data-theme] body #app #syncBadge.saving{--sync-dot:#0b63f3;--sync-halo:rgba(11,99,243,.13)}
+html[data-theme] body #app #syncBadge.offline{--sync-dot:#9aa1ad;--sync-halo:rgba(154,161,173,.14)}
+html[data-theme] body #app #syncBadge.error{--sync-dot:#d83c54;--sync-halo:rgba(216,60,84,.13)}
+html[data-theme] body #app #syncBadge:focus-visible{outline:2px solid var(--ds-focus);outline-offset:-4px}
+html[data-theme] body #app .leaderboard-period-bar .leaderboard-mode-tabs button{
+  min-width:44px!important;justify-content:center;text-align:center;
+}
+html[data-theme] body #app #listingsView .gci-segments button{min-width:44px!important}
+html[data-theme] body #app #listingsView .os-task-row .os-task-title{min-height:44px!important;padding-block:4px!important}
+
+/* Keep existing section boundaries and conditional fields; align just the recurring label and row gaps. */
+html[data-theme] body{--agnt-label-gap:8px;--agnt-field-row-gap:12px}
+html[data-theme] body #app #prospectDetail :is(#prospectEditor,#buyerEditor,#sellerPropertyEditor,#prospectLogForm,#buyerPurchaseForm),
+html[data-theme] body #app #listingsView #osEditor,
+html[data-theme] body #taskForm{gap:var(--agnt-field-row-gap)!important}
+html[data-theme] body :is(#appointmentForm,#taskForm,#osEditor,#buyerCallLogForm,#outcomeModal .outcome-sheet,#appointmentAssignmentModal .appointment-assignment-card,.buyer-followup-sheet,.buyer-match-outcome-sheet) label:not(.auction-toggle):not(.os-checkbox-label){
+  gap:var(--agnt-label-gap)!important;
+}
+html[data-theme] body #app #listingsView #osEditor .os-form-grid,
+html[data-theme] body #app #prospectDetail :is(.prospect-form-grid,.buyer-config-grid:not(.hidden)),
+html[data-theme] body #app #appointmentForm .appointment-schedule,
+html[data-theme] body #taskForm .task-schedule-grid{gap:var(--agnt-field-row-gap)!important}
+html[data-theme] body #app #appointmentForm:is(#appointmentForm)>:is(label,.appointment-schedule){margin-bottom:var(--agnt-field-row-gap)!important}
+html[data-theme] body #app #appointmentForm .appointment-types{margin:0 0 var(--agnt-field-row-gap)!important}
+html[data-theme] body #app #prospectDetail .buyer-editor-section{padding-block:var(--agnt-section-gap)!important}
+
+/* More of the first record, not a redesign: preserve filters, status, explanations and the row layouts. */
+html[data-theme] body #app #prospectorContactsPanel .contacts-head{padding:8px 0!important;gap:8px!important}
+html[data-theme] body #app :is(#prospectorBuyersPanel,#prospectorPipelinePanel) :is(.buyer-work-summary,.pipeline-overview){padding:8px 0 12px!important}
+html[data-theme] body #app :is(#prospectorBuyersPanel,#prospectorPipelinePanel) :is(.buyer-summary-head,.pipeline-overview-head){gap:12px!important}
+html[data-theme] body #app :is(#prospectorBuyersPanel,#prospectorPipelinePanel) :is(.buyer-work-summary h2,.pipeline-overview-head h3){margin:3px 0 4px!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-work-summary dl{margin-top:8px!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-quick-filters{gap:16px!important;padding-top:4px!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-results-head{padding-bottom:4px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-next-steps{margin:8px 0!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-controls{padding:4px 0 8px!important;gap:4px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-temperature-filter{gap:16px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-timeframe{padding-top:12px!important}
+html[data-theme] body #app #prospectorPipelinePanel .pipeline-empty{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;padding:4px 0 8px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-signal,.market-review-panel){padding:8px 0!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-signal-head,.market-review-head){margin-bottom:8px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-overview-title,.market-review-head h3){margin-bottom:6px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-market-counts,.market-review-counts){padding-block:4px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-tabs,.market-review-filters){margin-block:6px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-pulse-data-panel{gap:8px!important}
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #backFromMarketPulseData{margin-bottom:4px!important}
