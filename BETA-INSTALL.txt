@@ -1,3 +1,132 @@
+AGNT v2.30.1 | Quiet Loading Cue Beta
+Built only from AGNT-v2.30.0-Scalable-Campaign-Storage-Beta.zip.
+Baseline ZIP SHA-256: a91bb26d6f163e51285807499fe8fd91303e7b21c00b4a6d0310e162cb6d01f3
+
+What changes on screen
+- A thin orange line uses the existing app status-bar surface after 500 ms of genuine startup waiting. It clears when AGNT is usable or shows its existing error/retry state.
+- The same cue is available during the first migration of an existing Campaigns cache if Campaigns is the active screen and the migration has lasted 500 ms. The screen says “Preparing Campaigns…”. Leaving Campaigns hides the cue without interrupting the migration; completion or failure removes it. It never represents a made-up percentage.
+- Normal tab changes, Save & Next, ordinary Campaign saves and background Firebase sync do not trigger it. No controls are covered, no space is added to the layout, and Reduce Motion shows a static cue instead of a sweep. The actual iPhone system status bar is not changed.
+
+Validation
+- Local Chromium browser fixtures: fast startup without a cue, slow startup with a cue, startup error removes the cue and keeps Retry, Reduce Motion at 320px, visible/hidden behaviour when leaving and returning to a slow Campaigns migration, a failed migration preserving its original data and existing Retry, and immediate Save & Next during pending device/cloud saves.
+- Existing IndexedDB migration and recovery, archive/schedule checks, service worker upgrade from v2.30.0, offline app shell, syntax, assets, icons, cache versions and ZIP integrity verified. No physical iPhone or live account was used.
+
+Changed files
+- runtime.js: startup threshold and ready/error cleanup.
+- campaign-storage.js: signals actual legacy migration only.
+- operating-system.js: Campaigns migration cue and accessible status label.
+- design-cohesion.css: orange indicator on the existing status surface, including Reduce Motion.
+- app.js, index.html, service-worker.js, operating-system-checks.mjs, prospecting-storage.js: release/cache markers only.
+- BETA-INSTALL.txt: this debrief and previous release notes.
+
+No Firebase, authentication, rules, Apps Script, Android or GitHub Pages settings changes. Nothing deployed or pushed.
+
+--- Previous release notes ---
+
+AGNT v2.30.0 | Scalable Campaign Storage Beta
+Built only from AGNT-v2.29.2-Campaign-Review-Quota-Fix-Beta.zip.
+Baseline ZIP SHA-256: c2a1549cb7f038a0d49afcb459b9cd27322e997bbeca05b7e6b6e1181c70270c
+
+What changed
+- Campaigns and campaign drafts/queued edits no longer share one large localStorage entry. Each campaign and each queued edit has its own IndexedDB record; draft and view state are stored separately. One edit adds one queued record without rewriting the cached workspace. A small, temporary form-only journal protects an immediate reload during a draft write; it does not include campaign history. Cloud snapshots update changed local rows, and confirmed receipt plus outbox retirement are committed together. The existing cloud write/revision checks and conflict recovery still apply.
+- Existing Campaigns records, drafts, settings and outbox entries migrate by account and workspace. AGNT keeps a copy of the original migration data, checks the migrated contents by reading them back, then frees the old localStorage entry only when it still matches the verified original. A failed or interrupted migration leaves the original untouched. Failed device storage does not silently mark an edit as saved.
+- The targeted online fallback for Mark review complete/Reopen review is retained if the new store cannot accept that change. It still does not jump ahead of a pending edit for that campaign.
+
+Usability and rollout
+- No new screens, controls, sign-in, settings or daily steps. On first open, a larger workspace may briefly show Connecting while its local copy moves. Campaign saves show completion after the local transaction, as before; Firebase sync happens separately. Prospecting Save & Next still goes straight to the next contact. If the device cannot open Campaigns storage, cloud data can load but edits pause until storage can be reopened; the screen provides a retry.
+- The new cache and outbox are not read by older AGNT builds. Before rolling back, sync queued work and finish or retain any unfinished draft. Do not clear site data to move between versions. This release changes device storage only; it does not add a new offline mode.
+- The aggregate device cache is no longer limited by one localStorage entry. Browser storage still is not unlimited. The existing Firestore campaign document and its per-campaign limits remain unchanged. Separating long-lived visits, task and conversation data in the cloud needs a separate, compatible migration for existing campaigns and the import pipeline.
+
+Validation
+- Real local Chromium IndexedDB, no live account: stored and reopened more than 9 MB of test campaign data (321 rows), with writes to the old key blocked. A single edit added one outbox row. Forced interruption during migration left the exact legacy cache intact; the next attempt retained the unfinished draft, navigation position, pending and blocked operations. Tested stale revisions, quota rejection, user/team isolation, interrupted draft recovery and durable outbox receipt.
+- Browser tests with mocked Firebase: campaign draft/editor reload, archive/restore, imports, completion/reopen review (including the online fallback under injected IndexedDB quota), queued team edit recovered after reload and published once after reconnect, Schedule/booking and immediate Prospecting Save & Next. Mobile layout checks at 320/390/430px in light and dark, worker upgrade and offline shell reload, archive module tests and full ZIP integrity. No physical iPhone or live account used.
+- A parallel worker check initially timed out attaching the older baseline worker; a clean navigation retry completed the upgrade and offline reload.
+
+Changed files
+- campaign-storage.js: new scoped IndexedDB records, outbox, view/draft storage and verified legacy migration.
+- operating-system.js: storage integration, per-record cache updates, durable queue receipts, conflict/restore and existing UI wiring.
+- app.js: storage-aware workflow return and background campaign-note saving without blocking Prospecting, release marker.
+- service-worker.js, operating-system-checks.mjs: include and validate the new storage module in the app shell and update release version.
+- index.html, runtime.js, prospecting-storage.js: release markers only.
+- BETA-INSTALL.txt: this debrief with previous notes retained.
+
+No Firebase Console, authentication, Firestore paths/rules/indexes, Apps Script, Android or GitHub Pages settings changes are required. Nothing was deployed or pushed.
+
+--- Previous release notes ---
+
+AGNT v2.29.2 | Campaign Review Quota Fix Beta
+Built only from AGNT-v2.29.1-Immediate-Save-and-Next-Beta.zip.
+Baseline ZIP SHA-256: cf5f70a3183dab6d154d90172258616f65b59681db310c681fb6742d55aa98c8
+
+Cause and fix
+- Campaigns caches the workspace and persists each pending edit in the same device storage entry before publishing it. When the browser rejects that write because its local quota is full, Mark review complete (and Reopen review) used to display “The quota has been exceeded” without contacting Firebase.
+- Under that specific storage error, only the review action can fall back to one cloud transaction on the existing campaign document. The app checks the campaign revision and eligibility, applies the existing validation and does not show completion before the cloud confirms. The update changes only review fields, the existing audit trail and standard revision metadata. Team and Solo still use their original paths and permissions.
+- The fallback never clears local storage, evicts campaign history, or skips over prior pending edits for that campaign. If offline, denied, or stale, the app explains why the review did not change. Other campaign edits still use their original device-first path. A review saved directly to cloud may remain stale in an older device cache while offline until it can refresh.
+- Open Campaigns → the same campaign → Mark review complete, while connected. The fallback changes review status only; it does not submit the form fields (Save campaign remains separate). Save & Next in Prospecting is unchanged and remains non-blocking.
+
+Validation
+- Reproduced the exact popup in v2.29.1 by forcing the workspace storage write to throw a browser quota error on the real editor action. No cloud transaction occurred.
+- Browser fixtures for Solo and Team confirmed Mark review complete and Reopen review under quota, in-flight duplicate-tap protection, only review/audit fields written, revision enforcement, and unchanged local cache including a separate unsynced campaign edit. Offline, permission-denied, conflicting revision and same-campaign pending-edit cases did not mark the review. Existing campaign archive/draft/import and module regressions, mobile layouts, v2.29.1 → v2.29.2 worker upgrade/offline shell, assets, version markers and the full ZIP were checked. Firebase was mocked; no live account or physical iPhone was modified or tested.
+
+Changed files
+- operating-system.js: quota-aware review completion/reopen, existing-validation cloud fallback and readable failure messages.
+- service-worker.js: release marker and validation of the updated Campaigns module before worker activation.
+- app.js, index.html, runtime.js, prospecting-storage.js, operating-system-checks.mjs: release markers only.
+- BETA-INSTALL.txt: debrief and previous notes.
+
+No Firebase Console, authentication, Firestore rules/paths/indexes, Apps Script, Android or GitHub Pages settings changes. Nothing deployed or pushed.
+
+--- Previous release notes ---
+
+AGNT v2.29.1 | Immediate Save & Next Beta
+Built only from AGNT-v2.29.0-Faster-Outcome-Handoff-Beta.zip.
+Baseline ZIP SHA-256: bf004aacdbf6ef7134dbda5dba9723b2a8d4ec282b2dd0d9fa86206936433a86
+
+Save & Next is intentionally non-blocking. The prior v2.29.0 release accidentally made the workflow wait for the device archive checkpoint. This update starts the existing saves, then immediately opens the next contact without awaiting IndexedDB or Firebase. Earlier release notes below are retained for history; their device-wait and in-form Retry save behaviour no longer apply to this workflow.
+
+The same form cannot submit twice. Day metrics, follow-ups, campaign logging and archive data follow their existing persistence paths. Cloud snapshot preparation still runs outside the Save tap, and the app does not redraw hidden Today or Schedule views on this path. Background checkpoint recovery, sync retry and failure notices remain in place. The next card is not proof that the save has finished. The Hotspotting SMS choice and the separate booking flow still behave as before.
+
+Validation: tested the actual browser form with a deliberately held device checkpoint and mocked Firebase failure. The next contact appeared before the held checkpoint completed, and the background retry kept one outcome and one set of metrics/follow-up. Also checked a forced real IndexedDB transaction abort, the failure notice and recovery on a subsequent checkpoint, repeated submissions, the Hotspotting choice, booking routing and narrow mobile layouts. Existing archive/schedule/app-shell checks, v2.29.0 → v2.29.1 worker upgrade and offline shell reload, syntax, imports, manifest, icons and the full ZIP were verified. No live Firebase account or physical iPhone testing.
+
+Changed files
+- app.js: remove the outcome checkpoint wait; keep duplicate-submit guard and background warnings.
+- index.html, runtime.js, service-worker.js, operating-system-checks.mjs: release/cache markers.
+- prospecting-storage.js: release marker only.
+- BETA-INSTALL.txt: debrief and unchanged previous release notes.
+
+No Firebase Console, auth, Firestore rules/paths, Apps Script, Android or GitHub Pages settings changes. Nothing deployed or pushed.
+
+--- Previous release notes ---
+
+AGNT v2.29.0 | Faster Outcome Handoff Beta
+Built only from AGNT-v2.28.0-Faster-Metric-Taps-Beta.zip.
+Baseline ZIP SHA-256: 8719e7e7cfe06324a74444cab24f7d3a877fc61e6b94a4b430b19ae8f3d63b66
+
+What to check
+Open a seller prospecting session, choose Log Outcome, add a note and follow-up, then tap Save & Next. The form acknowledges the tap with Saving…, and the session moves to the next contact once the device checkpoints have completed. It does not wait for Firebase to acknowledge the write. Use the same workflow from the contact profile and from Follow-ups. The Hotspotting SMS decision and the separate Appointment booked handoff stay in their existing places.
+
+What changed and why
+- The cloud queue records a revision and waits to prepare the full prospecting snapshot at flush time. Previously it built, normalised and compacted a full snapshot during the Save tap, then discarded that first copy and rebuilt it in the background. The flush still uses current data after any required server merge, compares signatures, observes retention and uses the existing archive publication and retry logic.
+- Logging one outcome updates that interaction directly, reuses the v2.28 day-checkpoint encoding for metric credit, and skips repainting hidden Today and Schedule UI. Those screens still refresh through their normal entry paths.
+- The form locks the submitted values while the app confirms the existing local day/archive checkpoints. A device failure leaves the submitted note and follow-up visible, with Retry save. Retry reuses the same staged interaction, metric events, follow-up and any campaign logging rather than running that outcome a second time. Cloud sync failures still report and retry; the notice doesn't claim a confirmed device save while it is pending or has failed.
+- A late save can update its own session position, but cannot switch the visible screen or advance a different session/account. On return the app does not restore a completed, locked form. No new offline feature or data schema.
+
+Validation
+- Throttled local Chromium, mocked Firebase, 1,000 contacts, 5,000 interactions and 730 days: synchronous work in four Save taps dropped from a median of about 350 ms to 81 ms. Each tap previously built one full cloud snapshot and ran one hidden Today update; the new tap path does neither. This measures the submit handler, not total wait for the next contact, live Firebase, or a physical iPhone.
+- Verified repeat submit prevention, exact call/connect credit, a single outcome and follow-up date, saved session position, and readable values after an IndexedDB checkpoint. Passed forced IndexedDB abort, local day-storage failure, mock Firebase write failure and retry, returning to the correct next contact after leaving, account switching during save, the Hotspotting SMS decision, and Appointment booked without premature logging.
+- Passed outcome flows at 320/390/430px in light and dark, existing browser regressions for Schedule and booking/return, Campaigns, Market and GCI, and module regressions for archive integrity and conflict handling. Browser service worker upgrade from v2.28.0, offline shell reload, syntax, imports, manifest, icons, cache markers and full ZIP CRC checked. No live account or physical device testing.
+- The device day record and prospecting archive remain separate existing stores, not a new cross-store transaction. App closure during an unconfirmed save is not guaranteed; AGNT keeps its existing recovery and retry safeguards.
+
+Changed files
+- app.js: deferred cloud snapshot preparation, targeted metric persistence, durable outcome handoff and retry guards, release marker.
+- index.html, runtime.js, service-worker.js, operating-system-checks.mjs: release and cache markers.
+- prospecting-storage.js: release marker only.
+- BETA-INSTALL.txt: this debrief and previous release notes.
+
+No Firebase Console, authentication, rules, paths/indexes, Apps Script, Android files or GitHub Pages settings changes are required. Nothing was deployed or pushed.
+
+--- Previous release notes ---
+
 AGNT v2.28.0 | Faster Metric Taps Beta
 Built only from AGNT-v2.27.0-Leaner-Background-Sync-Beta.zip.
 Baseline ZIP SHA-256: e04808d43cb44c7c678ab57a06eb8f43abf70fba429cc5b4248e926ce341900f

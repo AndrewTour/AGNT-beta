@@ -272,3 +272,23 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .my-mark
     content-visibility:auto;contain-intrinsic-block-size:auto 84px;
   }
 }
+
+
+/* Reuse the app's safe-area surface only for a genuine, delayed wait. */
+body:has(#bootGate[data-startup-loading]:not(.hidden):not([aria-hidden="true"])) #statusBarSurface::before,
+body:has(#app:not(.hidden) #listingsView.active[data-preparing-campaigns]):not(:has(#bootGate:not(.hidden):not([aria-hidden="true"]))) #statusBarSurface::before {
+  content:"";position:absolute;top:100%;inset-inline:0;height:2px;
+  background:var(--ds-accent,#d05832);opacity:.2;
+}
+body:has(#bootGate[data-startup-loading]:not(.hidden):not([aria-hidden="true"])) #statusBarSurface::after,
+body:has(#app:not(.hidden) #listingsView.active[data-preparing-campaigns]):not(:has(#bootGate:not(.hidden):not([aria-hidden="true"]))) #statusBarSurface::after {
+  content:"";position:absolute;top:100%;left:30%;width:40%;height:2px;
+  background:var(--ds-accent,#d05832);
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:has(#bootGate[data-startup-loading]:not(.hidden):not([aria-hidden="true"])) #statusBarSurface::after,
+  body:has(#app:not(.hidden) #listingsView.active[data-preparing-campaigns]):not(:has(#bootGate:not(.hidden):not([aria-hidden="true"]))) #statusBarSurface::after {
+    animation:agnt-loading-cue 1.35s ease-in-out infinite alternate;
+  }
+}
+@keyframes agnt-loading-cue {from{transform:translateX(-75%)}to{transform:translateX(75%)}}

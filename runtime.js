@@ -1,7 +1,7 @@
 /* AGNT OS 2.0.0: independent startup protection; no authentication or data access. */
 (()=>{
   'use strict';
-  const version='2.28.0',key='agnt:runtime-events-v1',boot=Date.now().toString(36);
+  const version='2.30.1',key='agnt:runtime-events-v1',boot=Date.now().toString(36);
   const codes=new Set(['Error','TypeError','ReferenceError','RangeError','SyntaxError','SecurityError','QuotaExceededError','AbortError','permission-denied','unavailable','failed-precondition','resource-exhausted','aborted','deadline-exceeded','unauthenticated','invalid-argument']);
   const events=new Set(['boot','ready','hidden','visible','pagehide','pageshow','pageshow-restored','online','offline','runtime-error','promise-error','module-error','startup-timeout','storage-error','render-error','worker-change','navigation-start','navigation-ready','prospecting-sync-error']);
   let rows=[],timer=null,ready=false,navigation='';
@@ -16,7 +16,10 @@
   }
   const gate=document.getElementById('bootGate'),status=document.getElementById('bootStatus'),retry=document.getElementById('bootRetry');
   function startupVisible(){return !ready&&gate&&!gate.classList.contains('hidden')&&gate.getAttribute('aria-hidden')!=='true'}
+  const loadingCue=setTimeout(()=>{if(startupVisible())gate.setAttribute('data-startup-loading','');},500);
+  function stopLoadingCue(){clearTimeout(loadingCue);gate?.removeAttribute('data-startup-loading');}
   function startupMessage(message){
+    stopLoadingCue();
     if(!startupVisible())return;
     if(status)status.textContent=message;
     if(retry)retry.hidden=false;
@@ -27,7 +30,7 @@
     window.location.reload();
   });
   const watchdog=setTimeout(()=>{if(!ready){record('startup-timeout');startupMessage('Loading is taking longer than expected. Check your connection.')}},12000);
-  window.agntRuntime={record,ready(){if(ready)return;ready=true;if(retry)retry.hidden=true;clearTimeout(watchdog);record('ready')},export(){return JSON.stringify(rows,null,2)}};
+  window.agntRuntime={record,ready(){if(ready)return;ready=true;stopLoadingCue();if(retry)retry.hidden=true;clearTimeout(watchdog);record('ready')},export(){return JSON.stringify(rows,null,2)}};
   record('boot');flush();
   window.addEventListener('error',event=>{
     if(event.target?.tagName==='SCRIPT'){clearTimeout(watchdog);record('module-error');startupMessage('AGNT could not load. Check your connection and try again.')}

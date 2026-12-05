@@ -1,3 +1,5 @@
+// AGNT Campaign workspace 2.30.1
+import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
 import {gciDashboard} from './gci-view.js';
@@ -8,6 +10,8 @@ const dollars=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',
 const dateLabel=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'Not set';
 export function createOperatingSystem(env){
   let context=null,key='',generation=0,unsubscribe=null,records=[],outbox=[],ready=false,denied=false,message='',busy=false,retryTimer=0;
+  const reviewCloudWrites=new Set(),editLocks=new Set();
+  let storage=null,storageOpening=null,storageIssue='',savedView='',savedDraft,placeWrite=0,loadingRoute=null,loadingVisit=false;
   let expanded=new Set(),listScroll=0,resumeScroll=0,searchOpen=false,gciView='team',gciAgent='';
   let contactEntryId='',todayTeam=false,returnToday=false,todayScroll=0,planPreferences={};
   let page='listings',selected='',detailTab='overview',editor=null,viewDraft=null,search='',stage='All',chaseDue=false,mine=false,period='fy',resume=false,restorePending=false;
@@ -18,74 +22,245 @@ export function createOperatingSystem(env){
   const members=()=>{const list=env.members().map(m=>({uid:m.uid,name:m.name||m.email?.split('@')[0]||'Agent'}));if(context&&!list.some(m=>m.uid===context.uid))list.push({uid:context.uid,name:env.name()});return list};
   const name=uid=>members().find(m=>m.uid===uid)?.name||(uid?'Former team member':'Unassigned');
   const ref=id=>context.mode==='team'?doc(env.db(),'teams',context.scope,'listings',id):doc(env.db(),'users',context.uid,'listings',id);
-  function persist(nextRecords=records,nextOutbox=outbox){
-    const payload={planPreferences,todayTeam,returnToday,todayScroll,search,chaseDue,taskGroups:[...expanded].filter(k=>k.startsWith('property:')||k.startsWith('today:')),gciView,gciAgent,searchOpen,records:nextRecords,outbox:nextOutbox,page,selected,detailTab,viewDraft,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
-    localStorage.setItem(key,JSON.stringify(payload));
+  function savePlace(){
+    if(!storage)return;
+    const value={planPreferences,todayTeam,returnToday,todayScroll,search,chaseDue,taskGroups:[...expanded].filter(k=>k.startsWith('property:')||k.startsWith('today:')),gciView,gciAgent,searchOpen,page,selected,detailTab,resume,stage,mine,period,listScroll,scrollTop:root()?.scrollTop||0};
+    const encoded=JSON.stringify(value),patch={};
+    if(encoded!==savedView)patch.view=value;
+    if(viewDraft!==savedDraft)patch.draft=viewDraft;
+    if(!Object.keys(patch).length)return;
+    savedView=encoded;savedDraft=viewDraft;
+    const token=generation,write=++placeWrite,shadowKey=key+':draft-handoff';
+    let shadow=null;
+    if(patch.draft!==undefined){
+      // A tiny, temporary form-only journal covers a reload between keystroke
+      // and the IndexedDB transaction. It never stores the campaign history.
+      const {base,propertyMatches,...form}=patch.draft||{};
+      const entry=patch.draft?{id:newId(),form,baseRevision:base?.revision??null}:{id:newId(),form:null};
+      try{const raw=JSON.stringify(entry);if(raw.length<=48000){localStorage.setItem(shadowKey,raw);shadow=raw;}}catch{}
+    }
+    storage.modify(patch).then(()=>{
+      if(shadow!==null)try{if(localStorage.getItem(shadowKey)===shadow)localStorage.removeItem(shadowKey);}catch{}
+    }).catch(()=>{
+      if(!same(token)||write!==placeWrite)return;
+      savedView='';savedDraft=undefined;
+      if(!storageIssue)env.toast('Campaign draft or position could not be saved on this device.');
+      storageIssue='Campaign device storage needs attention. Keep AGNT open and retry the save.';
+      render();
+    });
   }
-  function savePlace(){if(!context)return;try{persist()}catch{env.toast('Workspace state could not be saved on this device.')}}
+  let campaignLoadingTimer=null;
+  function stopCampaignLoading(){
+    clearTimeout(campaignLoadingTimer);campaignLoadingTimer=null;
+    root()?.removeAttribute('data-preparing-campaigns');
+  }
+  function startCampaignLoading(token){
+    stopCampaignLoading();
+    campaignLoadingTimer=setTimeout(()=>{
+      campaignLoadingTimer=null;
+      if(!same(token)||!storageOpening)return;
+      root()?.setAttribute('data-preparing-campaigns','');
+      render();
+    },500);
+  }
   function stop(){
-    planPreferences={};todayTeam=false;returnToday=false;todayScroll=0;contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
+    stopCampaignLoading();
+    storage=null;storageOpening=null;loadingRoute=null;loadingVisit=false;storageIssue='';savedView='';savedDraft=undefined;placeWrite++;
+    editLocks.clear();reviewCloudWrites.clear();planPreferences={};todayTeam=false;returnToday=false;todayScroll=0;contactEntryId='';generation++;unsubscribe?.();unsubscribe=null;clearTimeout(retryTimer);retryTimer=0;context=null;key='';expanded.clear();listScroll=resumeScroll=0;chaseDue=false;searchOpen=false;gciView='team';gciAgent='';env.goals?.stop();records=[];outbox=[];ready=false;denied=false;busy=false;message='';editor=null;viewDraft=null;selected='';page='listings';resume=false;restorePending=false;
     if(root())root().replaceChildren();const schedule=document.getElementById('osSchedule');if(schedule){schedule.replaceChildren();schedule.hidden=true;}
   }
-  function syncContext(){
-    const c=env.context();const scope=c.mode==='team'?c.teamId:c.mode==='solo'?'solo':'';
-    if(!c.uid||c.uid==='local'||!scope||!env.db()){if(context)stop();return}
-    const nextKey='agnt:os:v1:'+c.uid+':'+scope;if(nextKey===key){env.goals?.syncContext();return;}
-    stop();env.goals?.syncContext();context={uid:c.uid,scope,mode:c.mode};key=nextKey;const token=generation;
-    try{const cached=JSON.parse(localStorage.getItem(key)||'null');if(cached){planPreferences=cached.planPreferences&&typeof cached.planPreferences==='object'?cached.planPreferences:{};todayTeam=!!cached.todayTeam;returnToday=!!cached.returnToday;todayScroll=Number(cached.todayScroll)||0;search=typeof cached.search==='string'?cached.search:'';chaseDue=!!cached.chaseDue;expanded=new Set((cached.taskGroups||[]).filter(k=>typeof k==='string'&&(k.startsWith('property:')||k.startsWith('today:'))));gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;records=(cached.records||[]).map(normaliseListing);outbox=(cached.outbox||[]).filter(op=>op.ownerUid===c.uid&&op.scope===scope);page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=cached.viewDraft||null;stage=cached.stage==='Active'?'All':cached.stage||'All';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);}}
-    catch{message='Workspace cache could not be read. Cloud records will load; do not clear app data if you have unsynced work.'}
+  function applyCachedWorkspace(c,scope,{view:cached,draft,records:stored,outbox:queued}){
+    records=stored.map(normaliseListing);outbox=queued.filter(op=>op.ownerUid===c.uid&&op.scope===scope);
+    if(!cached)return;
+    let recoveredDraft=draft;
+    try{
+      const text=localStorage.getItem(key+':draft-handoff'),journal=text?JSON.parse(text):undefined;
+      if(journal?.form===null)recoveredDraft=null;
+      else if(journal?.form&&typeof journal.form.kind==='string'){
+        const find=journal.form.listingId;
+        const base=[draft?.base,...outbox.map(op=>op.record),...records].find(l=>l?.id===find&&l.revision===journal.baseRevision);
+        if(journal.baseRevision===null||base)recoveredDraft={...journal.form,base:base||null};
+      }
+    }catch{}
+    planPreferences=cached.planPreferences&&typeof cached.planPreferences==='object'?cached.planPreferences:{};todayTeam=!!cached.todayTeam;returnToday=!!cached.returnToday;todayScroll=Number(cached.todayScroll)||0;search=typeof cached.search==='string'?cached.search:'';chaseDue=!!cached.chaseDue;expanded=new Set((cached.taskGroups||[]).filter(k=>typeof k==='string'&&(k.startsWith('property:')||k.startsWith('today:'))));gciView=cached.gciView==='individual'?'individual':'team';gciAgent=cached.gciAgent||c.uid;searchOpen=!!cached.searchOpen;page=['listings','chase','gci'].includes(cached.page)?cached.page:'listings';selected=cached.selected||'';detailTab=cached.detailTab||'overview';viewDraft=recoveredDraft||null;savedDraft=draft||null;stage=cached.stage==='Active'?'All':cached.stage||'All';mine=Boolean(cached.mine);period=cached.period||'fy';resume=Boolean(cached.resume);restorePending=resume;listScroll=Math.max(0,Number(cached.listScroll)||0);resumeScroll=Math.max(0,Number(cached.scrollTop)||0);
+    if(viewDraft!==savedDraft)savePlace();
+  }
+  function subscribeCampaigns(c,scope,token){
     const collectionRef=c.mode==='team'?collection(env.db(),'teams',scope,'listings'):collection(env.db(),'users',c.uid,'listings');
+    let confirmedSnapshot=false;
     unsubscribe=onSnapshot(collectionRef,{includeMetadataChanges:true},snap=>{
       if(!same(token))return;
-      if(ready&&!denied&&typeof snap.docChanges==='function'&&snap.docChanges().length===0){flush();return;}
-      records=snap.docs.map(d=>normaliseListing({...d.data(),id:d.id}));ready=true;denied=false;
-      try{persist()}catch{message='Cloud records loaded. Device storage is full; new edits cannot be saved until space is available.'}
+      const changes=typeof snap.docChanges==='function'?snap.docChanges():null;
+      const fromCache=snap.metadata?.fromCache===true||snap.metadata?.hasPendingWrites===true;
+      const full=!ready||denied||!changes||(!fromCache&&!confirmedSnapshot);
+      if(!full&&changes.length===0){flush();return;}
+      if(!fromCache)confirmedSnapshot=true;
+      const before=new Map(records.map(r=>[r.id,r])),next=new Map(before),changed=[],removed=[];
+      if(full){
+        const seen=new Set(snap.docs.map(doc=>doc.id));
+        if(!fromCache)for(const id of next.keys())if(!seen.has(id)){next.delete(id);removed.push(id);}
+      }
+      for(const change of full?snap.docs.map(doc=>({type:'added',doc})):changes){
+        const id=change.doc.id,prior=before.get(id);
+        if(change.type==='removed'){if(!fromCache&&next.delete(id))removed.push(id);continue;}
+        const listing=normaliseListing({...change.doc.data(),id});
+        if(prior&&(prior.revision>listing.revision||JSON.stringify(prior)===JSON.stringify(listing)))continue;
+        next.set(id,listing);changed.push(listing);
+      }
+      records=[...next.values()];ready=true;denied=false;message='';
+      storage?.modify({records:changed,removeRecords:removed}).catch(()=>{
+        if(!same(token))return;storageIssue='Cloud campaigns loaded. The device cache could not update.';render();
+      });
       render();renderSchedule();env.scheduleChanged?.();flush();
-    },error=>{if(!same(token))return;ready=true;denied=error.code==='permission-denied';message=denied?'Listing access is unavailable. Apply the campaign sharing rules included in this release, or ask your team owner to check membership.':'Listing sync is unavailable. Saved work remains on this device.';render();renderSchedule()});
-    renderSchedule();flush();
+    },error=>{if(!same(token))return;ready=true;denied=error.code==='permission-denied';message=denied?'Listing access is unavailable. Check team membership and campaign permissions.':'Listing sync is unavailable. Saved work remains on this device.';render();renderSchedule()});
   }
-  function status(){return denied?message:!navigator.onLine?'Offline · changes saved on this device':outbox.some(o=>o.state==='blocked')?'Some changes need review':outbox.length?`${outbox.length} change${outbox.length===1?'':'s'} waiting to sync`:!ready?'Connecting to campaigns…':message||'Campaigns up to date'}
+  function syncContext(){
+    const c=env.context(),scope=c.mode==='team'?c.teamId:c.mode==='solo'?'solo':'';
+    if(!c.uid||c.uid==='local'||!scope||!env.db()){if(context)stop();return}
+    const nextKey='agnt:os:v1:'+c.uid+':'+scope;if(nextKey===key){env.goals?.syncContext();return storageOpening;}
+    stop();env.goals?.syncContext();context={uid:c.uid,scope,mode:c.mode};key=nextKey;const token=generation;
+    storageOpening=openCampaignStorage(nextKey,{onMigration:()=>{if(same(token))startCampaignLoading(token);}}).then(store=>{
+      if(!same(token))return;
+      storage=store;applyCachedWorkspace(c,scope,store.snapshot);
+      if(loadingRoute){
+        ({page,selected,detailTab,resume,returnToday,todayScroll,mine,chaseDue}=loadingRoute);
+        restorePending=false;loadingRoute=null;savePlace();
+      }else if(loadingVisit){resume=true;restorePending=false;savePlace();}
+      loadingVisit=false;
+    }).catch(error=>{
+      if(!same(token))return;
+      console.error('Campaign device storage could not open',error);
+      storageIssue='Campaign device storage is unavailable. Cloud records can load, but editing is paused to protect unsynced drafts.';
+    }).finally(()=>{
+      if(!same(token))return;
+      stopCampaignLoading();storageOpening=null;subscribeCampaigns(c,scope,token);render();renderSchedule();env.scheduleChanged?.();flush();
+    });
+    renderSchedule();
+    return storageOpening;
+  }
+  function status(){return denied?message:storageIssue||(root()?.hasAttribute('data-preparing-campaigns')?'Preparing Campaigns…':!navigator.onLine?'Offline · changes saved on this device':outbox.some(o=>o.state==='blocked')?'Some changes need review':outbox.length?`${outbox.length} change${outbox.length===1?'':'s'} waiting to sync`:!ready?'Connecting to campaigns…':message||'Campaigns up to date')}
   function later(){clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(context)flush()},15000)}
   async function flush(){
-    if(busy||!context||denied||!navigator.onLine||!outbox.some(op=>op.state==='pending'))return;busy=true;const token=generation;
+    if(busy||!context||!storage||denied||!navigator.onLine||!outbox.some(op=>op.state==='pending'))return;busy=true;const token=generation;
     try{for(;;){
       if(!same(token))return;const op=outbox.find(o=>o.state==='pending');if(!op)break;
       try{
         const target=ref(op.listingId),actor=context.uid;
-        await runTransaction(env.db(),async tx=>{const snapshot=await tx.get(target);if(snapshot.exists()&&snapshot.data().lastOperationId===op.id)return;assertRevision(snapshot.exists()?Number(snapshot.data().revision)||0:0,op.expectedRevision);tx.set(target,{...op.record,updatedBy:actor});});
+        await runTransaction(env.db(),async tx=>{const snapshot=await tx.get(target);if(!same(token))throw Error('Campaign workspace changed.');if(snapshot.exists()&&snapshot.data().lastOperationId===op.id)return;assertRevision(snapshot.exists()?Number(snapshot.data().revision)||0:0,op.expectedRevision);tx.set(target,{...op.record,updatedBy:actor});});
         if(!same(token))return;
-        // Keep the transaction receipt in the cache until the listener catches up.
-        const existing=records.find(r=>r.id===op.listingId);if(!existing||existing.revision<op.record.revision)records=[...records.filter(r=>r.id!==op.listingId),op.record];
-        outbox=outbox.filter(o=>o.id!==op.id);message='';try{persist()}catch{message='Synced to cloud. Device cache could not update.'}
+        // Retire the outbox row and cache its receipt in the same device transaction.
+        const existing=records.find(r=>r.id===op.listingId),receipt=(!existing||existing.revision<op.record.revision)?op.record:null;
+        try{await storage.modify({records:receipt?[receipt]:[],removeOperations:[op.id]});}
+        catch{if(same(token)){storageIssue='A campaign synced, but the device receipt could not be saved. AGNT will retry.';later();}break;}
+        if(!same(token))return;
+        const latest=records.find(r=>r.id===op.listingId);
+        if(!latest||latest.revision<op.record.revision)records=[...records.filter(r=>r.id!==op.listingId),op.record];
+        outbox=outbox.filter(o=>o.id!==op.id);message='';storageIssue='';
       }catch(error){
         if(!same(token))return;
         if(['os/conflict','permission-denied','invalid-argument'].includes(error.code)){
-          outbox=outbox.map(o=>o.listingId===op.listingId?{...o,state:'blocked',error:error.code==='os/conflict'?'Another device changed this workspace. Your unsynced draft has been kept.':error.code==='permission-denied'?'Permission denied. Check team membership, lead-agent permissions and the supplied rules.':'The server rejected this record. Your draft has been kept.'}:o);try{persist()}catch{};
+          const blocked=outbox.filter(o=>o.listingId===op.listingId).map(o=>({...o,state:'blocked',error:error.code==='os/conflict'?'Another device changed this workspace. Your unsynced draft has been kept.':error.code==='permission-denied'?'Permission denied. Check team membership, lead-agent permissions and the supplied rules.':'The server rejected this record. Your draft has been kept.'}));
+          try{await storage.modify({operations:blocked});}catch{if(same(token))storageIssue='A sync conflict needs review. The device could not update its recovery status.';}
+          if(!same(token))return;
+          const known=new Map(blocked.map(o=>[o.id,o]));outbox=outbox.map(o=>known.get(o.id)||o);
         }else{message='Cloud sync interrupted. Changes remain saved on this device.';later();break}
       }
       render();renderSchedule();
     }}finally{if(same(token)){busy=false;render();renderSchedule()}}
   }
-  function enqueue(base,next){
+  async function enqueue(base,next){
     if(!context||denied)throw Error('Listing access must be available before editing.');
+    if(!storage)throw Error('Campaign device storage is not ready. Retry before saving.');
+    if(reviewCloudWrites.has(next.id)||editLocks.has(next.id))throw Error('This campaign is saving. Try again in a moment.');
     if(outbox.some(o=>o.listingId===next.id&&o.state==='blocked'))throw Error('Review this workspace’s unsynced changes first.');
+    const token=generation,localStore=storage;
+    assertRevision(byId(next.id)?.revision||0,base?.revision||0);
     const op=prepareOperation(base,next,{scope:context.scope,uid:context.uid,today:env.today()});
     if(new TextEncoder().encode(JSON.stringify(op.record)).length>650000)throw Error('This workspace is too large to save. Export its history before adding more data.');
-    const nextOutbox=[...outbox,op];persist(records,nextOutbox);outbox=nextOutbox;message='';renderSchedule();env.scheduleChanged?.();flush();return op.record;
+    editLocks.add(next.id);
+    try{
+      await localStore.append(op);
+      if(!same(token))return null;
+      outbox=[...outbox,op];message='';storageIssue='';renderSchedule();env.scheduleChanged?.();flush();return op.record;
+    }finally{if(same(token))editLocks.delete(next.id);}
   }
-  function updateListing(l,change,label){const next=appendHistory({...l,...change},context.uid,label);enqueue(l,next);render();}
+  async function updateListing(l,change,label){const next=appendHistory({...l,...change},context.uid,label);const saved=await enqueue(l,next);if(saved)render();return saved;}
+  const quotaError=error=>['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(error?.name);
+  async function changeReviewState(listing,complete,button){
+    const id=listing.id;
+    if(reviewCloudWrites.has(id)||listing.reviewCompleted===complete)return;
+    if(listing.archived||['Lost','Withdrawn'].includes(listing.stage))throw Error('This campaign is no longer open for review.');
+    if(complete&&listing.importDraft)throw Error('Complete the imported campaign details before closing its review.');
+    const sourceEditor=editor,sourceDraft=viewDraft;
+    const closeOriginalEditor=()=>{
+      if(sourceEditor?.listingId===id&&editor===sourceEditor&&viewDraft===sourceDraft){editor=null;viewDraft=null;return true;}
+      return false;
+    };
+    const actor=context.uid,at=Date.now(),label=complete?'Campaign review manually completed':'Campaign review reopened';
+    const change={reviewCompleted:complete,reviewCompletedAt:complete?at:0,reviewCompletedBy:complete?actor:''};
+    const next=appendHistory({...listing,...change},actor,label);
+    try{
+      if(!await enqueue(listing,next))return;
+      if(closeOriginalEditor())savePlace();
+      render();return;
+    }catch(error){if(!quotaError(error))throw error;}
+
+    // The local queue stores the cached workspace plus a second, pending copy
+    // of this campaign. If iOS won't allocate that space, only this explicit
+    // review action may use an acknowledged, revision-checked cloud write.
+    // Never evict a cached record or bypass edits already queued for this ID.
+    if(!navigator.onLine||!ready||denied)throw Error('Device storage is full. The review was not changed. Reconnect to save it to the cloud.');
+    if(outbox.some(item=>item.listingId===id))throw Error('Device storage is full. Sync or resolve this campaign’s pending edits before changing its review.');
+    const token=generation,target=ref(id),database=env.db(),today=env.today();
+    const auditEntry=next.history.at(-1);
+    const operationId=newId();
+    const originalLabel=button.textContent;
+    reviewCloudWrites.add(id);button.disabled=true;button.textContent='Saving review…';
+    try{
+      const saved=await runTransaction(database,async tx=>{
+        const snapshot=await tx.get(target);
+        if(!same(token))throw Error('Campaign workspace changed.');
+        if(!snapshot.exists())throw Error('The campaign no longer exists. Refresh and check its review.');
+        const raw=snapshot.data(),current=normaliseListing({...raw,id});
+        if(current.lastOperationId===operationId)return current;
+        assertRevision(current.revision,listing.revision);
+        if(current.archived||['Lost','Withdrawn'].includes(current.stage)||(complete&&current.importDraft))throw Error('This campaign is no longer eligible for review. Refresh and check its details.');
+        if(current.reviewCompleted===complete)return current;
+        const amended=appendHistory({...current,...change},actor,label,()=>auditEntry.id);
+        amended.history[amended.history.length-1]=auditEntry;
+        const {record}=prepareOperation(current,amended,{scope:context.scope,uid:actor,today,makeId:()=>operationId});
+        if(new TextEncoder().encode(JSON.stringify(record)).length>650000)throw Error('This workspace is too large to save. Export its history before adding more data.');
+        const {history,updatedAt,updatedBy,lastOperationId,revision}=record;
+        tx.set(target,{...change,history,updatedAt,updatedBy,lastOperationId,revision},{merge:true});
+        return record;
+      });
+      if(!same(token))return;
+      const existing=records.find(item=>item.id===id);
+      if(!existing||existing.revision<=saved.revision)records=[...records.filter(item=>item.id!==id),saved];
+      closeOriginalEditor();
+      try{await storage.modify({records:[saved]});if(!same(token))return;message='';storageIssue='';}catch{if(!same(token))return;storageIssue='Review synced. Device storage could not update.';}
+      render();renderSchedule();env.scheduleChanged?.();
+      env.toast(complete?'Review completed in the cloud.':'Review reopened in the cloud.');
+    }catch(error){
+      if(!same(token))return;
+      if(error.code==='os/conflict')env.toast('Another device changed this campaign. Refresh and review it again.');
+      else if(error.code==='permission-denied')env.toast('You don’t have permission to change this campaign’s review.');
+      else if(error.code)env.toast('Cloud save could not be confirmed. Check your connection and the campaign before retrying.');
+      else env.toast(error.message||'Cloud save could not be confirmed. Refresh and check the campaign.');
+    }finally{if(same(token)){reviewCloudWrites.delete(id);if(button.isConnected){button.disabled=false;button.textContent=originalLabel;}}}
+  }
   function open(nextPage=page,id='',beforeRender){
     contactEntryId='';syncContext();if(id&&!selected)listScroll=root()?.scrollTop||0;page=nextPage;selected=id;editor=null;detailTab='overview';resume=true;
-    beforeRender?.();env.navigate({prepared:true});render();if(root())root().scrollTop=0;savePlace();
+    beforeRender?.();if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,mine,chaseDue};env.navigate({prepared:true});render();if(root())root().scrollTop=0;savePlace();
   }
-  function visit(){syncContext();resume=true;savePlace();render();}
-  function leaving(){if(!context)return;resume=false;returnToday=false;savePlace()}
-  function restore(){syncContext();if(!restorePending)return false;restorePending=false;if(resume){env.navigate({prepared:true});render();if(root())root().scrollTop=resumeScroll;return true}return false}
+  function visit(){syncContext();if(storageOpening)loadingVisit=true;resume=true;savePlace();render();}
+  function leaving(){if(!context)return;loadingVisit=false;resume=false;returnToday=false;savePlace()}
+  async function restore(canResume=()=>true){const loading=syncContext(),token=generation;if(loading)await loading;if(!same(token)||!canResume()||!restorePending)return false;restorePending=false;if(resume){env.navigate({prepared:true});render();if(root())root().scrollTop=resumeScroll;return true}return false}
   function memberOptions(value='',blank=false){return`${blank?'<option value="">No associate · lead handles actions</option>':''}${!blank&&!value?'<option value="">Choose an agent</option>':''}${value&&!members().some(m=>m.uid===value)?`<option value="${esc(value)}">${esc(name(value))}</option>`:''}${members().map(m=>`<option value="${esc(m.uid)}"${m.uid===value?' selected':''}>${esc(m.name)}</option>`).join('')}`}
   function field(label,key,value='',type='text',extra=''){return`<label>${esc(label)}<input name="${key}" type="${type}" value="${esc(value)}" ${extra}></label>`}
   function button(label,action,value='',className=''){return`<button type="button" class="${className}" data-os="${action}" data-id="${esc(value)}">${esc(label)}</button>`}
   function header(){
-    const issue=denied||!navigator.onLine||outbox.length||!ready||message;
+    const issue=denied||!navigator.onLine||outbox.length||!ready||message||storageIssue;
     const sync=`<div class="os-sync${issue?' needs-attention':''}" role="status"><span aria-hidden="true"></span>${esc(status())}</div>`;
     return selected||issue?sync:'';
   }
@@ -96,7 +271,7 @@ export function createOperatingSystem(env){
     if(contactEntryId&&context){root().innerHTML=contactEntryMarkup(contactEntryId);return;}
     if(!context){root().innerHTML='<div class="os-empty"><h2>Your campaigns, connected</h2><p>Choose Solo or a team in Profile to start your listing workspace.</p></div>';return}
     const toolbar=`<div class="os-tabs os-root-tabs" aria-label="Campaign views">${['listings','chase','gci'].map(p=>`<button type="button" data-os="page" data-id="${p}" class="${page===p?'active':''}"${page===p?' aria-current="page"':''}>${p==='listings'?'Campaigns':p==='chase'?'Tasks':'GCI'}</button>`).join('')}</div>`;
-    root().innerHTML=(selected?'':toolbar)+header()+(denied?button('Retry access','retry')+(outbox.length?button('Download unsynced drafts','export-outbox'):''):selected?detailMarkup(byId(selected)):page==='chase'?chaseMarkup():page==='gci'?gciMarkup():listMarkup());
+    root().innerHTML=(selected?'':toolbar)+header()+(!storage&&storageIssue?button('Retry device storage','retry'):'')+(denied?button('Retry access','retry')+(outbox.length?button('Download unsynced drafts','export-outbox'):''):selected?detailMarkup(byId(selected)):page==='chase'?chaseMarkup():page==='gci'?gciMarkup():listMarkup());
     if(viewDraft)root().insertAdjacentHTML('afterbegin',`<div class="os-notice">You have an unfinished ${esc(viewDraft.kind)} draft. ${button('Resume draft','resume-draft')}${button('Discard draft','discard-draft')}</div>`);
   }
   function needsVendor(l){return !l.contactId&&l.buyers.some(b=>b.openHomeVisits?.length)}
@@ -250,16 +425,16 @@ export function createOperatingSystem(env){
   function vendorCallAttributes(l,o){return `data-os="vendor-call" data-id="${esc(l.id)}" data-owner="${esc(o.contactId||'')}" data-owner-uid="${esc(o.contactOwnerUid||'')}" data-phone="${esc(o.phone)}"`;}
   function linkedVendorCampaigns(contactId){return context&&!denied?visible().filter(l=>!l.archived&&ownersFor(l).some(o=>o.contactId===contactId&&o.contactOwnerUid===context.uid)):[];}
   function vendorLogOptions(contactId){const rows=linkedVendorCampaigns(contactId);return rows.length?`<fieldset class="os-vendor-log-options"><legend>Also save to campaign History</legend><p>This note will be visible to your team.</p>${rows.map(l=>`<label><input type="checkbox" name="vendorCampaign" value="${esc(l.id)}"> ${esc(l.address)}</label>`).join('')}${callTaskFields()}</fieldset>`:'';}
-  function recordVendorCall(id,call){
+  async function recordVendorCall(id,call){
     const l=byId(id);if(!l||l.archived)throw Error('This campaign is no longer available.');
     if(call.contactId&&!ownersFor(l).some(o=>o.contactId===call.contactId&&o.contactOwnerUid===context.uid))throw Error('The vendor link has changed. Review the campaign before sharing.');
     if(l.history.some(h=>h.sourceCallId===call.id))return;
     const entry={id:newId(),actor:context.uid,at:call.at||Date.now(),type:'vendor-call',sourceCallId:call.id,vendorName:text(call.name,160),outcome:text(call.outcome,80),note:text(call.note,2000),message:'Vendor call · '+text(call.name,160)+' · '+text(call.outcome,80)+(call.note?'\n'+text(call.note,2000):'')};
     const title=text(call.task?.title,180),tasks=title?[...l.tasks,{id:'call_'+call.id,title,assignedToUid:call.task.uid||context.uid,dueDate:call.task.date,kind:'Vendor',status:'open',note:entry.note}]:l.tasks;
     if(title&&(!members().some(m=>m.uid===(call.task.uid||context.uid))||!validDate(call.task.date)||call.task.date<env.today()))throw Error('Choose a responsible agent and a follow-up date on or after today.');
-    enqueue(l,{...l,tasks,history:[...l.history,entry]});render();
+    const saved=await enqueue(l,{...l,tasks,history:[...l.history,entry]});if(saved)render();return saved;
   }
-  function saveContactCallCampaigns(contactId,ids,call){for(const id of ids){if(!linkedVendorCampaigns(contactId).some(l=>l.id===id))throw Error('Campaign owner link is no longer verified.');recordVendorCall(id,{...call,contactId});}}
+  async function saveContactCallCampaigns(contactId,ids,call){const token=generation;for(const id of ids){if(!same(token))return;if(!linkedVendorCampaigns(contactId).some(l=>l.id===id))throw Error('Campaign owner link is no longer verified.');await recordVendorCall(id,{...call,contactId});}}
   function callAttributes(contactId,owner,phone){return owner===context.uid&&contactId&&env.contacts().some(p=>p.id===contactId)?`data-prospect-call="${esc(contactId)}" data-call-from-session="0" data-call-return-mode="listings"`:`data-os="call-phone" data-phone="${esc(phone)}"`;}
   function safeUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}}
   function ownersFor(l){
@@ -293,7 +468,7 @@ export function createOperatingSystem(env){
   }
   function contactOptions(selectedId='',buyersOnly=false){const list=env.contacts().filter(p=>!p.archived&&(!buyersOnly||p.buyerProfileActive||p.recordType==='buyer'));return`<option value="">Enter details manually</option>${list.map(p=>`<option value="${esc(p.id)}"${p.id===selectedId?' selected':''}>${esc(p.name)}${p.address?' · '+esc(p.address):''}</option>`).join('')}`}
   function showEditor(kind,l=null,itemId='',draft=null){
-    if(!context||denied)return env.toast('Listing access is not ready.');
+    if(!context||denied||!storage)return env.toast('Campaign storage is not ready. Retry before editing.');
     contactEntryId='';editor={kind,listingId:l?.id||'',base:l?structuredClone(l):null,itemId};selected=l?.id||selected;
     const d=draft||{};let fields='',title='';
     if(kind==='listing'){
@@ -339,11 +514,11 @@ export function createOperatingSystem(env){
   function fillDraft(draft){const form=root().querySelector('#osEditor');for(const [key,value]of Object.entries(draft)){const field=form.elements.namedItem(key);if(field?.type==='checkbox')field.checked=value===true||value==='on';else if(field&&'value'in field)field.value=value}}
   function saveEditorDraft(){if(!editor||!context)return;viewDraft={...editor,data:readForm()};savePlace();}
   function cancelEditor(){editor=null;viewDraft=null;savePlace();render();root().scrollTop=selected?0:listScroll}
-  function submit(form){
+  async function submit(form){
     if(!editor||form.dataset.saving)return;form.dataset.saving='true';const submit=form.querySelector('[type="submit"]');submit.disabled=true;
     try{
       if(editor.kind==='listing')applyAddressSplit(form);
-      const data=readForm(),editing=editor,l=editing.base;let next;
+      const data=readForm(),editing=editor,l=editing.base,token=generation;let next;
       if(editing.kind==='listing'){
         const primary=(data.owners||[])[0];
         const contact=primary?.contactOwnerUid===context.uid?env.contacts().find(p=>p.id===data.contactId):null;
@@ -365,12 +540,12 @@ export function createOperatingSystem(env){
         if(data.outcome==='Connected'){updated.interestLevel=data.interestLevel||buyer.interestLevel;updated.contractTaken=!!data.contractTaken;updated.offer=Math.max(0,Number(data.offer)||0);updated.madeOffer=updated.offer>0||buyer.madeOffer;updated.status=updated.offer>0?'Offer received':buyer.status;}
         const task=title?{id:'buyer_call_'+editing.callId,title,assignedToUid:data.callTaskUid,dueDate:data.callTaskDate,kind:'Buyer',relatedBuyerId:buyer.id,status:'open',note:text(data.note,2000)}:null;
         next=appendHistory({...l,buyers:l.buyers.map(b=>b.id===buyer.id?updated:b),tasks:task?[...l.tasks,task]:l.tasks},context.uid,'Buyer call · '+buyer.name+' · '+data.outcome+(data.note?'\n'+text(data.note,2000):''));
-        next.history[next.history.length-1].sourceCallId=editing.callId;enqueue(l,next);env.vendorOutcome?.({id:editing.callId,name:buyer.name,contactId:buyer.contactOwnerUid===context.uid?buyer.contactId:'',at,outcome:data.outcome,note:[l.address,data.note].filter(Boolean).join(' · ')});
-        editor=null;viewDraft=null;detailTab='buyers';savePlace();render();return;
+        next.history[next.history.length-1].sourceCallId=editing.callId;if(!await enqueue(l,next)||!same(token))return;env.vendorOutcome?.({id:editing.callId,name:buyer.name,contactId:buyer.contactOwnerUid===context.uid?buyer.contactId:'',at,outcome:data.outcome,note:[l.address,data.note].filter(Boolean).join(' · ')});
+        if(editor!==editing)return;editor=null;viewDraft=null;detailTab='buyers';savePlace();render();return;
       }else if(editing.kind==='vendor-call'){
         const call={id:editing.callId,name:editing.vendor.name,outcome:data.outcome,note:text(data.note,2000),at:Date.now(),task:{title:data.callTaskTitle,uid:data.callTaskUid,date:data.callTaskDate},contactId:editing.vendor.contactOwnerUid===context.uid?editing.vendor.contactId:''};
-        if(call.outcome!=='Cancelled'){recordVendorCall(l.id,call);env.vendorOutcome?.(call);}
-        editor=null;viewDraft=null;selected=l.id;detailTab='activity';savePlace();render();return;
+        if(call.outcome!=='Cancelled'){await recordVendorCall(l.id,call);if(!same(token))return;env.vendorOutcome?.(call);}
+        if(editor!==editing)return;editor=null;viewDraft=null;selected=l.id;detailTab='activity';savePlace();render();return;
       }else if(editing.kind==='stage'){
         const clean=normaliseListing({...l,...data,splits:l.splits});
         next=transition({...clean,stage:l.stage},data.stage,env.today(),context.uid);
@@ -385,8 +560,8 @@ export function createOperatingSystem(env){
         next=appendHistory({...l,buyers:prior?l.buyers.map(b=>b.id===prior.id?buyer:b):[...l.buyers,buyer]},context.uid,`${prior?'Updated':'Added'} buyer: ${buyer.name} · ${buyer.status}${buyer.offer?' · '+dollars(buyer.offer):''}`);
       }else if(editing.kind==='link'){const url=safeUrl(data.url);if(!url)throw Error('Use a valid http or https link.');next=appendHistory({...l,links:[...l.links,{id:newId(),label:text(data.label,120),url}]},context.uid,'Added link: '+text(data.label,120));}
       else next=appendHistory(l,context.uid,data.message);
-      const saved=enqueue(l,next);selected=saved.id;editor=null;viewDraft=null;savePlace();render();root().scrollTop=0;env.toast(navigator.onLine?'Saved':'Saved offline · will sync when connected');
-    }catch(error){for(const details of form.querySelectorAll('details[data-editor-section]')){const section=details.dataset.editorSection;if(/100%|allocation|split/i.test(error.message)&&section==='Agent allocation'||/sale price|exchange|settlement|launch|listing date/i.test(error.message)&&['Commission','Campaign dates'].includes(section))details.open=true;}form.querySelector('#osFormError').textContent=error.message;form.querySelector('#osFormError').scrollIntoView({block:'nearest'});submit.disabled=false;delete form.dataset.saving;}
+      const saved=await enqueue(l,next);if(!saved||!same(token)||editor!==editing)return;selected=saved.id;editor=null;viewDraft=null;savePlace();render();root().scrollTop=0;env.toast(navigator.onLine?'Saved':'Saved offline · will sync when connected');
+    }catch(error){if(!form.isConnected)return;for(const details of form.querySelectorAll('details[data-editor-section]')){const section=details.dataset.editorSection;if(/100%|allocation|split/i.test(error.message)&&section==='Agent allocation'||/sale price|exchange|settlement|launch|listing date/i.test(error.message)&&['Commission','Campaign dates'].includes(section))details.open=true;}form.querySelector('#osFormError').textContent=error.message;form.querySelector('#osFormError').scrollIntoView({block:'nearest'});submit.disabled=false;delete form.dataset.saving;}
   }
   function download(name,body,type='application/json'){const blob=new Blob([body],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   function visitKey(b){return JSON.stringify((b.openHomeVisits||[]).map(v=>[v.date||'',v.time||'']).sort());}
@@ -415,10 +590,10 @@ export function createOperatingSystem(env){
         const owners=ownersFor(l);
         if(!l.contactId&&(!l.vendorName||l.vendorName==='Vendor details required'||l.vendorName.toLowerCase()===p.name.toLowerCase())){
           const primary={id:'primary',name:p.name,phone:env.phone(p),contactId:p.id,contactOwnerUid:context.uid};
-          updateListing(l,{vendorName:p.name,vendorPhone:env.phone(p),contactId:p.id,contactOwnerUid:context.uid,owners:[primary,...owners.slice(1)]},'Linked primary owner: '+p.name);
+          if(!await updateListing(l,{vendorName:p.name,vendorPhone:env.phone(p),contactId:p.id,contactOwnerUid:context.uid,owners:[primary,...owners.slice(1)]},'Linked primary owner: '+p.name))return;
         }else if(!owners.some(o=>o.contactId===p.id&&o.contactOwnerUid===context.uid)){
           owners.push({id:newId(),name:p.name,phone:env.phone(p),contactId:p.id,contactOwnerUid:context.uid});
-          updateListing(l,{owners},'Linked campaign owner: '+p.name);
+          if(!await updateListing(l,{owners},'Linked campaign owner: '+p.name))return;
         }
         open('listings',l.id);detailTab='buyers';savePlace();render();return;
       }
@@ -464,12 +639,14 @@ export function createOperatingSystem(env){
         if(archive&&!window.confirm('Archive '+l.address+' for the whole team? Restore it using the Archived filter. Unsaved form edits will be discarded.'))return;
         const changed={...l,archived:archive,archivedAt:archive?Date.now():0,archivedBy:archive?context.uid:''};
         const next=l.history.length<500?appendHistory(changed,context.uid,archive?'Campaign archived':'Campaign restored'):changed;
-        enqueue(l,next);editor=null;if(viewDraft?.listingId===l.id)viewDraft=null;selected='';savePlace();render();root().scrollTop=0;return;
+        const originalEditor=editor,originalDraft=viewDraft,originalSelection=selected;
+        if(!await enqueue(l,next))return;
+        if(editor===originalEditor&&viewDraft===originalDraft&&selected===originalSelection){editor=null;if(viewDraft?.listingId===l.id)viewDraft=null;selected='';savePlace();render();root().scrollTop=0;}return;
       }
       if(action==='vendor-call'){event.preventDefault();if(!l)return;const o=ownersFor(l).find(o=>o.phone===b.dataset.phone&&o.contactId===b.dataset.owner&&o.contactOwnerUid===b.dataset.ownerUid);if(!o)return;showEditor('vendor-call',l,'',{...o,callId:newId()});window.location.href='tel:'+o.phone.replace(/[^+\d]/g,'');return;}
       if(action==='call-phone'){event.preventDefault();env.callPhone(b.dataset.phone);return}
-      if(action==='page'){if(id!=='chase')returnToday=false;page=id;selected='';editor=null;savePlace();render();return}
-      if(action==='new'){open('listings');showEditor('listing');return}
+      if(action==='page'){if(id!=='chase')returnToday=false;page=id;selected='';editor=null;if(storageOpening)loadingRoute={page,selected,detailTab,resume,returnToday,todayScroll,mine,chaseDue};savePlace();render();return}
+      if(action==='new'){if(!storage)return env.toast('Campaign storage is not ready. Retry before editing.');open('listings');showEditor('listing');return}
       if(action==='open'||action==='open-task'){open(page,id);render();return}
       if(action==='back-to-schedule'&&returnToday){returnToday=false;selected='';editor=null;savePlace();env.returnToday?.(todayScroll);return;}
       if(action==='back'){contactEntryId='';selected='';detailTab='overview';savePlace();render();root().scrollTop=listScroll;return}
@@ -488,7 +665,7 @@ export function createOperatingSystem(env){
         const match=suggestedCampaignBuyers(l,env.contacts(),{uid:context.uid,excludedIds:new Set(env.excludedContacts?.()||[])}).find(row=>row.contact.id===b.dataset.contact);
         if(!match)return env.toast('This buyer is already added or no longer matches.');
         const p=match.contact,buyer={id:newId(),name:p.name,phone:env.phone(p),contactId:p.id,contactOwnerUid:context.uid,status:'Interested',offer:0,note:''};
-        enqueue(l,appendHistory({...l,buyers:[...l.buyers,buyer]},context.uid,'Added buyer from AGNT: '+p.name));render();return;
+        if(await enqueue(l,appendHistory({...l,buyers:[...l.buyers,buyer]},context.uid,'Added buyer from AGNT: '+p.name)))render();return;
       }
       if(action==='save-inspection-buyer'){
         const visitor=l?.buyers.find(item=>item.id===b.dataset.buyer);
@@ -497,10 +674,7 @@ export function createOperatingSystem(env){
       }
       if(action==='mark-review'||action==='reopen-review'){
         if(!l)return;
-        const complete=action==='mark-review';
-        if(complete&&l.importDraft)return env.toast('Complete the imported campaign details before closing its review.');
-        updateListing(l,{reviewCompleted:complete,reviewCompletedAt:complete?Date.now():0,reviewCompletedBy:complete?context.uid:''},complete?'Campaign review manually completed':'Campaign review reopened');
-        if(editor?.listingId===l.id){editor=null;viewDraft=null;savePlace();}render();return;
+        await changeReviewState(l,action==='mark-review',b);return;
       }
       if(action==='review-import'){
         if(!l)return;
@@ -529,9 +703,9 @@ export function createOperatingSystem(env){
       if(action==='remove-split'){b.closest('.os-split-row').remove();saveEditorDraft();return}
       if(action==='toggle-task'){
         if(!l)return;const task=l.tasks.find(t=>t.id===b.dataset.task);if(!task)return;
-        const scroll=root()?.scrollTop||0;const done=task.status!=='done',tasks=l.tasks.map(t=>t.id===task.id?{...t,status:done?'done':'open',completedAt:done?Date.now():0,completedBy:done?context.uid:''}:t);updateListing(l,{tasks},`${done?'Completed':'Reopened'} action: ${task.title}`);if(root())root().scrollTop=scroll;return;
+        const scroll=root()?.scrollTop||0;const done=task.status!=='done',tasks=l.tasks.map(t=>t.id===task.id?{...t,status:done?'done':'open',completedAt:done?Date.now():0,completedBy:done?context.uid:''}:t);await updateListing(l,{tasks},`${done?'Completed':'Reopened'} action: ${task.title}`);if(root())root().scrollTop=scroll;return;
       }
-      if(action==='checklist'){if(!l)return;const next=applyChecklist(l,env.today());if(next.tasks.length===l.tasks.length)return env.toast('This stage’s checklist is already applied.');enqueue(l,appendHistory(next,context.uid,'Applied '+l.stage+' checklist'));render();return}
+      if(action==='checklist'){if(!l)return;const next=applyChecklist(l,env.today());if(next.tasks.length===l.tasks.length)return env.toast('This stage’s checklist is already applied.');if(await enqueue(l,appendHistory(next,context.uid,'Applied '+l.stage+' checklist')))render();return}
       if(action==='contact'){env.openContact(id);return}
       if(action==='book'){if(l)env.book(l);return}
       if(action==='chase'){open('chase');return}
@@ -542,14 +716,18 @@ export function createOperatingSystem(env){
       if(action==='discard-pending'){
         const draftWarning=viewDraft?.listingId===id?' The unfinished form for this listing will also be discarded.':'';
         if(!confirm('Discard this listing’s unsynced changes and use the latest cloud record? Download your draft first if you need to retain it.'+draftWarning))return;
-        const next=outbox.filter(o=>o.listingId!==id);persist(records,next);outbox=next;message='';if(editor?.listingId===id)editor=null;if(viewDraft?.listingId===id)viewDraft=null;savePlace();render();renderSchedule();return;
+        if(!storage||editLocks.has(id))throw Error('Campaign storage is not ready. Retry before discarding a draft.');
+        const token=generation,originalEditor=editor,originalDraft=viewDraft,removed=outbox.filter(o=>o.listingId===id).map(o=>o.id);
+        await storage.modify({removeOperations:removed,...(originalDraft?.listingId===id?{draft:null}:{})});
+        if(!same(token))return;
+        outbox=outbox.filter(o=>!removed.includes(o.id));message='';if(editor===originalEditor&&editor?.listingId===id)editor=null;if(viewDraft===originalDraft&&viewDraft?.listingId===id)viewDraft=null;savePlace();render();renderSchedule();return;
       }
       if(action==='export-listing'){download('AGNT-Campaigns-'+id+'.json',JSON.stringify(l,null,2));return}
       if(action==='export-gci'){
         const csvCell=v=>'"'+String(v??'').replace(/^[=+@\-]/,"'").replaceAll('"','""')+'"';
         const summary=gciSummary(visible(),{uid:context.uid,mine,period,today:env.today()});const rows=[['Address','Stage','Bucket','Reporting date','GCI ex GST','Scope'],...summary.rows.map(r=>[r.listing.address,r.listing.stage,r.bucket,r.date,r.amount,mine?'My allocation':'Full fee'])];download('AGNT-Campaigns-GCI.csv',rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv');return;
       }
-    }catch(error){env.toast(error.message||'The workspace action could not be completed.');}
+    }catch(error){env.toast(quotaError(error)?'Device storage is full. This campaign change could not be saved. Keep any unsynced drafts.':error.message||'The workspace action could not be completed.');}
   }
   document.addEventListener('click',event=>{if(event.target.closest('#listingsView,#osSchedule'))handle(event)});
   document.addEventListener('change',event=>{if(!event.target.matches('[data-os-plan]')||env.viewDate()<env.today())return;const date=env.viewDate();planPreferences[date]={...(planPreferences[date]||{}),[event.target.dataset.osPlan]:event.target.value};savePlace();env.scheduleChanged?.();});
@@ -587,12 +765,12 @@ export function createOperatingSystem(env){
   });
   window.addEventListener('online',()=>{message='';syncContext();flush();render()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(editor)saveEditorDraft()}else{syncContext();flush();renderSchedule();}});
-  function linkVisitor(source,id){
+  async function linkVisitor(source,id,canReturn=()=>true){
     if(!context||context.uid!==source.uid||context.scope!==source.scope)throw Error('Workspace changed');
     const listing=byId(source.listingId), buyer=listing?.buyers.find(item=>item.id===source.buyerId);
     if(!buyer||buyer.contactId&&buyer.contactId!==id||listing.buyers.some(item=>item.id!==buyer.id&&item.contactOwnerUid===context.uid&&item.contactId===id))throw Error('Contact link needs review');
-    if(!buyer.contactId)enqueue(listing,{...listing,buyers:listing.buyers.map(item=>item.id===buyer.id?{...item,contactId:id,contactOwnerUid:context.uid}:item)});
-    open('listings',listing.id);detailTab='buyers';savePlace();render();
+    if(!buyer.contactId&&!await enqueue(listing,{...listing,buyers:listing.buyers.map(item=>item.id===buyer.id?{...item,contactId:id,contactOwnerUid:context.uid}:item)}))return false;
+    if(canReturn()){open('listings',listing.id);detailTab='buyers';savePlace();render();}return true;
   }
   function contactEntryMarkup(id){
     const p=env.contacts().find(p=>p.id===id);if(!p)return button('‹ Campaigns','back');
