@@ -1,9 +1,9 @@
-// AGNT Campaign walkthrough 2.30.11 — a local-only practice campaign.
+// AGNT Campaign walkthrough 2.30.12 — a local-only practice campaign.
 import {addDays,appendHistory,applyChecklist,listingGci,normaliseListing,SETTLEMENT_PERIODS,settlementDateFor,transition,validateListing} from './operating-system-data.js';
 
 const DEMO_ADDRESS='18 Example Street';
 const DEMO_SUBURB='Toongabbie';
-const CASE='Walkthrough only';
+const CASE='Sample campaign';
 const LEAD='demo-lead', ASSOCIATE='demo-associate';
 const agent=uid=>uid===LEAD?'Avery Chen':'Jordan Singh';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,18 +11,18 @@ const aud=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximum
 const calendar=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const dateLabel=value=>calendar.format(new Date(value+'T12:00:00Z'));
 const act=(label,action,extra='')=>`<button type="button" data-tour="${action}" ${extra}>${label}</button>`;
-const facts=rows=>`<dl class="ct-facts">${rows.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
-const section=(title,html)=>`<section class="ct-section"><h3>${title}</h3>${html}</section>`;
+const facts=rows=>`<dl class="os-facts ct-facts">${rows.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+const section=(title,html)=>`<section class="os-section ct-section"><div class="os-section-head"><h3>${title}</h3></div>${html}</section>`;
 const steps=[
-  ['Meet Campaigns','Practise on a sample from open home to sold. No real contacts, tasks, calls or GCI are changed.'],
-  ['One property, one workspace','Start with New campaign or from a contact. Use Edit details to link the owners, assign your team and add key dates. The Overview brings next actions, buyer activity and key dates together.'],
-  ['Build buyer competition','Buyers brings inspections, contracts, offers and callbacks together. Database matches use suburb and budget. You choose who to add after checking suitability.'],
-  ['Review an inspection import','Homepass inspections can land in Imports to review. Confirm the property and owner links, and fill any missing details before relying on the campaign.'],
-  ['Keep vendors in the loop','Both owners can be linked to their People records. In the app you can log a vendor call to the campaign. History keeps the team’s updates in one place.'],
-  ['Work the task list','Campaigns → Tasks groups actions by property. Use My tasks to see your own work. Schedule gives you one Campaign work block and opens the same task list.'],
-  ['Record exchange and settlement','Use Update stage & dates to progress the sale. Once you record exchange, a settlement preset calculates the expected date in calendar days.'],
-  ['See the GCI split','Before exchange, Finance shows forecast GCI. After exchange, it shows recorded GCI. The Campaigns → GCI view separates forecasting, exchanged and settled amounts.'],
-  ['Archive without losing history','Archive keeps the campaign’s records and financial history. Find it again under Archived campaigns to restore it.']
+  ['Campaign walkthrough','Try a sample campaign from open home to exchange. Nothing you do here changes your live workspace.'],
+  ['Campaign overview','Use Edit details to link owners, assign a lead and associate, and set key dates. Overview shows the next actions for this property.'],
+  ['Buyers','See who inspected, took a contract or made an offer. Log a callback or add a buyer matched by suburb and budget.'],
+  ['Imports to review','Check the property, owners and missing details on an imported inspection. Match it to the existing buyer rather than adding a duplicate.'],
+  ['Owners & history','Link both owners to their People records. A vendor call or update can be logged to the campaign’s History so the team can see what was agreed.'],
+  ['Campaign tasks','Use My tasks to see what’s assigned to you. The Campaign work block in Schedule opens this list.'],
+  ['Campaign progression','Use Update stage & dates to record exchange. Choose a settlement period to calculate the expected date in calendar days.'],
+  ['Finance & GCI','Finance shows this campaign’s fee and agent allocations. Campaigns → GCI separates forecast, exchanged and settled GCI.'],
+  ['Archived campaigns','Archiving keeps the campaign’s history and financial records. Use Archived campaigns to find and restore it.']
 ];
 
 function fixture(today){
@@ -54,34 +54,47 @@ export function showCampaignWalkthrough({today,onClose}){
   const dialog=document.createElement('dialog');
   dialog.id='campaignWalkthrough';
   dialog.setAttribute('aria-labelledby','ct-title');
-  dialog.innerHTML=`<div class="ct-shell"><header class="ct-header"><div><span class="ct-brand">AGNT / CAMPAIGNS</span><span class="ct-count"></span></div>${act('Close','dismiss','aria-label="Close walkthrough"')}</header><div class="ct-content"><h2 id="ct-title" tabindex="-1"></h2><p class="ct-intro"></p><div class="ct-example"></div><p class="ct-status" role="status" aria-live="polite"></p></div><footer class="ct-footer"></footer></div>`;
+  dialog.innerHTML=`<div class="ct-shell"><header class="ct-header"><div><span class="ct-brand">Campaigns</span><span class="os-eyebrow ct-count"></span></div>${act('Close','dismiss','aria-label="Close walkthrough"')}</header><div class="ct-content"><h2 id="ct-title" tabindex="-1"></h2><p class="ct-intro"></p><div class="ct-example"></div><p class="ct-status" role="status" aria-live="polite"></p></div><footer class="ct-footer"></footer></div>`;
   document.getElementById('app').append(dialog);
   const find=s=>dialog.querySelector(s);
   const content=find('.ct-content'),title=find('#ct-title'),notice=find('.ct-status');
-  const sampleTag=()=>`<div class="ct-tag">${CASE}</div>`;
+  const sampleTag=()=>`<div class="ct-context"><span class="os-eyebrow">${CASE}</span>${step>1?`<div class="ct-context-property"><strong>${DEMO_ADDRESS} <small>· ${DEMO_SUBURB}</small></strong><span class="os-record-stage">${currentStage()}</span></div>`:''}</div>`;
   const currentStage=()=>`${listing.archived?'Archived':listing.stage}`;
   const nextLabel=()=>step===0?'Start walkthrough':step===steps.length-1?'Finish walkthrough':'Next';
   const isSold=()=>listing.stage==='Sold';
   const expectedDate=()=>settlementDateFor(exchange,period);
-  const feed=()=>listing.history.slice().reverse().map(entry=>`<div class="ct-row"><strong>${esc(entry.message)}</strong><small>${esc(agent(entry.actor))}</small></div>`).join('');
+  const feed=()=>listing.history.slice().reverse().map(entry=>`<article class="os-history"><span class="os-history-dot" aria-hidden="true"></span><div><small>${esc(agent(entry.actor))}</small><p>${esc(entry.message)}</p></div></article>`).join('');
   function example(){
-    const property=`<div class="ct-property"><small>${currentStage()}</small><strong>${DEMO_ADDRESS}</strong><span>${DEMO_SUBURB}</span></div>`;
+    const property=`<header class="os-property-head ct-property"><div class="os-property-kicker"><span class="os-record-stage">${currentStage()}</span><span class="os-team-identity"><span class="os-agent-mark" aria-hidden="true">AC</span>${esc(agent(LEAD))}</span></div><h3>${DEMO_ADDRESS}</h3><p>${DEMO_SUBURB}</p></header>`;
     switch(step){
       case 0: return property+facts([['Owners','Morgan & Taylor Ellis'],['Buyer activity',`${listing.buyers.length} buyers · 2 open homes`],['Lead agent',agent(LEAD)]]);
-      case 1: return property+facts([['Owners','Morgan & Taylor Ellis'],['Lead agent',agent(LEAD)],['Associate',agent(ASSOCIATE)],['Listed',dateLabel(listing.listedDate)],['Launch',dateLabel(listing.launchDate)],...(!isSold()?[['Auction',dateLabel(listing.auctionDate)]]:[]),['Expected price',aud.format(listing.estimate)]]);
-      case 2: return section(`${listing.buyers.length} campaign buyers`,listing.buyers.map(b=>`<article class="ct-row"><div class="ct-line"><strong>${esc(b.name)}</strong>${b.offer?`<b>${aud.format(b.offer)}</b>`:''}</div><small>${esc(b.status)} · ${esc(b.interestLevel)} interest</small><small>${b.openHomeVisits?.length?'Open home · '+dateLabel(b.openHomeVisits[0].date):'Added from buyer database'}${b.contractTaken?' · Contract taken':''}</small>${b.id==='demo-buyer-1'?`<small>${called?'Callback logged · offer terms confirmed':'First callback due'}</small>`:''}</article>`).join('')+`<div class="ct-actions">${act(called?'Callback logged':'Log sample callback','callback',called?'disabled':'')}</div>`)+section('From the buyer database',`<p>Riley Brooks · Toongabbie · Up to ${aud.format(1450000)}</p><div class="ct-actions">${act(matched?'Sample buyer added':'Add sample match','match',matched?'disabled':'')}</div>`);
-      case 3: return section('Imports to review',`<div class="ct-row"><strong>${DEMO_ADDRESS}</strong><small>Sample Homepass inspection · ${esc(listing.buyers[2].name)}</small><small>${reviewed?'Reviewed · matched an existing campaign buyer':'Owner link needs checking'}</small></div><p>Check the linked owners and campaign details before closing review. This sample import already matches Mia’s inspection, so it won’t create a second buyer.</p><div class="ct-actions">${act(reviewed?'Review complete':'Confirm sample review','review',reviewed?'disabled':'')}</div>`);
-      case 4: return section('Linked owners',facts([['Primary','Morgan Ellis'],['Co-owner','Taylor Ellis']])+`<div class="ct-actions">${act(logged?'Vendor update logged':'Log sample vendor update','vendor',logged?'disabled':'')}</div>`)+section('Team history',`<details class="ct-disclosure" open><summary>Campaign updates (${listing.history.length})</summary>${feed()}</details>`);
+      case 1: return property+section('Campaign dates & details',facts([['Owners','Morgan & Taylor Ellis'],['Lead agent',agent(LEAD)],['Associate',agent(ASSOCIATE)],['Listed',dateLabel(listing.listedDate)],['Launch',dateLabel(listing.launchDate)],...(!isSold()?[['Auction',dateLabel(listing.auctionDate)]]:[]),['Expected price',aud.format(listing.estimate)]]));
+      case 2: {
+        const buyers=listing.buyers.map(b=>{
+          const visit=b.openHomeVisits?.[0];
+          const first=b.id===original.buyers[0].id;
+          return `<article class="os-buyer">
+            <div class="os-buyer-heading"><strong>${esc(b.name)}</strong>${b.offer?`<b>${aud.format(b.offer)}</b>`:''}</div>
+            <small>${esc(b.status)} · ${esc(b.interestLevel)} interest${b.contractTaken?' · Contract taken':''}</small>
+            ${visit?`<details class="os-disclosure ct-inspections"><summary>1 open-home visit</summary><p>${dateLabel(visit.date)} · ${esc(visit.time)}</p></details>`:''}
+            ${first?`<div class="ct-actions">${act(called?'Callback logged':'Log sample callback','callback',called?'disabled':'')}</div>`:''}
+          </article>`;
+        }).join('');
+        return section(`${listing.buyers.length} campaign buyers`,buyers)+section('From your buyer database',
+          `<article class="os-suggestion"><div><strong>Riley Brooks</strong><small>Toongabbie · Within recorded budget · Up to ${aud.format(1450000)}</small></div>${act(matched?'Added':'Add','match',matched?'disabled':'aria-label="Add Riley Brooks to sample campaign"')}</article>`);
+      }
+      case 3: return section('Inspection match',`<div class="ct-row"><strong>${DEMO_ADDRESS}</strong><small>Sample Homepass inspection · ${esc(listing.buyers[2].name)}</small><small>${reviewed?'Reviewed · matched an existing campaign buyer':'Owner link needs checking'}</small></div><p>Check the linked owners and campaign details before closing review. This sample import already matches Mia’s inspection, so it won’t create a second buyer.</p><div class="ct-actions">${act(reviewed?'Review complete':'Mark review complete','review',reviewed?'disabled':'')}</div>`);
+      case 4: return section('Linked owners',facts([['Primary','Morgan Ellis'],['Co-owner','Taylor Ellis']])+`<div class="ct-actions">${act(logged?'Vendor update logged':'Log sample vendor update','vendor',logged?'disabled':'')}</div>`)+section('Team history',`<details class="os-disclosure ct-disclosure" open><summary>Campaign updates (${listing.history.length})</summary>${feed()}</details>`);
       case 5: {
         const tasks=listing.tasks.filter(t=>!onlyMine||t.assignedToUid===LEAD);
-        return section('Campaign tasks',`<div class="ct-actions">${act('All tasks','all-tasks',`aria-pressed="${!onlyMine}"`)}${act('My tasks','my-tasks',`aria-pressed="${onlyMine}"`)}</div>${tasks.map(t=>`<article class="ct-row ct-task"><div><strong>${esc(t.title)}</strong><small>${esc(agent(t.assignedToUid))} · ${t.status==='done'?'Completed':t.dueDate<today?'Overdue':t.dueDate===today?'Due today':dateLabel(t.dueDate)}</small></div>${act(t.status==='done'?'Reopen':'Complete','task',`data-task="${esc(t.id)}" aria-label="${t.status==='done'?'Reopen':'Complete'} ${esc(t.title)}"`)}</article>`).join('')}`);
+        return section('Next actions',`<div class="ct-actions">${act('All tasks','all-tasks',`aria-pressed="${!onlyMine}"`)}${act('My tasks','my-tasks',`aria-pressed="${onlyMine}"`)}</div>${tasks.map(t=>`<article class="os-task-row ct-task"><div><strong>${esc(t.title)}</strong><small>${esc(agent(t.assignedToUid))} · ${t.status==='done'?'Completed':t.dueDate<today?'Overdue':t.dueDate===today?'Due today':dateLabel(t.dueDate)}</small></div>${act(t.status==='done'?'Reopen':'Complete','task',`data-task="${esc(t.id)}" aria-label="${t.status==='done'?'Reopen':'Complete'} ${esc(t.title)}"`)}</article>`).join('')}`);
       }
-      case 6: return section('Campaign progression',facts([['Stage',currentStage()],['Sale price',aud.format(exampleOffer)],['Exchange',dateLabel(exchange)]])+`<label for="ct-period">Settlement period</label><select id="ct-period">${SETTLEMENT_PERIODS.map(n=>`<option value="${n}"${String(n)===period?' selected':''}>${n} days</option>`).join('')}</select><p class="ct-expected">Expected settlement · <strong>${dateLabel(expectedDate())}</strong></p><div class="ct-actions">${act(isSold()?'Save sample dates':'Mark sample sold','sale')}</div>${isSold()?'<p>The sample is Sold, not Settled. The settlement date is still in the future.</p>':''}`);
+      case 6: return section('Exchange & settlement',facts([['Stage',currentStage()],['Sale price',aud.format(exampleOffer)],['Exchange',dateLabel(exchange)]])+`<label for="ct-period">Settlement period</label><select id="ct-period">${SETTLEMENT_PERIODS.map(n=>`<option value="${n}"${String(n)===period?' selected':''}>${n} days</option>`).join('')}</select><p class="ct-expected">Expected settlement · <strong>${dateLabel(expectedDate())}</strong></p><div class="ct-actions">${act(isSold()?'Save sample dates':'Mark sample sold','sale')}</div>${isSold()?'<p>The sample is Sold, not Settled. The settlement date is still in the future.</p>':''}`);
       case 7: {
         const total=listingGci(listing);
-        return section('Campaign finance',`<div class="ct-property"><small>${isSold()?'Recorded':'Forecast'} GCI · ex GST</small><strong>${aud.format(total)}</strong></div>`+facts([['Fee (incl. GST)','2.2%'],...listing.splits.map(s=>[`${agent(s.uid)} · ${s.percent}%`,aud.format(total*s.percent/100)])])+`<p>${isSold()?'The amount uses the recorded sale price.':'The amount uses the expected sale price. To see recorded GCI, go Back and mark the sample sold.'}</p>`);
+        return section('Campaign finance',`<div class="os-figure-hero"><span class="os-eyebrow">${isSold()?'Recorded':'Forecast'} GCI · ex GST</span><strong>${aud.format(total)}</strong></div>`+facts([['Fee (incl. GST)','2.2%'],...listing.splits.map(s=>[`${agent(s.uid)} · ${s.percent}%`,aud.format(total*s.percent/100)])])+`<p>${isSold()?'The amount uses the recorded sale price.':'The amount uses the expected sale price. To see recorded GCI, go Back and mark the sample sold.'}</p>`);
       }
-      default: return section('Campaign tools',property+`<p>${listing.archived?'The example is now in Archived campaigns.':'The example is in the active workspace.'}</p><div class="ct-actions">${act(listing.archived?'Restore sample':'Archive sample','archive')}</div><p>When you finish, this example is discarded. Your real workspace stays as it was.</p>`);
+      default: return section('Campaign tools',`<p>${listing.archived?'The example is now in Archived campaigns.':'The example is in the active workspace.'}</p><div class="ct-actions">${act(listing.archived?'Restore campaign':'Archive campaign','archive')}</div><p>When you finish, this example is discarded. Your real workspace stays as it was.</p>`);
     }
   }
   function renderExample(announcement='',restoreAction='',taskId=''){

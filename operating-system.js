@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.11
+// AGNT Campaign workspace 2.30.12
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -27,7 +27,8 @@ export function createOperatingSystem(env){
       !document.getElementById('app')?.classList.contains('hidden')&&!document.hidden&&
       page==='listings'&&!selected&&!editor&&!contactEntryId&&!denied;
     if(!uid||!active()||walkthroughClose||walkthroughOpening)return;
-    const preference='agnt:campaign-walkthrough:v1:'+uid;
+    // A refreshed walkthrough is a new one-time offer, independent of the app cache version.
+    const preference='agnt:campaign-walkthrough:v2:'+uid;
     const completed=()=>{
       if(walkthroughComplete.has(uid))return true;
       try{return localStorage.getItem(preference)==='done';}catch{return false;}

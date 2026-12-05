@@ -1,3 +1,30 @@
+AGNT v2.30.12 | Quick Call and Campaigns Polish Beta
+Built only from AGNT-v2.30.11-Campaigns-Walkthrough-Beta.zip.
+Baseline ZIP SHA-256: 37820fb891fa9288396c40be196fa5800ee9a13329d8198d114ed9d8e1b29786
+Complete replacement; retains settlement presets and the stable People list.
+
+What changed
+- People → Quick Call now uses circular, neutral number keys and a circular AGNT orange Call button when a number is ready. Disabled Call stays neutral. Number entry, contacts, history and call handling are unchanged.
+- The keypad fits the visible viewport rather than relying only on the app’s stored height. It adds space above the phone’s bottom safe area. The Call button is no longer pressed against the bottom on the portrait fixtures.
+- The Campaigns walkthrough uses Campaigns’ own stage labels, typography, detail rows, buyer and inspection rows, task rows and GCI styling. The nine steps use shorter prompts and familiar labels such as Buyers, Imports to review, Campaign progression and Archived campaigns. The sample is explicitly labelled and still separate from live records.
+- The refreshed walkthrough appears once on the next eligible opening of Campaigns, even if the previous version was completed. Finish or Skip saves the new completion preference for that account on this device. An unfinished real campaign draft takes priority; Campaign walkthrough at the bottom of the list can replay it on demand.
+
+Validation
+- Tested light and dark portrait at 320, 390 and 430px in Chromium. Verified round keys and Call, at least 30px portrait clearance in the fixtures, synthetic digit entry and deletion, saved-contact layout and History. Short landscape retains scroll access to Call. No actual calls or messages placed.
+- Tested all nine walkthrough screens at the same widths and themes, including inspection disclosure, sample actions, no live changes, first appearance with previous completion, no repeats after new completion, manual replay, draft priority and account separation. The existing settlement workflow still passes.
+- App-shell upgrade and cached reopening offline, JS syntax, manifest/icons and complete ZIP integrity passed. No physical iPhone or live account test.
+
+Changed files
+- visual-system.css: Quick Call viewport, safe-area cushion and circular key styling.
+- campaign-walkthrough.js and operating-system.css: copy and shared Campaigns components.
+- operating-system.js: new one-time walkthrough revision and release marker.
+- app.js, index.html, runtime.js, service-worker.js, operating-system-data.js, operating-system-checks.mjs, campaign-storage.js, prospecting-storage.js, gci-view.js: release markers only.
+- BETA-INSTALL.txt: this debrief; earlier release notes retained verbatim.
+
+No Firebase configuration, authentication, permissions, rules/paths/indexes, Apps Script, Android or GitHub Pages settings changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.11 | Campaigns Walkthrough Beta
 Built only from AGNT-v2.30.10-Stable-People-Rendering-Beta.zip.
 Baseline ZIP SHA-256: 08542870ce8eac060efeaba54d09a6fd5117c73dbf34daba9df13b5e4cdac77e
