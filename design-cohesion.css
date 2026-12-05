@@ -354,3 +354,23 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.my-
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel :is(.market-collection-tabs,.market-review-filters){margin-block:6px!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-pulse-data-panel{gap:8px!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #backFromMarketPulseData{margin-bottom:4px!important}
+
+/* v2.30.8 — the field's existing border signals focus, not an exterior ring.
+   An important layer wins over older screen-specific focus rules, without touching
+   keyboard outlines on buttons, links, checkboxes, radios or sliders. */
+@layer agnt-field-focus {
+  :root{--agnt-field-focus-color:var(--ds-accent)}
+  :is(input:not(:is([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="image"])),select,textarea):focus,
+  html .prospecting-search-wrap:focus-within{
+    border-color:var(--agnt-field-focus-color)!important;
+    outline:none!important;
+    box-shadow:none!important;
+  }
+  @media(forced-colors:active){
+    :root{--agnt-field-focus-color:Highlight}
+    :is(input:not(:is([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="image"])),select,textarea):focus-visible{
+      outline:1px solid Highlight!important;
+      outline-offset:-1px!important;
+    }
+  }
+}

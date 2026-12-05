@@ -1,3 +1,25 @@
+AGNT v2.30.8 | Orange Field Focus Beta
+Built only from AGNT-v2.30.7-Mobile-Spacing-Polish-Beta.zip.
+Baseline ZIP SHA-256: c8c7bebaa298f33a805e2ef92ad28bb4a6dd602503f5931930df9f278f79da1f
+Use this full replacement directly. It includes the previous spacing, divider and performance changes.
+
+What changed
+- The blue outline around a focused text box, select, or notes area was drawn outside the existing border. At the right edge of a form, it could be cut off. A focused field now changes the colour of its existing border to the theme's AGNT orange. No border thickness, dimensions, margins or padding have changed. The unfocused border returns to normal.
+- The People search field uses its existing surrounding border. The dialler uses the existing underline. Buttons, links, radio buttons, checkboxes and other non-field controls keep their existing keyboard focus cues. Forced-colour mode uses an inset system highlight so focus remains visible.
+- No change to the iPhone keyboard, autofill, field validation or save behaviour.
+
+Validation
+- Reproduced the blue ring on Contact > Edit > Email in the previous build. Checked 84 visible fields per viewport/theme combination at 320/390/430px in light and dark using Chromium with safe fixtures. Orange appeared on focus, no outer outline or shadow remained, and dimensions, border thickness and padding matched the unfocused state. Checked actual keyboard Tab navigation and the forced-colour focus cue.
+- Covered Contacts, Buyers, call notes, filters, bookings, campaign editors including opened date/fee sections, task and outcome sheets, dialler, GCI, Profile/team setup, SMS composer and sign-in. Existing booking, Market, GCI retry, mobile geometry, app-shell upgrade/cached reopen and module checks passed.
+- No physical iPhone, iOS keyboard or live account tested.
+
+Changed files
+- design-cohesion.css: scoped focus styling for field boxes and the People search wrapper.
+- app.js, index.html, runtime.js, service-worker.js, operating-system.js, operating-system-checks.mjs, campaign-storage.js, prospecting-storage.js, gci-view.js: release markers only.
+- BETA-INSTALL.txt: this debrief; previous release notes retained verbatim.
+
+No Firebase, rules/paths/indexes, Apps Script, Android files or deployment settings changes. Nothing was deployed.
+
 AGNT v2.30.7 | Mobile Spacing Polish Beta
 Built only from AGNT-v2.30.6-Home-Navigation-Divider-Beta.zip.
 Baseline ZIP SHA-256: cd1e8fba85fc6297d3f0d5d89f52feb1a43d0df59c07b98b692f568a96d585b4
