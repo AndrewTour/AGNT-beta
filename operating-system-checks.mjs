@@ -43,8 +43,8 @@ async function installWorker({missing='',corrupt=''}={}){
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.19-campaigns-beta').size,32);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.19-campaigns-beta'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.20-campaigns-beta').size,32);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.20-campaigns-beta'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'android/setup.html'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'campaign-walkthrough.js'}),/Asset request failed/);
@@ -234,8 +234,11 @@ const callbackListing={...moveListing,buyers:[
   {...recorded,id:'not-due',relatedBuyerId:'future',dueDate:'2026-12-09'},
   {...recorded,id:'not-mine',relatedBuyerId:'other',assignedToUid:'b'}
 ]};
-assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,excludedIds:new Set(['local-dnc'])}).map(r=>[r.buyerId,r.taskId]),[['mine','my-first'],['new','']]);
+assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,excludedIds:new Set(['local-dnc'])}).map(r=>[r.buyerId,r.taskId]),[['mine','my-first'],['new',''],['old','']]);
 assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,uid:'b'}).map(r=>r.buyerId),['other']);
 assert.deepEqual(inspectionFollowupQueue({...callbackListing,stage:'Sold'},opts),[]);
-assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,excludedBuyerIds:new Set(['new','mine','dnc'])}),[]);
+assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,excludedBuyerIds:new Set(['new','mine','dnc'])}).map(r=>r.buyerId),['old']);
+assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,uid:'b',includeTeamUnassigned:true}).map(r=>r.buyerId),['other','dnc','new','old']);
+assert.deepEqual(inspectionFollowupQueue({...callbackListing,leadUid:'z'},{...opts,includeTeamUnassigned:true,excludedIds:new Set(['local-dnc'])}).map(r=>r.buyerId),['mine','new','old']);
+assert.deepEqual(inspectionFollowupQueue({...callbackListing,buyers:[{...evidenceBuyer,id:'undated',inspectedDate:'',openHomeVisits:[{time:'10:00'}]},{...evidenceBuyer,id:'future-visit',inspectedDate:'2026-12-09'}],tasks:[]},{...opts,includeTeamUnassigned:true}),[]);
 console.log('PASS callback run ordering, one per buyer, date/assignment/evidence and no-contact exclusions');

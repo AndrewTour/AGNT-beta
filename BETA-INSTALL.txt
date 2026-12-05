@@ -1,3 +1,30 @@
+AGNT v2.30.20 | Visible Campaign Callbacks Beta
+Built only from AGNT-v2.30.19-Open-Home-Follow-up-Beta.zip.
+Baseline ZIP SHA-256: 28338be5e626fc2c2c5597f8e6de1b73ac0b188c49f2c5edad18aeb36c8716bb
+One complete replacement for GitHub Pages. Keep the Android assets inside android/.
+
+What changed
+- Campaigns → People now shows Work callbacks even when no callbacks are ready, with a short reason rather than a missing button. The active button shows the count, or Resume callbacks for a paused run.
+- On campaigns in an authorised team workspace, any team member can choose to work unassigned inspection callbacks. Your due tasks still come first. Tasks assigned to other agents or scheduled later are not added, taken over, or duplicated.
+- Unhandled dated inspections are no longer hidden by the 14-day cutoff. Newer visits come before older ones. Closed campaigns, inactive buyers, known do-not-contact records, future or unverified attendance dates, and buyers without a callable number are still excluded.
+- Skipping an untouched buyer no longer prompts merely because their profile already has an interest level. Edited outcomes still get the discard prompt.
+
+Validation
+- Reproduced the invisible-button case in a shared-team fixture with a different lead and an older unassigned visit. Verified the available callback, another agent’s task excluded, and the visible disabled state when nothing qualifies at 320, 390 and 430px in Chromium light/dark.
+- Existing Save & next, pause/reload, Add to Buyers return, campaign domain checks, app-shell upgrade and cached offline reopening verified. Syntax, icons, manifest and full ZIP integrity checked.
+- No physical iPhone or live campaign records tested. No calls or messages placed.
+
+Changed files
+- operating-system.js: visible entry/empty state, team eligibility and Skip confirmation.
+- operating-system-data.js: unassigned team eligibility and dated backlog handling.
+- operating-system-checks.mjs: eligibility regression tests and release expectations.
+- app.js, campaign-storage.js, campaign-walkthrough.js, gci-view.js, index.html, prospecting-storage.js, runtime.js, service-worker.js: release/cache markers only.
+- BETA-INSTALL.txt: this debrief; earlier notes retained.
+
+No Firebase, permissions, rules, paths, Apps Script, Android or deployment settings changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.19 | Open Home Follow-up Beta
 Built exclusively from AGNT-v2.30.18-Cleaner-Campaign-Buyer-Rows-Beta.zip.
 Baseline ZIP SHA-256: 35cdac82b7c59c2002711b2591d58595282ccc143888041ea1b36d1d48638c81

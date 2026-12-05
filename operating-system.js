@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.19
+// AGNT Campaign workspace 2.30.20
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -577,9 +577,8 @@ export function createOperatingSystem(env,practice=null){
     }
     if(detailTab==='buyers'){
       const suggestions=suggestedCampaignBuyers(l,env.contacts(),{uid:context.uid,excludedIds:new Set(env.excludedContacts?.()||[])}).slice(0,8);
-      const pending=l.buyers.filter(needsCallback).length;
       body=`${vendorSection(l)}<section class="os-section os-people-compact"><div class="os-section-head"><h3>${l.buyers.length} campaign ${l.buyers.length===1?'buyer':'buyers'}</h3>${button('+ Add buyer','buyer',l.id)}</div>
-        ${followupRunControl(l,pending)}
+        ${followupRunControl(l)}
         ${buyerCallBrief(l).rows.map(row=>campaignBuyerMarkup(l,row)).join('')||'<p class="os-muted">No buyers recorded yet.</p>'}
         <details class="os-disclosure os-compact-disclosure" data-os-expand="buyer-matches"${expanded.has(l.id+':buyer-matches')?' open':''}><summary>Buyer database matches <span>${suggestions.length}</span></summary>
           <p class="os-muted">Matches use recorded suburb and budget. Check suitability before adding. Details are shared with the team only when you add a buyer.</p>
@@ -609,12 +608,17 @@ export function createOperatingSystem(env,practice=null){
     const mobile=v=>String(v||'').replace(/\D/g,'').replace(/^61(?=\d{9}$)/,'0');
     const excludedPhones=new Set(excludedIds.size?env.contacts().filter(p=>excludedIds.has(p.id)).map(p=>mobile(env.phone(p))).filter(Boolean):[]);
     const excludedBuyerIds=new Set(excludedPhones.size?l.buyers.filter(b=>excludedPhones.has(mobile(b.phone))).map(b=>b.id):[]);
-    return inspectionFollowupQueue(l,{uid:context.uid,today:env.today(),excludedIds,excludedBuyerIds});
+    return inspectionFollowupQueue(l,{uid:context.uid,today:env.today(),excludedIds,excludedBuyerIds,includeTeamUnassigned:context.mode==='team'});
   }
-  function followupRunControl(l,pending){
+  function followupRunControl(l){
+    if(practice)return '';
     const existing=followupRuns.get(l.id),queue=runQueue(l);
-    if(!existing&&!queue.length)return pending?`<p class="os-muted os-buyer-count">${pending} to follow up</p>`:'';
-    return `<div class="os-run-entry">${button(existing?'Resume callbacks':`Work ${queue.length} ${queue.length===1?'callback':'callbacks'}`,'run-start',l.id)}${existing?`<small>${existing.buyers.length-existing.index} left in this run</small>`:''}</div>`;
+    const active=['Listed','Live','Under Offer'].includes(l.stage),blocked=outbox.some(o=>o.listingId===l.id&&o.state==='blocked');
+    const enabled=active&&Boolean(storage)&&!blocked&&Boolean(existing||queue.length);
+    const title=existing?'Resume callbacks':queue.length?`Work ${queue.length} ${queue.length===1?'callback':'callbacks'}`:'Work callbacks';
+    const help=!active?'Available on active campaigns.':blocked?'Resolve the campaign sync issue first.':!ready&&!queue.length?'Loading campaign buyers…':
+      existing?`${existing.buyers.length-existing.index} left in this run`:queue.length?context.mode==='team'?'Your due tasks and unassigned inspection buyers.':'':'No due tasks or unassigned inspection buyers ready to call.';
+    return `<div class="os-run-entry">${enabled?button(title,'run-start',l.id):`<button type="button" data-os="run-start" data-id="${esc(l.id)}" disabled>${title}</button>`}${help?`<small>${esc(help)}</small>`:''}</div>`;
   }
   const runCallId=run=>'oh_'+run.id+'_'+run.index;
   function enterFollowupRun(l){
@@ -974,7 +978,7 @@ export function createOperatingSystem(env,practice=null){
         if(action==='run-skip'){
           const data=readForm();
           const initial=editor.base.buyers.find(b=>b.id===editor.itemId)||{};
-          if((data.outcome||data.note||data.callTaskTitle||data.interestLevel||data.nextMoveAction&&data.nextMoveAction!=='keep'||Number(data.offer||0)!==Number(initial.offer||0)||Boolean(data.contractTaken)!==Boolean(initial.contractTaken))&&!window.confirm('Skip this buyer without saving this outcome?'))return;
+          if((data.outcome||data.note||data.callTaskTitle||data.interestLevel&&(data.interestLevel!==initial.interestLevel)||data.nextMoveAction&&data.nextMoveAction!=='keep'||Number(data.offer||0)!==Number(initial.offer||0)||Boolean(data.contractTaken)!==Boolean(initial.contractTaken))&&!window.confirm('Skip this buyer without saving this outcome?'))return;
           advanceFollowupRun(l,run.id);return;
         }
         const buyer=l.buyers.find(buyer=>buyer.id===editor.itemId);
