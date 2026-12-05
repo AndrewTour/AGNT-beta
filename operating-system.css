@@ -383,7 +383,6 @@ html body #app #listingsView button.os-next-move {
 
 /* Owner Update shares the flat Campaigns facts and disclosure styles. */
 #listingsView .os-owner-window {color:var(--ds-secondary);font-size:11px;margin:2px 0 5px}
-#listingsView .os-call-brief .os-section-head {flex-wrap:wrap;column-gap:12px;row-gap:0}
 #listingsView .os-owner-update-details {margin:0;padding:0}
 #listingsView .os-owner-update-details[open] {padding-bottom:8px}
 #listingsView .os-owner-update-details > p {font-size:11px;margin:4px 0 8px}
@@ -397,3 +396,75 @@ html body #app #listingsView button.os-next-move {
 #listingsView #osOwnerShare textarea {resize:vertical}
 #listingsView #osOwnerShare [hidden] {display:none!important}
 #listingsView .os-owner-share-actions {margin:0;gap:0 8px}
+
+/* Plan stays task-first. The vendor tools use one flat, collapsed row. */
+#listingsView #campaignActions {padding:10px 0 10px}
+#listingsView #campaignActions > .os-section-head {margin-bottom:0}
+#listingsView #campaignActions > .os-task-row {padding:6px 0}
+#listingsView .os-call-brief {--vendor-tools:0px;position:relative;border-bottom:1px solid var(--ds-rule)}
+#listingsView .os-call-brief.has-vendor-phone {--vendor-tools:88px}
+#listingsView .os-call-brief.has-vendor-log {--vendor-tools:44px}
+#listingsView .os-call-brief.has-vendor-log.has-vendor-phone {--vendor-tools:132px}
+#listingsView .os-vendor-dropdown > summary {
+  display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer;
+  padding:3px calc(var(--vendor-tools) + 5px) 3px 0;font-size:13px;font-weight:600;
+  color:var(--ds-ink);touch-action:manipulation
+}
+#listingsView .os-vendor-dropdown > summary::-webkit-details-marker {display:none}
+#listingsView .os-vendor-dropdown > summary::after {
+  content:'';border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+  width:6px;height:6px;flex:none;transform:translateY(-2px) rotate(45deg);color:var(--ds-muted)
+}
+#listingsView .os-vendor-dropdown[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+#listingsView .os-vendor-dropdown > summary:focus-visible {outline:2px solid var(--ds-focus);outline-offset:-2px}
+#listingsView .os-vendor-quick {position:absolute;inset-inline-end:0;top:0;display:flex;align-items:center}
+html body #app #listingsView .os-icon-actions :is(a,button) {
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;
+  padding:0;border:0;border-radius:6px;background:none;color:var(--ds-info)
+}
+#listingsView .os-icon-actions svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#listingsView .os-vendor-detail {padding:0 0 8px}
+#listingsView #campaignActions > .os-call-brief {margin:4px 0 0}
+/* Recover vertical room on short screens without shrinking the tap targets. */
+@media (max-height:690px) {
+  #listingsView:has(> .os-detail-tabs) .os-property-head {padding-block:6px 8px}
+  #listingsView:has(> .os-detail-tabs) .os-property-head h2 {margin-top:8px}
+  #listingsView:has(> .os-detail-tabs) .os-progress-track {margin-top:8px}
+  #listingsView:has(> .os-detail-tabs) .os-detail-tabs {margin-top:2px}
+  html body #app #listingsView:has(> .os-detail-tabs) button.os-next-move {padding-block:5px}
+  #listingsView:has(> .os-detail-tabs) > .os-sync:not(.needs-attention) {display:none}
+  #listingsView:has(> .os-detail-tabs) > .os-detail-nav {padding-block:0}
+  #listingsView #campaignActions {padding-top:6px}
+  #listingsView #campaignActions > .os-task-row {padding-block:4px}
+}
+
+#listingsView .os-icon-actions {display:flex;align-items:center;flex:none}
+#listingsView .os-people-compact,#listingsView .os-figures-compact,#listingsView .os-history-compact {padding:8px 0 12px}
+#listingsView :is(.os-people-compact,.os-history-compact) > .os-section-head {margin-bottom:0}
+#listingsView .os-compact-disclosure {margin:0;padding:0}
+#listingsView .os-compact-disclosure[open] {padding-bottom:7px}
+#listingsView .os-compact-disclosure > summary {gap:8px;overflow-wrap:anywhere}
+#listingsView .os-compact-disclosure > summary::after {content:'';width:6px;height:6px;flex:none;border:solid var(--ds-muted);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-inline-end:3px}
+#listingsView .os-compact-disclosure[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+#listingsView .os-compact-disclosure > summary:focus-visible {outline:2px solid var(--ds-focus);outline-offset:-2px}
+#listingsView .os-owners-compact .os-owner-detail {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 8px}
+#listingsView .os-owner-detail small,#listingsView .os-buyer-main small {display:block;color:var(--ds-muted);font-size:11px}
+#listingsView .os-people-compact .os-buyer-count {font-size:11px;margin:0 0 2px}
+#listingsView .os-buyer-compact {padding:2px 0 0}
+#listingsView .os-buyer-top {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#listingsView .os-buyer-main {overflow-wrap:anywhere;padding:6px 0}
+#listingsView .os-buyer-main strong {font-size:14px}
+#listingsView .os-buyer-compact > details {border:0;margin:0}
+#listingsView .os-buyer-compact > details > summary {font-size:11px}
+#listingsView .os-buyer-compact > details > p {margin:4px 0}
+#listingsView .os-figures-compact .os-figure-hero {padding:7px 0 8px}
+#listingsView .os-compact-control {position:relative}
+#listingsView .os-compact-control > details > summary {padding-inline-end:54px}
+#listingsView .os-compact-control > .os-edit-action {position:absolute;top:0;inset-inline-end:0}
+#listingsView .os-history-compact .os-history {padding:8px 0;align-items:flex-start}
+#listingsView .os-history-compact .os-history > div {flex:1;overflow-wrap:anywhere}
+#listingsView .os-history-compact .os-history p {margin:2px 0;white-space:pre-wrap}
+#listingsView .os-history-compact .os-history details {border:0}
+#listingsView .os-history-compact .os-history summary strong {color:var(--ds-ink);line-height:1.4}
+#listingsView .os-people-review > summary {color:var(--ds-ink)}
+#listingsView .os-people-review > summary::after {color:var(--ds-accent)}
