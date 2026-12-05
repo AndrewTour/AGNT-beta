@@ -1,4 +1,4 @@
-// AGNT Campaign walkthrough 2.30.16 — pop-ups on the actual workspace templates.
+// AGNT Campaign walkthrough 2.30.17 — pop-ups on the actual workspace templates.
 import {addDays,appendHistory,applyChecklist,normaliseListing,settlementPeriodFor,transition,validateListing} from './operating-system-data.js';
 
 const DEMO_ADDRESS='18 Example Street';
@@ -8,8 +8,8 @@ const SAMPLE='tour-sample';
 const tabs={overview:1,buyers:2,activity:3,finance:5};
 const steps=[
   ['Try a sample campaign','Open 18 Example Street. It’s a practice campaign shown in the real Campaigns workspace. Nothing here is saved.',`[data-os="open"][data-id="${SAMPLE}"]`],
-  ['Plan','Plan brings together the next actions, key dates and the vendor call brief. Open People to see the buyers.','[data-os="detail-tab"][data-id="overview"]'],
-  ['People','See the owners, inspections, contracts and offers. Expand an open-home visit to see the source details.','[data-os="detail-tab"][data-id="buyers"]'],
+  ['Plan','Plan shows the next actions and key dates. A linked buyer on an action takes you straight to their record.','[data-os="detail-tab"][data-id="overview"]'],
+  ['People','Find the vendor brief under Vendor, and buyer inspections, contracts and offers under Buyer details.','[data-os="detail-tab"][data-id="buyers"]'],
   ['History','The team’s updates and logged conversations stay with the property.','[data-os="detail-tab"][data-id="activity"]'],
   ['Update stage & dates','Try a Sold stage and choose a settlement period. AGNT calculates the expected date from exchange. Save stage only changes the sample.','[name="settlementPeriod"]'],
   ['Figures','See the fee and agent splits. A recorded sale uses the sale price instead of the estimate.','[data-os="detail-tab"][data-id="finance"]'],

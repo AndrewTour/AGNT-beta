@@ -1,3 +1,30 @@
+AGNT v2.30.17 | Vendor Section, Buyer Links and Offer Slider Beta
+Built exclusively from AGNT-v2.30.16-Compact-Campaign-Tabs-Beta.zip.
+Baseline ZIP SHA-256: d44107492dcd53efcb44bcb0720ead785aeacc1f8459b397321be39a4cdc1ec7
+One complete replacement for GitHub Pages. Preserve both Android assets inside android/.
+
+What changed
+- People → Vendor (Vendors when there is more than one) contains the owners, call brief, buyer feedback, current buyer figures and WhatsApp summary. The primary vendor’s Call, SMS and Log call icons remain on the collapsed row. Co-owner actions still target the named owner. The full brief and WhatsApp summary remain available for active campaign stages.
+- Plan keeps task checkboxes first. On Add action or the pencil for an existing action, choose Link to buyer and enter the instructions or note. The buyer name appears under the action heading and opens that exact campaign buyer in People. It does not place a call. Already-linked actions show names automatically; old free-text notes are not matched by guessing. If the buyer link no longer resolves, it is labelled unavailable.
+- Offer amount is a slider in Add/Update buyer and Log buyer follow-up, with $5,000 movements and a clearly displayed amount. A closed Exact amount option is there for non-standard values. Existing exact offers are unchanged unless edited. The slider has a 44px touch target and an in-bounds AGNT focus indication.
+- The in-place walkthrough describes the new Plan and People locations. Its existing completion setting is unchanged.
+
+Validation
+- Chromium fixtures at 320, 390 and 430px in light and dark: move to People, collapsed vendor details, WhatsApp draft/recipient, create/edit/remove a named buyer link, exact buyer focus, offer slider by keyboard and touch, existing unusual cents, exact fallback and no duplicate task creation.
+- Existing Next Move, walkthrough, Campaigns, Schedule, archive, settlement and cache-upgrade/offline app-shell checks passed. JavaScript syntax, referenced assets, manifest icons and full ZIP integrity verified.
+- No physical iPhone or live Firebase testing. No calls or messages placed.
+
+Changed files
+- operating-system.js: vendor relocation, task-to-buyer linking and offer slider controls.
+- operating-system.css: buyer link, vendor section and slider styling.
+- campaign-walkthrough.js: copy for the new Plan and People layout and release marker.
+- app.js, campaign-storage.js, gci-view.js, index.html, operating-system-data.js, operating-system-checks.mjs, prospecting-storage.js, runtime.js, service-worker.js: version/cache updates only.
+- BETA-INSTALL.txt: this debrief; earlier notes retained.
+
+No Firebase configuration, rules, paths, indexes, authentication, Apps Script, Android, or deployment settings changes. Nothing deployed or pushed.
+
+============================================================
+
 AGNT v2.30.16 | Compact Campaign Tabs Beta
 Built exclusively from AGNT-v2.30.15-Owner-Update-and-WhatsApp-Beta.zip.
 Baseline ZIP SHA-256: 345242297abe2de1ace06b654f6f748b8b1eb4c6b13c4d6e0f985c4a5bf4824a
