@@ -1,9 +1,20 @@
-// AGNT OS 2.0.0 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.9 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
 export const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
 export function addDays(date,n){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+export const SETTLEMENT_PERIODS=Object.freeze([28,35,42,72,90]);
+export function settlementDateFor(exchange,period){
+  const days=Number(period);
+  if(!validDate(exchange)||!SETTLEMENT_PERIODS.includes(days))return '';
+  const date=addDays(exchange,days);
+  return validDate(date)?date:'';
+}
+// The shared record still stores dates, not an additional period field.
+export function settlementPeriodFor(exchange,settlement){
+  return validDate(settlement)?SETTLEMENT_PERIODS.find(days=>settlementDateFor(exchange,days)===settlement)||0:0;
+}
 export const money=v=>Math.round((Number(v)||0)*100)/100;
 export const newId=()=>crypto.randomUUID().replaceAll('-','');
 export function normaliseListing(raw={}){

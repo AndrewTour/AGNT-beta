@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate} from './operating-system-data.js';
+import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor} from './operating-system-data.js';
 let sequence=0;const id=()=>String(++sequence),today='2026-12-02';
 const base=normaliseListing({id:'house',createdBy:'a',createdDate:today,address:'49 The Crescent',vendorName:'Vendor',leadUid:'a',estimate:1100000,feeRate:2,splits:[{uid:'a',percent:60},{uid:'b',percent:40}]});
 assert.equal(validateListing(base,today),'');assert(validateListing({...base,estimate:Infinity},today).includes('valid'));
@@ -43,8 +43,8 @@ async function installWorker({missing='',corrupt=''}={}){
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.8-campaigns-beta').size,31);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.8-campaigns-beta'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.9-campaigns-beta').size,31);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.9-campaigns-beta'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'android/setup.html'}),/Asset request failed/);
 await assert.rejects(installWorker({missing:'android/AGNT-Bulk-SMS.prf.xml'}),/Asset request failed/);
@@ -120,3 +120,16 @@ assert.equal(auditHealth.reconcileProspecting(auditReconcile),false);assert.equa
 auditMatch=true;assert.equal(auditHealth.reconcileProspecting(auditReconcile),true);
 assert.equal(auditHealth.reconcileProspecting(auditReconcile),false);assert.equal(auditComparisons,2);
 console.log('PASS: no archive comparison without a verifiable conflict; mismatches persist and exact matches reconcile.');
+
+assert.deepEqual(SETTLEMENT_PERIODS,[28,35,42,72,90]);
+assert.deepEqual(SETTLEMENT_PERIODS.map(n=>settlementDateFor('2026-12-19',n)),['2027-01-16','2027-01-23','2027-01-30','2027-03-01','2027-03-19']);
+assert.equal(settlementDateFor('2028-02-01',28),'2028-02-29');
+assert.equal(settlementDateFor('2026-10-03',28),'2026-10-31');
+assert.equal(settlementDateFor('2026-02-30',42),'');
+assert.equal(settlementDateFor('',42),'');
+assert.equal(settlementDateFor('2026-12-19',30),'');
+assert.equal(settlementPeriodFor('2026-12-19','2027-01-30'),42);
+assert.equal(settlementPeriodFor('2026-12-19','2027-01-31'),0);
+assert.equal(validateListing({...sold,settlementDate:'2027-01-30'},today),'');
+assert.match(validateListing({...sold,stage:'Settled',settlementDate:'2027-01-30'},today),/on or before today/);
+console.log('PASS settlement calendar-day offsets, invalid dates, custom date detection and expected versus actual stage validation');

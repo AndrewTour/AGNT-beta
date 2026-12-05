@@ -322,3 +322,23 @@ html body #app #listingsView .os-review-complete{min-height:44px;padding:8px 0;f
 #osSchedule .os-plan-controls label{flex:1;min-width:90px;font-size:10px;color:var(--ds-muted)}
 #osSchedule .os-plan-controls input,#osSchedule .os-plan-controls select{min-height:44px;width:100%;font-size:12px}
 #osSchedule .os-plan-controls>small{flex-basis:100%;font-size:10px;color:var(--ds-muted)}
+
+/* Keep Safari's intrinsic date control inside its grid cell, not next door. */
+#listingsView #osEditor .os-form-grid>label,
+#listingsView #osEditor .os-form-grid .os-settlement-fields,
+#listingsView #osEditor .os-form-grid .os-settlement-fields>label{
+  min-inline-size:0;max-inline-size:100%;width:100%;
+}
+html body #app #listingsView #osEditor input[type="date"]{
+  -webkit-appearance:none!important;appearance:none!important;display:block!important;
+  inline-size:100%!important;min-inline-size:0!important;max-inline-size:100%!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;min-height:46px!important;overflow:hidden;
+}
+#listingsView #osEditor input[type="date"]::-webkit-date-and-time-value{
+  min-width:0;max-width:100%;margin:0;text-align:start;
+}
+#listingsView #osEditor .os-settlement-fields{display:grid;align-content:start;gap:8px}
+#listingsView #osEditor .os-settlement-preview{font-size:11px;margin:0;color:var(--ds-secondary)}
+#listingsView:has(#osEditor){scroll-padding-bottom:76px}
+#listingsView .os-editor-actions{flex-wrap:wrap;bottom:0;z-index:2}

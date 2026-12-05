@@ -1,3 +1,29 @@
+AGNT v2.30.9 | Campaign Settlement Presets Beta
+Built only from AGNT-v2.30.8-Orange-Field-Focus-Beta.zip.
+Baseline ZIP SHA-256: 9325868b8038aeeb1a7f85c4351d94ef758b098f25247e851fa540a1c2957b25
+Complete replacement; includes the earlier field focus, spacing, navigation divider and speed improvements.
+
+What changed
+- Campaign details and Campaign progression now contain native date fields within their own columns. The Save/Cancel row wraps if needed and leaves scroll clearance above the bottom navigation. The long default Associate label is now “No associate”; assignment rules are unchanged.
+- Campaigns > Edit details > Campaign dates, and Campaigns > Update stage & dates at Under Offer, Sold or when moving to Settled: choose 28, 35, 42, 72 or 90 days. AGNT counts calendar days from Exchange and previews the resulting date. It does not shift dates for weekends or public holidays. Custom date remains available.
+- Exchange plus a preset is enough to save the date. The calculated date can be reused to mark the campaign Settled once that date is reached, without re-entering it. AGNT does not mark campaigns Settled on its own and still rejects future actual settlement dates.
+- No document migration. AGNT saves the date in the existing settlementDate field. On reopen, a matching exchange-to-settlement interval is displayed as a preset for campaigns not yet settled. Existing custom dates and recorded actual settlement dates remain editable; confirmed settlements aren't reinterpreted into presets. A reopened unsaved draft retains its selected period.
+
+Validation
+- Tested both Campaign editors at 320, 390 and 430px in light and dark using mocked Firebase; date/control rectangles did not overlap, Save and Cancel could scroll fully above the nav, and all five options calculated the expected dates.
+- Tested year boundaries, leap day, daylight-saving period, missing/invalid exchange, draft reload, saving and reopening the expected date, changing the exchange date, preserving an existing custom date, blocking early settlement, and moving to Settled with a preset and no re-entry. Existing stage, allocation, archive, buyer-import and app-shell upgrade checks passed.
+- The layout was checked in Chromium and hardened for WebKit intrinsic date sizing; not tested on a physical iPhone or live account.
+
+Changed files
+- operating-system.js, operating-system-data.js: settlement editor, fixed calendar-day calculator, existing-date compatibility, and display labels.
+- operating-system.css: contained date inputs and reachable form action row.
+- operating-system-checks.mjs: settlement tests and release version.
+- service-worker.js: release marker and Campaign data module version check.
+- app.js, index.html, runtime.js, campaign-storage.js, prospecting-storage.js, gci-view.js: version markers only.
+- BETA-INSTALL.txt: this debrief; previous release notes retained verbatim.
+
+No Firebase configuration, auth, rules/paths/indexes, Apps Script, Android or GitHub Pages settings changes. Nothing was deployed or pushed.
+
 AGNT v2.30.8 | Orange Field Focus Beta
 Built only from AGNT-v2.30.7-Mobile-Spacing-Polish-Beta.zip.
 Baseline ZIP SHA-256: c8c7bebaa298f33a805e2ef92ad28bb4a6dd602503f5931930df9f278f79da1f
