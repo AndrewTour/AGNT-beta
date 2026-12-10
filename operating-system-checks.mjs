@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
+import {normaliseListing,validateListing,applyChecklist,transition,actionQueue,listingGci,listingCommission,listingReferralFee,updateListingReferralFee,gciSummary,prepareOperation,mergeVisible,assertRevision,validDate,SETTLEMENT_PERIODS,settlementDateFor,settlementPeriodFor,campaignNextMove,ownerUpdate,ownerWhatsAppDraft,ownerWhatsAppNumber,inspectionFollowupQueue} from './operating-system-data.js';
 let sequence=0;const id=()=>String(++sequence),today='2026-12-02';
 const base=normaliseListing({id:'house',createdBy:'a',createdDate:today,address:'49 The Crescent',vendorName:'Vendor',leadUid:'a',estimate:1100000,feeRate:2,splits:[{uid:'a',percent:60},{uid:'b',percent:40}]});
 assert.equal(validateListing(base,today),'');assert(validateListing({...base,estimate:Infinity},today).includes('valid'));
@@ -11,6 +11,21 @@ const withAssociate=applyChecklist({...base,stage:'Listed',associateUid:'b'},tod
 assert.equal(actionQueue([withAssociate],{uid:'b',date:today}).length,0);
 assert.equal(actionQueue([withAssociate],{uid:'b',date:'2026-12-03'}).length,2);
 const sold=normaliseListing({...base,id:'sold',stage:'Sold',salePrice:1650000,exchangeDate:today});
+assert.deepEqual(listingCommission(sold),{includingGst:33000,excludingGst:30000});
+assert.deepEqual(listingCommission({...sold,feeType:'fixed',fixedFee:27500.75}),{includingGst:27500.75,excludingGst:25000.68});
+assert.equal(listingCommission({...sold,feeRate:0}),null);
+const referral=updateListingReferralFee(sold,{payable:true,recipient:' Example Referrer ',kind:'percent',amount:'12.5'},'a',id);
+assert.deepEqual(listingReferralFee(referral),{payable:true,recipient:'Example Referrer',kind:'percent',amount:12.5});
+assert.equal(listingGci(referral),listingGci(sold));
+const referralOp=prepareOperation(sold,referral,{uid:'a',scope:'team',today,makeId:id});
+assert.deepEqual(listingReferralFee(JSON.parse(JSON.stringify(referralOp.record))),listingReferralFee(referral));
+assert.equal(updateListingReferralFee(referral,listingReferralFee(referral),'a',id),referral);
+assert.equal(listingReferralFee(updateListingReferralFee(referral,{payable:false},'a',id)).payable,false);
+assert.equal(listingReferralFee(sold).payable,false);
+assert.throws(()=>updateListingReferralFee(sold,{payable:true,kind:'fixed',amount:'25'},'a',id),/payable to/);
+assert.throws(()=>updateListingReferralFee(sold,{payable:true,recipient:'Referrer',kind:'fixed',amount:'-1'},'a',id),/above/);
+assert.throws(()=>updateListingReferralFee(sold,{payable:true,recipient:'Referrer',kind:'percent',amount:101},'a',id),/up to 100/);
+console.log('PASS: commission including and excluding GST, validated referral audit entry, unchanged GCI and persistence.');
 const settled=normaliseListing({...sold,id:'settled',stage:'Settled',settlementDate:today});
 const conditional=normaliseListing({...base,id:'offer',stage:'Under Offer'});
 const lost=normaliseListing({...base,id:'lost',stage:'Lost'});
@@ -38,18 +53,18 @@ const fs=await import('node:fs/promises'),vm=await import('node:vm'),path=await 
 const directory=path.dirname(new URL(import.meta.url).pathname),workerSource=await fs.readFile(directory+'/service-worker.js','utf8');
 async function installWorker({missing='',corrupt=''}={}){
  const handlers={},data=new Map();
- const caches={keys:async()=>[...data.keys()],delete:async key=>data.delete(key),open:async name=>{if(!data.has(name))data.set(name,new Map());const cache=data.get(name);return {put:async(key,response)=>cache.set(key,response),match:async key=>cache.get(key)}}};
+ const caches={keys:async()=>[...data.keys()],delete:async key=>data.delete(key),open:async name=>{if(!data.has(name))data.set(name,new Map());const cache=data.get(name);return {put:async(key,response)=>cache.set(key,response),match:async key=>cache.get(key)?.clone()}}};
  const fetch=async address=>{const url=new URL(typeof address==='string'?address:address.url);if(url.origin==='https://www.gstatic.com')return new Response('mock firebase SDK');const relative=url.pathname.replace('/agnt/','');if(relative===missing)return new Response('missing',{status:404});const body=relative===corrupt?'wrong release':await fs.readFile(path.join(directory,relative));return new Response(body)};
  const environment={URL,Response,Promise,AbortController,setTimeout,clearTimeout,fetch,caches,console,self:{location:{href:'https://agnt.test/agnt/service-worker.js',origin:'https://agnt.test'},addEventListener:(name,callback)=>handlers[name]=callback}};
  vm.runInNewContext(workerSource,environment);let installation;handlers.install({waitUntil:promise=>installation=promise});await installation;return {data,handlers};
 }
-const worker=await installWorker();assert.equal(worker.data.get('agnt-beta:/agnt/:v2.30.20-campaigns-beta').size,32);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
-let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.20-campaigns-beta'));
+const worker=await installWorker();assert.equal(worker.data.get('agnt-main:/agnt/:v2.30.39-main-rc1').size,30);assert.equal(worker.data.get('agnt-sdk-11.10.0').size,3);
+let navigation;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/',mode:'navigate'},respondWith:promise=>navigation=promise});assert((await(await navigation).text()).includes('app.js?v=2.30.39-main-rc1'));
 await assert.rejects(installWorker({missing:'icons/icon-192.png'}),/Asset request failed/);
-await assert.rejects(installWorker({missing:'android/setup.html'}),/Asset request failed/);
+assert.equal((await installWorker({missing:'android/setup.html'})).data.get('agnt-main:/agnt/:v2.30.39-main-rc1').size,30);
 await assert.rejects(installWorker({missing:'campaign-walkthrough.js'}),/Asset request failed/);
-await assert.rejects(installWorker({missing:'android/AGNT-Bulk-SMS.prf.xml'}),/Asset request failed/);
-worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/android/setup.html',mode:'navigate'},respondWith:promise=>navigation=promise});
+assert.equal((await installWorker({missing:'android/AGNT-Bulk-SMS.prf.xml'})).data.get('agnt-main:/agnt/:v2.30.39-main-rc1').size,30);
+worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/android/setup.html',mode:'navigate'},respondWith:promise=>navigation=promise,waitUntil:()=>{}});
 assert.match(await(await navigation).text(),/AGNT-Bulk-SMS[.]prf[.]xml/);
 
 await assert.rejects(installWorker({corrupt:'runtime.js'}),/Runtime script mismatch/);
@@ -58,14 +73,22 @@ await assert.rejects(installWorker({corrupt:'prospecting-storage.js'}),/Archive 
 console.log('PASS: actual service-worker complete app-shell installation, SDK cache, offline navigation and rejection of missing/mismatched release assets.');
 
 worker.data.set('agnt-v1.46.65-siri',new Map());
+worker.data.set('agnt-main:/agnt/:vprevious',new Map());
 worker.data.set('agnt-beta:/agnt/:vprevious',new Map());
 worker.data.set('agnt-beta:/another-staging/:vprevious',new Map());
 let activation;worker.handlers.activate({waitUntil:p=>activation=p});await activation;
 assert(worker.data.has('agnt-v1.46.65-siri'));
 assert(worker.data.has('agnt-beta:/another-staging/:vprevious'));
-assert(!worker.data.has('agnt-beta:/agnt/:vprevious'));
+assert(worker.data.has('agnt-beta:/agnt/:vprevious'));
+assert(!worker.data.has('agnt-main:/agnt/:vprevious'));
 assert(worker.data.has('agnt-sdk-11.10.0'));
-console.log('PASS: staging activation preserves production, other staging scopes and shared SDK caches.');
+for(const section of ['AGNT-beta/','AGNT-staging/','MNGR/','other-page.html']){
+  worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/'+section,mode:'navigate'},respondWith:()=>assert.fail('Took over another path: '+section)});
+}
+for(const android of ['setup.html','android/setup.html']){
+  let response;worker.handlers.fetch({request:{method:'GET',url:'https://agnt.test/agnt/'+android,mode:'navigate'},respondWith:p=>response=p,waitUntil:()=>{}});assert.match(await(await response).text(),/AGNT-Bulk-SMS[.]prf[.]xml/);
+}
+console.log('PASS: production shell leaves sibling paths alone and preserves Beta, legacy and SDK caches.');
 
 const {suggestedCampaignBuyers,nextCampaignStage,campaignNextDate}=await import('./operating-system-data.js');
 const buyer={id:'buyer',name:'Eligible buyer',buyerProfileActive:true,buyerStage:'Looking',buyerSuburbs:['Toongabbie'],buyerBudgetMin:1000000,buyerBudgetMax:1400000,temperature:'Hot'};
@@ -242,3 +265,26 @@ assert.deepEqual(inspectionFollowupQueue(callbackListing,{...opts,uid:'b',includ
 assert.deepEqual(inspectionFollowupQueue({...callbackListing,leadUid:'z'},{...opts,includeTeamUnassigned:true,excludedIds:new Set(['local-dnc'])}).map(r=>r.buyerId),['mine','new','old']);
 assert.deepEqual(inspectionFollowupQueue({...callbackListing,buyers:[{...evidenceBuyer,id:'undated',inspectedDate:'',openHomeVisits:[{time:'10:00'}]},{...evidenceBuyer,id:'future-visit',inspectedDate:'2026-12-09'}],tasks:[]},{...opts,includeTeamUnassigned:true}),[]);
 console.log('PASS callback run ordering, one per buyer, date/assignment/evidence and no-contact exclusions');
+
+const {suggestImportCampaign,importLinkBlock,prepareImportLink}=await import('./operating-system-data.js');
+const received=normaliseListing({id:'incoming',importDraft:true,address:'2/12 Paperbark Lane',suburb:'Marsden Park',vendorName:'Vendor details required',stage:'Pitched',leadUid:'a',splits:[{uid:'a',percent:100}],importBuyers:[{id:'visitor',name:'Test Visitor',phone:'0400000000',email:'test@example.test',openHomeVisits:[{date:'2026-12-02',time:'09:00'}]}]});
+const target=normaliseListing({id:'target',address:'2/12 Paperbark Way',suburb:'Marsden Park',vendorName:'Fixture Owner',stage:'Pitched',leadUid:'a',splits:[{uid:'a',percent:100}],revision:4});
+assert.equal(suggestImportCampaign(received,[{...target,id:'different-unit',address:'3/12 Paperbark Way'},{...target,id:'different-suburb',suburb:'Another Suburb'},target]).id,'target');
+assert.equal(suggestImportCampaign({...received,suburb:''},[target]),null);
+assert.equal(suggestImportCampaign(received,[target,{...target,id:'ambiguous',address:'2/12 Paperbark Road'}]),null);
+assert.equal(suggestImportCampaign(received,[{...target,stage:'Sold'}]),null);
+assert.match(importLinkBlock(received,{...target,buyers:[{id:'other',phone:'+61 400 000 000'}]}),/overlap/);
+assert.match(importLinkBlock(received,{...target,buyers:[{id:'other',email:'Test@Example.test'}]}),/overlap/);
+assert.match(importLinkBlock({...received,notes:'Keep this active note'},target),/campaign details/);
+assert.match(importLinkBlock({...received,buyers:[]},target),/No transferable buyers/);
+assert.match(importLinkBlock(received,{...target,buyers:Array.from({length:100},(_,i)=>({id:'distinct'+i}))}),/capacity/);
+const link=prepareImportLink(received,target,{scope:'solo',uid:'a',today,makeId:id});
+assert.deepEqual(link.previous.buyers,received.buyers);
+assert.deepEqual(link.next.buyers,received.buyers);
+assert.equal(link.previous.archived,true);
+assert.equal(link.next.reviewCompleted,false);
+assert.equal(link.next.contactId,'');
+assert.equal(link.next.revision,5);
+assert.equal(link.previous.history.at(-1).otherId,target.id);
+assert.equal(link.next.history.at(-1).otherId,received.id);
+console.log('PASS import hints, unit/suburb disambiguation, duplicate guard, archive audit and owner review preservation.');

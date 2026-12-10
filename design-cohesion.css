@@ -237,14 +237,14 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-list-heading h3{display:none!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-list-heading span{font-size:11px!important;color:var(--ds-muted)!important;font-weight:400!important}
 /* Matching property hierarchy, with one quiet boundary between records. */
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;width:100%!important;min-width:0!important;padding:16px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;white-space:normal!important}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-copy{display:grid;gap:6px;min-width:0;grid-column:1}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-status{display:flex;flex-wrap:wrap;gap:8px;font-size:10px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;text-transform:none;color:var(--ds-accent)!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;width:100%!important;min-width:0!important;padding:16px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;white-space:normal!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-copy{display:grid;gap:6px;min-width:0;grid-column:1}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-status{display:flex;flex-wrap:wrap;gap:8px;font-size:10px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;text-transform:none;color:var(--ds-accent)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-signals{color:var(--ds-muted)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-signals :is(span,b){background:transparent!important;padding:0!important;border:0!important;font-size:10px!important;font-weight:400!important;color:var(--ds-muted)!important}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-address{font-size:18px!important;font-weight:550!important;line-height:1.35!important;letter-spacing:-.02em!important;color:var(--ds-ink)!important;overflow-wrap:anywhere}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-config{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
-html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-price{font-size:15px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-ink)!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-address{font-size:18px!important;font-weight:550!important;line-height:1.35!important;letter-spacing:-.02em!important;color:var(--ds-ink)!important;overflow-wrap:anywhere}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-config{font-size:12px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
+html[data-theme] body :is(#app #prospectorMarketPanel#prospectorMarketPanel,#returningSnapshotScreen .morning-market-events) .market-collection-row-price{font-size:15px!important;font-weight:500!important;line-height:1.4!important;letter-spacing:0!important;color:var(--ds-ink)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:11px!important;font-weight:400!important;line-height:1.5!important;color:var(--ds-muted)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-footer small{font-size:11px!important;font-weight:400!important;color:var(--ds-muted)!important}
 html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-collection-row-arrow{align-self:center;grid-column:2;font-size:20px!important;font-weight:400!important;color:var(--ds-muted)!important}
@@ -372,5 +372,337 @@ html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel #backFro
       outline:1px solid Highlight!important;
       outline-offset:-1px!important;
     }
+  }
+}
+
+/* The waiting explanation belongs in its scheduled block, not in a billboard. */
+html body #app #scheduleView #todayOverviewPanel>#scheduleCurrentOverview.timeline-overview[hidden] {display:none!important}
+html body #app #scheduleView .schedule-waiting-detail summary {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;
+  color:var(--ds-ink);font-size:14px;font-weight:500;line-height:1.35;list-style:none;cursor:pointer
+}
+#scheduleView .schedule-waiting-detail summary::-webkit-details-marker {display:none}
+#scheduleView .schedule-waiting-detail summary::after {
+  content:'';width:6px;height:6px;flex:none;margin-inline-end:3px;border:solid var(--ds-muted);
+  border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)
+}
+#scheduleView .schedule-waiting-detail[open] summary::after {transform:translateY(2px) rotate(225deg)}
+#scheduleView .schedule-waiting-detail small {padding-bottom:6px}
+
+/* Date text remains the evidence; colour reinforces the actual feed state. */
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus {transition:none!important}
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="waiting"] {color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="fresh"] {color:var(--ds-success)!important}
+html[data-theme] body #app #prospectingView #prospectorMarketPanel #marketPulseDataPanel #marketReviewStatus[data-state="error"] {color:var(--ds-danger)!important}
+
+/* Hotspotting uses the same flat report rows; outreach controls are separate. */
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-results{padding-inline:0!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-results #marketPulseList{margin:0!important;border-top:1px solid var(--ds-rule)!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-results .market-review-head #clearMarketPulseEvents{min-height:44px!important;flex:none}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;grid-column:1/-1;min-width:0}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-actions button,
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-remove{min-height:44px!important;min-width:44px!important;font-size:12px!important;box-sizing:border-box}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-start{padding:6px 12px!important;white-space:normal}
+html[data-theme] body #app #prospectorMarketPanel :is(.market-hotspot-sms,.market-hotspot-skip,.market-hotspot-remove){box-shadow:none!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-sms{display:inline-grid;place-items:center;padding:0!important}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-sms svg{width:19px;height:19px}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-results{padding-top:6px!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-results .market-review-head{align-items:center!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-review-head>div{flex:1 1 auto;min-width:0}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel :is(.market-hotspot-actions button,.market-hotspot-remove,#clearMarketPulseEvents){width:auto!important;max-width:100%!important;min-width:44px!important;min-height:44px!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-actions button{flex:0 0 auto!important}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel #backFromMarketPulse{border:0!important;background:transparent!important;padding-inline:0!important;margin-inline:0!important}
+/* Shared report rows in MarketPulse and Market Updates only. */
+html[data-theme] body #app #prospectorMarketPanel#prospectorMarketPanel .market-report-row .market-collection-row-copy{grid-column:1/-1;gap:4px}
+html[data-theme] body #app #prospectorMarketPanel .market-hotspot-row:has(.market-hotspot-start) .market-collection-row-footer>span{color:var(--ds-secondary);font-weight:550}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row .market-collection-row-config:empty{display:none}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row .market-collection-price-pair{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;
+  margin:2px 0;padding:0;min-width:0;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair>div{min-width:0}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair dt{
+  color:var(--ds-muted);font-size:11px;line-height:1.4;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair dd{
+  color:var(--ds-secondary);font-size:15px;font-weight:500;line-height:1.35;
+  margin:1px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-collection-price-pair>div:last-child dd{
+  color:var(--ds-ink);font-weight:650;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details>summary{list-style:none}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details>summary::-webkit-details-marker{display:none}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details>summary::after{
+  content:'';inline-size:6px;block-size:6px;box-sizing:border-box;flex:none;
+  margin-inline: auto 5px;margin-block-end:3px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row details[open]>summary::after{transform:rotate(225deg)}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-report-row .market-hotspot-skip{color:var(--ds-secondary)!important}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(.market-hotspot-sms,.market-hotspot-skip,summary):active:not(:disabled){background:var(--ds-soft)!important}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(button,summary):focus-visible{
+  outline:2px solid var(--ds-accent);outline-offset:-2px;
+}
+html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(.hotspot-market-price-compact,.market-collection-full-prices,.market-collection-compact-only){display:none}
+@media(max-width:430px){
+  html[data-theme] body #app #prospectorMarketPanel .market-report-row .hotspot-market-price-compact{display:inline}
+  html[data-theme] body #app #prospectorMarketPanel .market-report-row :is(.market-collection-full-prices,.market-collection-compact-only){display:block}
+  html[data-theme] body #app #prospectorMarketPanel .market-report-row .hotspot-market-price-exact{
+    position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;
+  }
+}
+html[data-theme] body #app #prospectorMarketPanel #hotSpottingPanel .market-hotspot-start:disabled{background:transparent!important;border:1px solid var(--ds-rule)!important;color:var(--ds-muted)!important;opacity:1!important}
+
+/* Campaigns-style quick actions for Buyers and Bookings. */
+html[data-theme] body #app #prospectorBuyersPanel .buyer-card-actions:not(.buyer-card-restore),
+html[data-theme] body #app #appointmentsView .appointment-followup-actions {
+  display:flex!important;align-items:center;flex-wrap:wrap;gap:0 4px!important
+}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-card-actions:not(.buyer-card-restore) :is(a,button),
+html[data-theme] body #app #appointmentsView .appointment-followup-actions :is(a,button),
+html[data-theme] body #app #appointmentsView :is(#closeAppointmentHistory,.appointment-delete),
+html[data-theme] body #app #prospectingView #openManualDialler {
+  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;
+  width:auto!important;min-width:44px!important;max-width:100%;min-height:44px!important;
+  padding:4px 8px!important;margin:0!important;border:0!important;border-radius:6px!important;
+  background:transparent!important;color:var(--ds-info)!important;box-shadow:none!important;
+  -webkit-text-fill-color:currentColor!important;white-space:normal!important
+}
+html[data-theme] body #app #appointmentsView :is(#closeAppointmentHistory,.appointment-delete){
+  width:44px!important;height:44px!important;color:var(--ds-secondary)!important
+}
+html[data-theme] body #app #appointmentsView .appointment-delete{color:var(--ds-muted)!important}
+html[data-theme] body #app #prospectorBuyersPanel .buyer-card-actions button:disabled,
+html[data-theme] body #app #appointmentsView .appointment-followup-actions button:disabled{
+  color:var(--ds-muted)!important;opacity:.58!important
+}
+html[data-theme] body #app :is(.agnt-row-icon,#appointmentsView #closeAppointmentHistory,#appointmentsView .appointment-delete,#prospectingView #openManualDialler) svg {
+  display:block;width:21px;height:21px;flex:none;fill:none!important;stroke:currentColor!important;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+html[data-theme] body #app #prospectingView #addProspectButton {
+  background:var(--ds-accent)!important;border-color:var(--ds-accent)!important;color:white!important;
+  -webkit-text-fill-color:white!important;box-shadow:none!important;min-height:44px!important
+}
+html[data-theme] body #app #appointmentsView .workspace-bookings-heading button.primary{
+  min-height:44px!important;white-space:normal!important;flex:none;max-width:52%;
+  color:white!important;-webkit-text-fill-color:white!important
+}
+
+/* Morning briefing: compact, flat MarketPulse preview on the same AGNT type scale. */
+html[data-theme] body #returningSnapshotScreen .morning-live-hero {
+  grid-template-columns:minmax(0,1fr)!important;gap:5px!important;padding:14px 0 12px!important
+}
+html[data-theme] body #returningSnapshotScreen .morning-live-score{
+  grid-column:1!important;grid-row:1!important;justify-self:end;
+  display:flex!important;align-items:baseline;gap:5px
+}
+html[data-theme] body #returningSnapshotScreen .morning-live-score strong{font-size:17px!important;font-weight:600!important}
+html[data-theme] body #returningSnapshotScreen .returning-snapshot-kicker{grid-row:1;align-self:center!important;font-size:10px!important;color:var(--ds-muted)!important}
+html[data-theme] body #returningSnapshotScreen #returningSnapshotTitle{
+  font-size:23px!important;line-height:1.2!important;letter-spacing:-.035em!important;margin:0!important
+}
+html[data-theme] body #returningSnapshotScreen #returningSnapshotPriority{margin:0!important;line-height:1.45!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market{padding:10px 0 6px!important;gap:0!important}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-section-head{align-items:baseline;margin:0 0 5px!important}
+html[data-theme] body #returningSnapshotScreen #dailyBriefingMarketTitle{
+  margin:0!important;font-size:16px!important;font-weight:600!important;line-height:1.35!important;
+  letter-spacing:-.02em!important;color:var(--ds-ink)!important
+}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-status[data-state="fresh"]{color:var(--ds-success)!important}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-status[data-state="error"]{color:var(--ds-danger)!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact{
+  flex-wrap:wrap;align-items:baseline!important;column-gap:9px!important;row-gap:0!important
+}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact>div{display:inline-flex;align-items:baseline;gap:4px;flex:0 0 auto!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact strong{font-size:14px!important;font-weight:600!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-market-impact :is(span,p){font-size:11px!important;margin:0!important}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-market-counts{border:0!important;padding:9px 0 8px!important;gap:4px}
+html[data-theme] body #returningSnapshotScreen .daily-briefing-market-counts strong{font-size:15px!important}
+html[data-theme] body #returningSnapshotScreen :is(#returningSnapshotMarketCounts,#returningSnapshotMarketEvents,#returningSnapshotReviewMarket,.morning-live-market-impact>[hidden])[hidden]{display:none!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events{gap:0;border-top:1px solid var(--ds-rule)}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row{padding-block:7px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-copy{gap:2px;grid-column:1/-1}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-address{font-size:14px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-config{font-size:11px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row-price{font-size:12px!important}
+html[data-theme] body #returningSnapshotScreen .morning-market-review-button{
+  padding-inline:0!important;margin:0!important;color:var(--ds-info)!important;box-shadow:none!important
+}
+html[data-theme] body #returningSnapshotScreen .morning-market-review-button::after{color:var(--ds-info)!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-metrics article{min-height:57px!important;padding-block:8px!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-metrics article strong{font-size:16px!important}
+html[data-theme] body #returningSnapshotScreen .morning-live-footer{padding-top:8px!important}
+@media(max-height:700px){
+  html[data-theme] body #returningSnapshotScreen .morning-market-events .market-collection-row:nth-child(n+2){display:none!important}
+}
+html[data-theme="light"] body #app :is(#prospectingView #addProspectButton,#appointmentsView .workspace-bookings-heading button.primary){
+  background:#c3431b!important;border-color:#c3431b!important
+}
+html[data-theme="dark"] body #app :is(#prospectingView #addProspectButton,#appointmentsView .workspace-bookings-heading button.primary){
+  color:#22150f!important;-webkit-text-fill-color:#22150f!important
+}
+html[data-theme] body #app #prospectingView #addProspectButton{border-radius:8px!important}
+
+/* Repeat OFI attendance, not a callback completion state. */
+#listingsView .os-ofi-repeat-dot{
+  display:inline-block;inline-size:7px;block-size:7px;margin-inline-start:6px;
+  border-radius:50%;background:var(--ds-accent);vertical-align:.12em
+}
+
+/* Shared field-session hierarchy. The parent view still owns viewport and
+   accessibility overflow, including the keyboard and expanded extras. */
+html body #app .agnt-session{
+  --session-unit:8px;
+  --session-control:44px;
+  --session-title-size:clamp(21px,5.5vw,26px);
+  --session-primary-ink:#fff;
+  --session-primary-fill:#c3431b;
+  min-inline-size:0;
+}
+html[data-theme="dark"] body #app .agnt-session{
+  --session-primary-ink:#22150f;
+  --session-primary-fill:var(--ds-accent);
+}
+html body #app .agnt-session :is(.agnt-session-meta,.agnt-session-meta small){
+  color:var(--ds-muted)!important;font-size:12px;line-height:1.35;overflow-wrap:anywhere;
+}
+html body #app .agnt-session .agnt-session-identity{
+  min-width:0;overflow-wrap:anywhere;
+}
+html body #app .agnt-session :is(.agnt-session-identity h2,.agnt-session-identity h3,h2.agnt-session-identity,h3.agnt-session-identity){
+  color:var(--ds-ink)!important;font-size:var(--session-title-size)!important;font-weight:650!important;
+  letter-spacing:-.035em!important;line-height:1.1!important;margin-block:0!important;
+}
+html body #app .agnt-session .agnt-session-actions{
+  display:flex;align-items:center;gap:var(--session-unit);flex-wrap:wrap;min-inline-size:0;
+}
+html body #app .agnt-session .agnt-session-actions :is(a,button):has(svg){
+  box-sizing:border-box;display:inline-grid!important;place-items:center!important;
+  inline-size:var(--session-control)!important;min-inline-size:var(--session-control)!important;
+  block-size:var(--session-control)!important;min-block-size:var(--session-control)!important;
+  flex:0 0 var(--session-control)!important;margin:0!important;padding:0!important;
+  border:1px solid var(--ds-rule)!important;border-radius:8px!important;
+  background:var(--ds-soft)!important;color:var(--ds-ink)!important;box-shadow:none!important;
+  -webkit-tap-highlight-color:transparent;text-decoration:none!important;
+}
+html body #app .agnt-session .agnt-session-actions :is(a,button)[hidden]{display:none!important}
+html body #app .agnt-session .agnt-session-actions svg{
+  inline-size:19px;block-size:19px;display:block;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+html body #app .agnt-session .agnt-session-actions :is(button,a):active{background:var(--ds-accent-soft)!important}
+html body #app .agnt-session :is(.agnt-session-primary.primary,.agnt-session-primary .primary){
+  min-block-size:var(--session-control);background:var(--session-primary-fill)!important;
+  border-color:var(--session-primary-fill)!important;color:var(--session-primary-ink)!important;
+  -webkit-text-fill-color:var(--session-primary-ink)!important;
+  box-shadow:none!important;font-weight:600!important;
+}
+html body #app .agnt-session :is(.agnt-session-actions a,.agnt-session-actions button,.agnt-session-primary button):focus-visible{
+  outline:2px solid var(--ds-focus)!important;outline-offset:2px!important;
+}
+
+
+/* Buyer Call List session only; import/review and other sessions keep their own styles. */
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-stage{
+  display:flex;flex-direction:column;min-block-size:100%;inline-size:100%;max-inline-size:480px;margin-inline:auto;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-head{
+  position:relative!important;inset:auto!important;flex:0 0 auto!important;align-items:center!important;min-block-size:48px;margin:0!important;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-head>span{
+  display:grid;align-content:center;gap:1px;font-weight:600;white-space:normal;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-head button{
+  min-inline-size:44px!important;min-block-size:44px!important;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body{
+  inline-size:100%;max-inline-size:400px;margin:auto;box-sizing:border-box;
+  display:grid;gap:clamp(8px,1.55dvh,14px);padding:clamp(10px,2dvh,24px) 2px;text-align:center;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-identity{
+  display:grid;gap:5px;justify-items:center;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body p{margin:0}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-number{
+  font-size:16px;line-height:1.35;font-weight:550;font-variant-numeric:tabular-nums;color:var(--ds-ink);
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-sms-note{
+  color:var(--ds-accent);font-size:12px;font-weight:600;line-height:1.35;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-saved{
+  box-sizing:border-box;text-align:left;border-block:1px solid var(--ds-rule);padding-inline:6px;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-saved summary{
+  min-block-size:44px;align-content:center;font-size:12px;color:var(--ds-secondary);cursor:pointer;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-commands{
+  display:grid;gap:2px;min-inline-size:0;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body button{
+  min-block-size:44px!important;max-inline-size:100%;margin:0!important;overflow-wrap:anywhere;white-space:normal;
+}
+html[data-theme] body #app #prospectingView #prospectingSession[data-session-kind="buyer"] .buyer-list-body .agnt-session-primary{
+  display:flex;align-items:center;justify-content:center;gap:10px;inline-size:100%;
+  min-height:52px!important;min-block-size:52px!important;padding:10px 12px!important;border-radius:8px!important;
+  background:var(--session-primary-fill)!important;border-color:var(--session-primary-fill)!important;
+  color:var(--session-primary-ink)!important;-webkit-text-fill-color:var(--session-primary-ink)!important;font-weight:600!important;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body .agnt-session-primary svg{
+  inline-size:19px;block-size:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+html body #app #prospectingSession[data-session-kind="buyer"] .buyer-list-body [data-skip-buyer-session]{
+  color:var(--ds-secondary)!important;font-size:12px!important;font-weight:500!important;
+}
+
+
+/* Buyer Call List entry and editable PDF review: same flat style, without
+   forcing an arbitrarily long list of imported records into one screen. */
+html[data-theme] body #app #prospectingView .buyer-list-hero,
+html[data-theme] body #app #prospectingSession .buyer-import-review{
+  margin-inline:0!important;padding-inline:0!important;background:transparent!important;
+  color:var(--ds-ink)!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html[data-theme] body #app #prospectingView .buyer-list-hero{border-bottom:1px solid var(--ds-rule)!important}
+html[data-theme] body #app #prospectingSession .buyer-import-review-head h2{
+  font-size:22px!important;letter-spacing:-.035em!important;margin-block:3px!important;
+}
+html[data-theme] body #app #prospectingSession .buyer-import-review-head p{margin-block:4px 8px!important;overflow-wrap:anywhere}
+html[data-theme] body #app #prospectingSession .buyer-import-rows{
+  max-height:none;overflow:visible!important;padding-inline:0!important;
+}
+html[data-theme] body #app #prospectingSession .buyer-import-rows>article{
+  padding-inline:0!important;border:0!important;border-bottom:1px solid var(--ds-rule)!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html[data-theme] body #app #prospectingSession .buyer-import-rows input{font-size:16px!important;min-width:0}
+html[data-theme] body #app #prospectingSession .buyer-import-review>button.primary{width:100%;border-radius:8px!important}
+
+/* Keep the native file pickers in keyboard and assistive-technology order. */
+html[data-theme] body #app :is(label.prospect-import-button,label.file-btn):has(> :is(#prospectCsvImport,#importData)){
+  position:relative;
+}
+html[data-theme] body #app :is(#prospectCsvImport,#importData){
+  display:block!important;
+  position:absolute;
+  inset-block-start:50%;
+  inset-inline-start:50%;
+  width:1px!important;
+  height:1px!important;
+  min-height:0!important;
+  padding:0!important;
+  clip-path:inset(50%);
+}
+html[data-theme] body #app :is(label.prospect-import-button,label.file-btn):has(> :is(#prospectCsvImport,#importData):focus-visible){
+  outline:2px solid var(--ds-focus)!important;
+  outline-offset:-3px!important;
+}
+
+/* Give the longest bottom-tab label its full grid track on narrow phones. */
+@media(max-width:350px){
+  html[data-theme] body #app .tabbar.workspace-navigation button[data-workspace-area="performance"]{
+    padding-inline:0!important;
   }
 }

@@ -9,12 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.30.20-campaigns-beta">
-<link rel="stylesheet" href="cleanup.css?v=2.30.20-campaigns-beta">
-<link rel="stylesheet" href="visual-system.css?v=2.30.20-campaigns-beta">
-<link rel="stylesheet" href="operating-system.css?v=2.30.20-campaigns-beta">
-<link rel="stylesheet" href="design-cohesion.css?v=2.30.20-campaigns-beta">
-<title>AGNT — Campaigns Beta</title>
+<link rel="stylesheet" href="styles.css?v=2.30.39-main-rc1">
+<link rel="stylesheet" href="cleanup.css?v=2.30.39-main-rc1">
+<link rel="stylesheet" href="visual-system.css?v=2.30.39-main-rc1">
+<link rel="stylesheet" href="operating-system.css?v=2.30.39-main-rc1">
+<link rel="stylesheet" href="design-cohesion.css?v=2.30.39-main-rc1">
+<title>AGNT</title>
 </head>
 <body>
 <div id="statusBarSurface" aria-hidden="true"></div>
@@ -112,7 +112,7 @@
 </div>
 
 <div id="teamDeleteConfirm" class="team-leave-confirm hidden" aria-hidden="true">
-  <section class="team-leave-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="teamDeleteTitle" aria-describedby="teamDeleteDescription">
+  <section class="team-leave-confirm-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="teamDeleteTitle" aria-describedby="teamDeleteDescription">
     <span class="team-leave-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M8 10v7M12 10v7M16 10v7M6 7l1 14h10l1-14"></path></svg></span>
     <span class="team-leave-kicker">DELETE TEAM</span>
     <h2 id="teamDeleteTitle">Delete this team?</h2>
@@ -124,7 +124,7 @@
 </div>
 
 <div id="teamLeaveConfirm" class="team-leave-confirm hidden" aria-hidden="true">
-  <section class="team-leave-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="teamLeaveTitle" aria-describedby="teamLeaveDescription">
+  <section class="team-leave-confirm-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="teamLeaveTitle" aria-describedby="teamLeaveDescription">
     <span class="team-leave-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"></path></svg></span>
     <span class="team-leave-kicker">LEAVE TEAM</span>
     <h2 id="teamLeaveTitle">Leave your team?</h2>
@@ -164,7 +164,7 @@
 
       <section class="morning-live-market" aria-labelledby="dailyBriefingMarketTitle">
         <div class="daily-briefing-section-head">
-          <span id="dailyBriefingMarketTitle">MARKETPULSE</span>
+          <h2 id="dailyBriefingMarketTitle">MarketPulse</h2>
           <span id="returningSnapshotMarketStatus" class="daily-briefing-status" data-state="waiting">Awaiting today</span>
         </div>
         <div class="morning-live-market-impact">
@@ -443,7 +443,7 @@
         <div class="view-head timeline-view-head">
           <div><span>YOUR DAY</span><h2 id="timelineDateLabel"></h2></div>
         </div>
-        <section class="timeline-overview glass">
+        <section id="scheduleCurrentOverview" class="timeline-overview glass">
           <div class="timeline-command-head">
             <span id="timelineCurrentKicker" class="timeline-overview-label">RIGHT NOW</span>
             <time id="timelineCurrentTime">—</time>
@@ -634,7 +634,7 @@
       </div>
       <section id="appointmentHistoryScreen" class="appointment-history-screen hidden" aria-live="polite">
         <div class="appointment-history-head">
-          <button id="closeAppointmentHistory" type="button" aria-label="Back to appointments">‹</button>
+          <button id="closeAppointmentHistory" type="button" aria-label="Back to appointments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <div><span>APPOINTMENTS</span><h2 id="appointmentHistoryTitle">Past Appointments</h2></div>
         </div>
         <div id="appointmentHistoryReminder" class="appointment-reminder glass hidden" role="status"></div>
@@ -650,7 +650,7 @@
             <div class="leaderboard-hero-copy"><span id="leaderboardHeroLabel">YOUR DAY</span><h3 id="leaderboardHeadline">Ready when you are</h3><small id="leaderboardHeroContext">Your activity will appear here.</small></div>
           </div>
           <div class="leaderboard-summary-line" aria-label="Selected period summary">
-            <div><strong id="leaderboardHeroRank">—</strong><span>Your position</span></div>
+            <div><strong id="leaderboardHeroRank">—</strong><span id="leaderboardHeroRankLabel">Your position</span></div>
             <div><strong id="leaderboardGap">—</strong><span>Gap to lead</span></div>
             <div><strong id="leaderboardAgentCount">0</strong><span>Agents ranked</span></div>
           </div>
@@ -683,7 +683,7 @@
       <div class="prospecting-toolbar glass">
         <div class="prospecting-search-wrap">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <input id="prospectSearch" type="search" placeholder="Search name, street, suburb, phone etc." autocomplete="off">
+          <input id="prospectSearch" type="search" placeholder="Search contacts" aria-label="Search contacts by name, address or phone" autocomplete="off">
         </div>
         <button id="openManualDialler" class="prospecting-call-button" type="button" aria-label="Open call keypad" title="Call a number">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.9 9.8 3c.7-.2 1.5.2 1.8.9l1.2 3.1c.2.6.1 1.2-.4 1.6l-1.7 1.5a14 14 0 0 0 3.2 3.2l1.5-1.7c.4-.5 1.1-.6 1.6-.4l3.1 1.2c.7.3 1.1 1.1.9 1.8l-.9 2.6c-.3.9-1.1 1.5-2.1 1.5C10.8 18.3 5.7 13.2 5.7 6c0-1 .6-1.8 1.5-2.1Z"/></svg>
@@ -808,8 +808,8 @@
           <section id="myMarketPropertyScreen" class="my-market-property-screen hidden" aria-label="Property details"></section>
           <div id="hotSpottingPanel" class="hotspotting-panel">
             <button id="backFromMarketPulse" class="market-pulse-back text-btn" type="button">‹ Back to Hotspotting</button>
-            <section class="market-pulse-results glass">
-              <div class="prospecting-section-head hotspotting-list-head"><div><span>MARKET UPDATES</span><small id="marketPulseMatchSummary">Paste an email to find matching contacts.</small></div><button id="clearMarketPulseEvents" class="text-btn" type="button">Clear queue</button></div>
+            <section class="market-pulse-results market-collection market-hotspot-results">
+              <header class="market-review-head"><div><h3>Outreach queue</h3><small id="marketPulseMatchSummary">Paste an email to find matching contacts.</small></div><button id="clearMarketPulseEvents" class="text-btn" type="button">Clear queue</button></header>
               <div id="marketPulseList" class="market-pulse-list"></div>
             </section>
             <section class="market-pulse-import glass">
@@ -1144,7 +1144,7 @@ Thanks,
         </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v2.30.20 · Beta</small>
+        <small class="release-version">AGNT v2.30.39</small>
       </div>
     </section>
   </main>
@@ -1307,7 +1307,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=2.30.20-campaigns-beta"></script>
-<script type="module" src="app.js?v=2.30.20-campaigns-beta"></script>
+<script src="runtime.js?v=2.30.39-main-rc1"></script>
+<script type="module" src="app.js?v=2.30.39-main-rc1"></script>
 </body>
 </html>

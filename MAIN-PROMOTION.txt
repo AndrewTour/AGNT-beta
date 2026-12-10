@@ -1,0 +1,1056 @@
+AGNT v2.30.39 — Field Reliability and Performance
+=================================================
+Main replacement candidate; not deployed. Base: complete verified v2.30.38.
+
+Account and imports
+- A CSV, Buyer List PDF or JSON backup read belongs to the account session that started it. A late completion cannot populate a new account's records or preview. PDF review controls also verify their originating session and clear on account reset.
+- CSV imports keep first and last names when they are supplied in separate columns.
+- Persisted Contact, Buyer, Appointment and Associate task identifiers are escaped at HTML attribute boundaries. Stored IDs and links are unchanged.
+
+Time and dates
+- A past running knocking timer stops at the next local midnight, not the next time AGNT is opened. Sundays are assigned to the end of their Monday-start reporting week.
+- Market recency follows the Sydney calendar across daylight saving. The Broadcast contact-age filter compares calendar days, including the exact chosen cutoff. No backfill to previously saved dates or totals.
+- Removed unreachable monthly-chart code; available Calendar and GCI controls remain.
+
+Campaigns and performance
+- Completing a task no longer undoes a newer scroll position or takes over a different screen. A slower Homepass review confirmation does not close a different review already opened.
+- Unchanged Campaigns navigation reuses the same visible projection. Large contact deduplication uses one pass and retains the existing first-record and maximum-size rules.
+- Market queue scores once per event while preserving order. Team GCI calculates bar maxima once without changing amounts, ranking or visuals.
+
+Interface
+- The original Contact CSV and Profile backup pickers are keyboard reachable and show focus. The full Performance tab label fits at 320 px without reducing its button area.
+- Approved Home rings, Campaigns/Tasks layouts, Buyer List call screen and Session Review retained.
+
+Changed files (functional): app.js, associate-profiles.js, design-cohesion.css, gci-view.js, operating-system.js.
+Release markers only: campaign-storage.js, campaign-walkthrough.js, index.html, operating-system-checks.mjs, operating-system-data.js, prospecting-storage.js, runtime.js and service-worker.js. This file updates release notes and preserves all preceding releases.
+No Firebase, Firestore rules/index, Apps Script, GitHub Pages, Android or PWA installation configuration changes required.
+
+AGNT 2.30.38 | Campaign Task Buyer Context | Main RC1
+
+Source: exact delivered AGNT-v2.30.37-Market-UI-Cohesion.zip
+SHA-256 8014d0b5579c5e2145832919b31c39b03390969aae3beb16d0cf0eb3da3c154a
+
+ONE TARGETED IMPROVEMENT
+On Campaigns → Tasks, an expanded property can show a task titled
+"Confirm offer feedback" with the assignee and date, but not the buyer,
+even if a buyer is linked. Previously the agent had to open the campaign
+to see who it was for. The same task now reads "Buyer: Mia Example" in its
+existing metadata area. Names are derived from the task's saved buyer
+link, never guessed. The label doesn't repeat a buyer already named in
+the title. A saved link with no available buyer is labelled honestly.
+
+The active Campaign list, collapsed property headers, and Plan remain
+as approved. No new cards, tabs, buttons, changes to notes, or changes
+to assignments, filters, routing or save logic. Today still has the
+single Campaign Tasks block. All stylesheets are byte-identical.
+
+VERIFICATION
+Compared the .37 and .38 task layouts with synthetic Chromium fixtures.
+Verified linked, already-named, unavailable and non-buyer tasks, a long
+buyer name, edit/cancel and a single mocked completion write at 320,
+390 and 430px in light/dark. The Plan and collapsed property header
+markup match the baseline. Also checked Schedule task routing/return
+and the service-worker upgrade, offline reload and rollback.
+ZIP contents, manifest and icons verified. No physical iPhone or live
+data test. No deployment or Firebase, Apps Script or workflow changes.
+
+FULL CHANGED FILE LIST VS v2.30.37
+operating-system.js          Buyer metadata in expanded Tasks, plus release marker
+MAIN-PROMOTION.txt           This debrief; previous notes preserved
+app.js                       Release marker only
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                  Release marker only
+index.html                   Release/cache references only
+operating-system-checks.mjs  Release/cache assertions only
+operating-system-data.js     Release marker only
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            Release/cache identifier only
+
+--------------------------------------------------------------------------
+
+AGNT 2.30.37 | Market UI Cohesion | Main RC1
+
+Source: exact delivered AGNT-v2.30.36-Compact-Market-Ranges.zip
+SHA-256 f12303d2651299a7e1c120fa8fe657c12c695af2aa0719c3baaa76ce63a9f9d5
+
+MARKET UPDATES AND MARKETPULSE
+- The same flat property row now shows labelled previous and current
+  values side by side when the report supports a comparison. The current
+  value has more weight; missing or unusable values are not fabricated.
+  The list uses compact range labels on phones when the notation is
+  exact, with the originally reported figures in Report details and
+  available to screen readers. Sold price remains undisclosed if absent.
+- MarketPulse shows match context only. Market Updates keeps outreach
+  readiness, Start/Resume, the existing AGNT message icon for Bulk SMS,
+  Skip and queue management. A row with no matches does not show
+  outreach controls. Existing completion and return semantics are intact.
+- Both lists have the same native disclosure, chevron and visible
+  keyboard focus. Primary actions stand out; Skip is quieter. No new
+  motion, assets, dependencies or requests. Morning Briefing, My Market,
+  active calling sessions, Session Review, Home rings and Campaigns
+  People keep the existing treatment. No save/return redesign.
+
+DESIGN METHOD
+Used the approved Campaigns stylebook and design-cohesion stylesheet,
+Impeccable's hierarchy and before/after review, UI UX Pro Max's phone
+layout and interaction checklist, and Emil Kowalski's principle of
+making high-frequency actions immediate rather than adding motion.
+
+VALIDATION
+Synthetic Chromium fixtures at 320/390/430px in light and dark:
+visible supported comparisons, full source figures on demand, unknown
+figures, 44px controls, keyboard open/close, disclosure after refresh,
+filters, no-match and complete states. Compared before/after fixture
+renders. Retested active Market/Pipeline price layouts and Session Review,
+Market Overview and MarketPulse navigation, GCI failure/retry, and
+service-worker upgrade from .36, offline reload, rollback and sibling app
+isolation. ZIP, styles and assets checked. No installed iPhone/Safari or
+live Firebase test. The in-session layout and .36 price formatter were
+not changed. Long addresses or unusual exact amounts may still wrap.
+
+FULL CHANGED FILE LIST VS v2.30.36
+app.js                       Market list markup and evidence presentation
+design-cohesion.css          Scoped Market list UI only
+DESIGN.md                    Market UI rules and approved boundaries
+MAIN-PROMOTION.txt           This debrief; previous notes preserved
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                  Release marker only
+index.html                   Release/cache references only
+operating-system-checks.mjs  Release/cache assertions only
+operating-system-data.js     Release marker only
+operating-system.js          Release marker only
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            Release/cache identifier only
+
+CONFIGURATION
+No Firebase configuration, rules, paths, permissions or data changes.
+No Apps Script, GitHub Pages, Android or deployment settings changes.
+Nothing deployed. Standard root release overlay only.
+
+--------------------------------------------------------------------------
+
+AGNT 2.30.36 | Compact Market Ranges | Main RC1
+
+Source: exact delivered AGNT-v2.30.35-App-Wide-Audit-Fixes.zip
+SHA-256 84abf5c8a417aa429ac95c87b8f68d65ad91dcfde7c8f544a290011f3abc1c07
+
+HOTSPOTTING > MARKET UPDATES
+At widths up to 360px, long, exactly representable price ranges use
+compact labels, e.g. $1,150,000 to $1,300,000 → $1.15M–$1.3M.
+The figures are never rounded. If compacting would lose precision or
+would not make the label shorter, AGNT shows the original. Full source
+values are still available to screen readers and in Report details.
+The 320px fixture that previously needed 16px of vertical scroll now
+fits without scrolling while Report details is closed, in both themes.
+Touch targets stay the same. Wider screens keep the existing display.
+No change to source records, price maths, outreach, or session review.
+
+STARTUP EXPERIMENT, NOT INCLUDED IN THE RELEASE
+Separated the late My Market and Hotspotting rules in a local prototype,
+keeping Siri UI styles in the shell. The split removes 26,831 raw CSS
+bytes from the initial stylesheet, but only 4,412 bytes after gzip
+(about 2.1% of the five stylesheets' total gzip size). Once Market is
+opened, CSS transfer would be 739 gzip bytes higher than before, plus
+an extra request when the asset is not already cached. These are local
+compression measurements, not measured Safari or live startup times.
+That trade-off did not justify a delayed first Market paint or extra
+offline/cache complexity. Kept the existing loading and caching order.
+
+VALIDATION
+Chromium phone fixtures at 320, 390 and 430px in both themes: known,
+unknown and full-dollar ranges, compact exact/full evidence, no
+horizontal overflow, 48px Log Outcome button, reachable Skip, unchanged
+Session Review, and Pipeline return. Checked mixed-unit examples and
+fallback when shortening would lose precision. Also verified .35
+outreach regressions, Home rings and core navigation, worker upgrade,
+offline reload, rollback, and ZIP/assets/version integrity. No physical
+iPhone, Safari, or live Firebase test.
+
+FULL CHANGED FILE LIST VS v2.30.35
+app.js                       Lossless price display and full evidence
+styles.css                   Narrow-phone display rules
+MAIN-PROMOTION.txt           Debrief; all previous notes preserved
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                  Release marker only
+index.html                   Release/cache references only
+operating-system-checks.mjs  Release/cache assertions only
+operating-system-data.js     Release marker only
+operating-system.js          Release marker only
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            Release/cache identifier only
+
+No deployment, data migration, Firebase, Apps Script, Android or GitHub
+Pages configuration changes. Standard root replacement overlay only.
+
+--------------------------------------------------------------------------
+
+AGNT 2.30.35 | App-wide Audit Fixes | Main RC1
+
+Source: exact delivered AGNT-v2.30.34-Campaigns-Search-and-Audit.zip
+SHA-256 56f4eb4c04a442795977fb402d98d2a7f11ad3b7ff185a3b167b93657b747435
+
+WHAT CHANGED
+1. Hotspotting > Pipeline and Market Updates: refresh outreach eligibility
+   on queue start/resume and just before the Call/SMS handoff. This includes
+   a stale SMS preview, the after-call SMS decision and merged contact IDs.
+   Ineligible people are passed over without claiming a call or a sent SMS.
+   A number edit uses the saved new number, not a stale tel link. Returning
+   from an already opened SMS remains a confirmation of a past action.
+   Day Plan/Today now route Resume straight to the active session.
+2. Market prices: whole millions retain their zeros. SMS no longer calls
+   a price rise a reduction. It includes movement direction only when the
+   compared point prices support the source direction. The importer keeps
+   explicit quoted ranges and does not infer a single prior price from a
+   range, an absent current figure or conflicting signed evidence.
+3. Today/Day Plan/People Follow-ups: group relevant contact history in one
+   pass rather than rescanning all history for every due contact. Same
+   due dates, ordering, buyer/seller outcomes, and notes.
+4. MarketPulse and Market Updates: render only the open list. Opening the
+   briefing from its in-app link no longer renders it repeatedly. Preserve
+   filters, expanded details, routing, and each screen's own counts.
+   Retention hashes each distinct event ID once per pass, keeping the
+   original first-valid evidence precedence and unchanged storage.
+5. Settings > Leave Team: Tab and Shift+Tab stay inside the confirmation.
+   Cancel still starts focused; Escape returns focus to the opener. No
+   change to approval, cloud ownership or actual leave behaviour.
+6. People > Buyers: reuse the list for filtered results and total, and
+   compute the archive count once. Seller/market session redraws no longer
+   rewrite the unchanged Buyer List session and its backup when it is
+   already hidden. Removed one unreachable Trends route and unused helper.
+
+CONTROLLED FIXTURE RESULTS
+- 500 due contacts / 10,000 history entries: eliminated the 5 million
+  global completion checks plus 5 million global history-filter callbacks
+  per queue build. Still 500 rows; a separate buyer/seller/date/note parity
+  fixture produced identical results before and after.
+- 150 Market reports: 300 → 150 matcher calls per route render; hidden
+  sibling no longer built. 300 → 150 retention digest calls when both
+  history and active lists contain the same IDs, including on a warm pass.
+- 20 active seller-session redraws no longer rewrite the unrelated Buyer
+  List primary and backup keys (40 writes avoided in the controlled case).
+- Savings are work counts in synthetic Chromium fixtures, not field
+  timings or live Firebase billing. The fixes add ~3 KB uncompressed JS.
+  All five stylesheets are byte-identical.
+
+VALIDATION AND LIMITS
+Synthetic Chromium mobile widths of 320, 390 and 430 with light/dark
+coverage across suites. Tested cached/active/resumed outreach and alias
+preferences, stale SMS and Call actions without opening real apps or
+sending anything, correct prices and parser edge cases, keyboard focus,
+Follow-up parity, Market list filters/details/return, Campaign search,
+Callback typing/save/return/recovery, imported Buyer List SMS flag,
+appointment validation/routing, GCI, archives, and worker upgrade
+v2.30.34 → v2.30.35 → offline reload → rollback and sibling-path isolation.
+Existing domain checks and complete asset, manifest, icons, version and ZIP
+verification. No physical iPhone, live-account, real delivery, live
+Firebase measurement, or deployment. Outreach checks act on preferences
+known to the app, not on changes an offline device has not yet received.
+
+FLAGGED DURING FOLLOW-UP PASSES
+- Cold start: above-fold Today coverage is not proof that the remaining
+  CSS is dead. Keep all CSS, icons and intentional Android duplicates.
+  Next useful step is a narrow, measured route-splitting experiment with
+  old/new Safari and offline navigation, not a blanket deletion.
+- At 320px a deliberately long pair of full-dollar ranges can need about
+  16px vertical scroll. Actions remain reachable; exact figures,
+  disclosure, and touch targets were not squeezed to hide it.
+- The new checks cover generated Hotspotting queues. Manual contact
+  actions and imported Buyer List rules retain their existing semantics.
+  Already-saved source price records were not rewritten. Source ambiguity
+  or prior imported records can still need review.
+
+FULL CHANGED FILE LIST VS v2.30.34
+app.js                        Behaviour, rendering, accessibility and version
+index.html                    Leave Team dialog focus target and version
+market-retention.js            Per-pass raw-ID dedupe, no schema changes
+MAIN-PROMOTION.txt             This debrief; previous notes preserved below
+campaign-storage.js           Version marker only
+campaign-walkthrough.js       Version marker only
+gci-view.js                   Version marker only
+operating-system-checks.mjs   Release/cache assertions only
+operating-system-data.js      Version marker only
+operating-system.js           Version marker only
+prospecting-storage.js        Version marker only
+runtime.js                    Version marker only
+service-worker.js             Release/cache identifier only
+
+CONFIGURATION
+No Firebase configuration, rules, paths, permissions, authentication,
+storage keys, Apps Script, Android setup, main icons, GitHub Pages
+workflow or deployment-setting changes. No new dependencies or build step.
+No live account, repository or deployment was changed. Standard root
+release overlay only; preserve sibling deployments and existing workflow.
+
+--------------------------------------------------------------------------
+
+AGNT 2.30.34 | Campaigns Search Efficiency | Main RC1
+
+Source: exact v2.30.33 Callback Draft Performance ZIP
+SHA-256 f204a5993dc422ff91c5ce16b5a1cf4f362883ace16003c7502a08868fd60a29
+
+Implementation: reuse Campaigns' sorted/normalised search index for each stable
+filter and record state, show matches immediately, and retain the displayed
+rows and total if unchanged. Avoid full browse repaint on an ordinary blur.
+Preserve existing due-task priority sort, ownership scope, exact substring
+matching, counts, subtotal/allocations, draft, query and return flow. Activate
+the same ownership filter even if the search input still has focus.
+
+Controlled benchmark on 500 fixture campaigns:
+- 25 query edits with the same results: 25 row-list replacements and 37,450
+  calls to the task-queue helper became zero of each.
+- Six queries that narrowed/widened the actual result set: 2,271 task-queue
+  helper calls became 745, while rendering all six lists with identical counts.
+- These are Chromium fixture work counts, not physical-device timing.
+
+Validation: Chromium 320/390/430 light/dark for matching address/suburb/vendor,
+case, priority, Live + Under Offer, Sold/Settled, archived, Mine, GST-exclusive
+GCI and allocation, in-focus fixture cloud changes, empty results, search
+close, open and return, and reload. Callback keyboard/save/pause/reload suites
+also passed at the same sizes/themes. Existing Campaigns, Schedule and archive
+checks, asset/manifest/icons, ZIP integrity and Chromium worker upgrade from
+2.30.33, offline navigation, rollback and sibling cache isolation all passed.
+No installed iPhone or live Firebase test.
+
+The companion APP-WIDE-AUDIT.txt inventories every v2.30.33 file by exact
+byte length and SHA-256, and lists separate priority recommendations. No
+app-wide audit findings outside Campaigns search were changed in this build.
+
+FULL CHANGED FILE LIST VS v2.30.33
+operating-system.js           Campaign browse/search only, and version marker
+APP-WIDE-AUDIT.txt            Read-only audit findings and baseline checksums
+MAIN-PROMOTION.txt            Release debrief, earlier notes preserved below
+app.js                        Release metadata only
+campaign-storage.js           Release marker only
+campaign-walkthrough.js       Release marker only
+gci-view.js                   Release marker only
+index.html                    Release display and cache-busting references
+operating-system-checks.mjs   Release/cache assertions
+operating-system-data.js      Release marker only
+prospecting-storage.js        Release marker only
+runtime.js                    Release metadata only
+service-worker.js             Release/cache markers only
+
+No deployment, rules, Apps Script, Firebase configuration or GitHub Pages
+settings changes. Use the existing app-only overlay workflow; keep the repo's
+other files. No dependencies added.
+
+---- PRIOR v2.30.33 NOTES (UNCHANGED) ----
+
+AGNT 2.30.33 | Callback Draft Performance | Main RC1
+
+Source: exact delivered AGNT 2.30.32 Callback Keyboard and Market Prices ZIP
+SHA-256 35f8c1b87798518e4625c66ddc487b958646022d5d86525ecea67314d22173b8
+
+WHAT CHANGED
+- Campaigns → People → Work callbacks: notes and exact offer typing still
+  update the recovery journal immediately, but combine heavy IndexedDB
+  writes inside a 180 ms window. A blur, return/pause, tab backgrounding
+  or workspace stop flushes pending work through the existing draft path.
+  If the journal is unavailable, write to IndexedDB immediately instead.
+  Campaign outcome submission, scope, validation and cloud sync are unchanged.
+- Campaign buyer/Callback offer slider: don't rewrite identical visible text
+  or accessibility labels. Announce the slider's actual step separately from
+  typed exact offers. The callback slider still stops at $3m; exact offers
+  beyond $3m are preserved. No layout or animation changes.
+- DESIGN.md records the existing AGNT style and protected screens. Borrowed
+  Impeccable's design contract/review, Emil Kowalski's motion restraint, and
+  UI/UX Pro Max's mobile checks. No imported scripts, themes or dependencies.
+
+VERIFICATION
+- In a 390px Chromium fixture, 25 rapid note inputs made 25 draft puts on
+  2.30.32 and one on 2.30.33, with the latest note immediately journaled.
+  Forced a journal error and verified the immediate IndexedDB fallback.
+  No cloud writes from the typing benchmark. This is a write count, not
+  a physical-device speed benchmark.
+- Mobile Chromium at 320/390/430px, light/dark: Callback save/next, pause
+  and reload, add-to-Buyers return, keyboard simulation, slider, exact and
+  over-$3m values, required follow-up. Market prices checked with known,
+  unavailable and long ranges. At 320px unusually long ranges can need
+  a short scroll for the footer; both actions and prices stay accessible.
+- Buyer List and Session Review screenshots match 2.30.32 pixel-for-pixel
+  in six cases each. Home metric code and styling are unchanged.
+- Domain, Schedule and archive regressions; JS/import, manifest, icon
+  and all 30 worker asset checks; complete ZIP integrity. Chromium Main
+  upgrade from 2.30.32, offline reload and rollback passed without touching
+  the Beta, Staging or MNGR navigation and caches.
+- No physical iPhone or live Firebase account test. After promotion, try
+  notes and an exact offer on one existing installed iPhone. No live
+  deployment, Firebase config, rules, Apps Script or hosting changes needed.
+
+FULL CHANGED FILE LIST VS v2.30.32
+operating-system.js           Callback draft batching and offer accessibility
+DESIGN.md                     Protected design and verification contract
+MAIN-PROMOTION.txt            New debrief; previous notes preserved below
+app.js                        Release metadata only
+campaign-storage.js           Release marker only
+campaign-walkthrough.js       Release marker only
+gci-view.js                   Release marker only
+index.html                    Release display and cache-busting references
+operating-system-checks.mjs   Release/cache assertions
+operating-system-data.js      Release marker only
+prospecting-storage.js        Release marker only
+runtime.js                    Release metadata only
+service-worker.js             Release/cache markers only
+
+---- PRIOR v2.30.32 NOTES (UNCHANGED) ----
+
+AGNT 2.30.32 | Callback Keyboard and Market Price Context | Main RC1
+
+Based on exact delivered 2.30.31 Balanced Call Screens ZIP
+SHA-256 5a2477d06fcf3e39812d30c93681f3bc3a4b10d0d3810ca1b63f950bd7c63045
+
+- Restored Hotspotting Session Review to its pre-2.30.30 appearance and
+  interaction. Its original renderer is unchanged from v2.30.29; other
+  review flows such as Knocking are not modified.
+- Campaigns → People → Work callbacks: typing no longer triggers the
+  short-screen layout. The form keeps its existing spacing/columns and
+  scrolls in the available area; Save & next stays in the form while the
+  keyboard is up so it does not cover other fields. Existing $3m slider,
+  exact amounts, drafts and validation remain.
+- Market → Hotspotting → Market Updates → active session: when both
+  amounts are known, previous and current prices are shown together.
+  The UI distinguishes guides, asking and sold prices, keeps existing
+  source wording and does not guess missing values. Stored guide ranges
+  are displayed without a calculated difference. Supporting property
+  evidence remains in Report Details. Pipeline and Buyer Call List
+  layouts are untouched.
+
+VERIFICATION
+- 320/390/430px mobile Chromium light/dark with fixtures; restored
+  Session Review screenshots match v2.30.29 pixel for pixel. Buyer Call
+  List screenshots also match v2.30.31 across the same six runs.
+- Callback open/close/scroll and drafts tested with simulated visual
+  viewport-only and resized-window keyboards, including mid-height and
+  rotation. No physical iPhone, keyboard or live data test.
+- Price comparison with known, missing and stored ranges; retained
+  disclosure, pipeline entry, outcome, and return navigation.
+- Syntax, asset/manifest integrity, ZIP checks, domain tests, and
+  Chromium Main worker upgrade/offline/rollback.
+- No Firebase configuration, rules, Apps Script, GitHub Pages settings
+  changes or live deployment. Preserve the existing app-only overlay.
+  Earlier Homepass forwarding preflight remains in the notes below.
+
+FULL CHANGED FILE LIST VS v2.30.31
+app.js                        Original review, active Market price context, versions
+styles.css                    Price comparison and removal of new review styling
+operating-system.js           Scoped callback viewport handling, version marker
+operating-system.css          Stable callback density and keyboard scroll
+MAIN-PROMOTION.txt            New debrief and preserved release notes
+index.html                    Displayed version and cache-busted asset references
+operating-system-checks.mjs    Updated release/cache expectations
+operating-system-data.js      Release marker only
+campaign-storage.js           Release marker only
+campaign-walkthrough.js       Release marker only
+gci-view.js                    Release marker only
+prospecting-storage.js        Release marker only
+runtime.js                    Release marker only
+service-worker.js             Cache and release markers only
+
+---- PRIOR v2.30.31 NOTES (UNCHANGED) ----
+
+AGNT 2.30.31 | Balanced Call Screens | Main release candidate (RC1)
+
+BASE
+Exact delivered AGNT-v2.30.30-Unified-Calling-Sessions.zip
+SHA-256 a1406c2e4e658aa0422d8a84330e4a7bea486c63b507be63ea5980d9b99b572f
+
+WHAT CHANGED
+- Market → Hotspotting → Pipeline and Market Updates: keep the header
+  anchored, group contact, evidence and actions together, and distribute
+  spare vertical space around the whole block rather than in a large hole
+  above Log Outcome. No change to the queue, reports, outcomes, or SMS.
+- Campaigns → People → Work callbacks: more spacing between groups where
+  height permits; short screens retain the compact layout. Normal guided
+  and manual callback sliders now have a $3m ceiling. Exact Amount still
+  accepts amounts above $3m without changing stored or drafted offers.
+  Other offer editors retain their existing ranges.
+- Buyer Call List markup, actions, and CSS are unchanged. The previous
+  PDF review fix is carried forward.
+
+VALIDATION
+- Mobile Chromium, mocked data, 320×568, 390×844, 430×932 in light/dark.
+  All default active screens stayed within their viewports. Expanded
+  content and accessibility overflow remain scrollable. At 390px the
+  notes-to-Log Outcome gap went from 244px to 16px in Market Updates,
+  and from 310px to 16px in Pipeline. Tested links, cancellation, queue
+  navigation, callback draft retention and precise over-range offer save.
+- Buyer Call List fixture screenshots were pixel-identical against
+  v2.30.30 in all six width/theme combinations.
+- Syntax, assets, manifest, icon, ZIP, domain checks and Chromium main
+  worker upgrade/offline/rollback checked. Live data and physical
+  devices were not used. The v2.30.29 controlled Homepass-forward
+  preflight below still applies if that release hasn't been promoted.
+- No Firebase, rules, Apps Script or deployment-settings changes.
+  Nothing deployed, written live, dialled or sent.
+
+FULL CHANGED FILE LIST VS v2.30.30
+app.js                       Active Hotspotting work-block wrapper; version markers
+styles.css                   Scoped Pipeline and Market Updates vertical balance
+operating-system.js          $3m callback slider and precise amount preservation
+operating-system.css         Responsive callback spacing
+MAIN-PROMOTION.txt           New debrief; earlier notes retained
+index.html                   Visible release and cache-busted asset references
+operating-system-checks.mjs   Cache and version assertions only
+operating-system-data.js     Release marker only
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                   Release marker only
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            Cache and release markers only
+
+---- PRIOR v2.30.30 NOTES (UNCHANGED) ----
+
+AGNT 2.30.30 | Unified Calling Sessions | Main release candidate (RC1)
+
+WHERE TO CHECK
+- Campaigns → People → Work callbacks: compact buyer identity and progress,
+  Contacts Call and SMS icons, visible Cold / Warm / Hot, contract check,
+  offer slider plus optional exact amount, and a prominent Save & next.
+- Market → Hotspotting → Pipeline: same identity/action hierarchy, with
+  contact history, next follow-up, and the existing Refresh action.
+- Market → Hotspotting → Market Updates: same row/action style in the list;
+  active calling keeps the property, event, price and report details at
+  hand. The outcome, SMS preview/confirmation and completion screens use
+  the same hierarchy. No-match rows still cannot start calls or bulk SMS.
+- Market → Hotspotting → Buyer Call List: active calls and completion use a
+  single compact view and large Call action, with progress, saved-contact
+  details and the Agentbox Do Not SMS flag. This is a call-only list; no SMS
+  action was added. PDF import/review still exists and can scroll if long.
+
+WHY AND WHAT WAS FIXED
+- Standard views fit on one screen; keyboard, expanded notes and disclosure
+  content can still scroll so fields and buttons stay reachable.
+- Callback buttons are native Call / SMS handoffs with the pending draft
+  retained. Changing a temperature uses existing Low / Medium / High saved
+  values. No selection leaves interest unchanged. Moving the slider snaps
+  in $5k steps; exact amounts remain available without rounding. Outcome
+  and dated follow-up requirements remain in place.
+- A PDF review bug could lose edits on other rows when one buyer was
+  removed; a background refresh could also hide the review. Row removal
+  and refresh now preserve the other inputs and SMS flags.
+- Pipeline and market action logic, queue state, existing contact
+  eligibility and underlying data formats are unchanged.
+
+VALIDATION
+- Mobile Chromium with fixture data at 320×568, 390×844 and 430×932 in
+  light/dark. Checked default layout and touch targets, optional overflow,
+  callback pause/resume, save/skip, offer/interest, follow-up validation,
+  Add to Buyers return, Market report context, no-match, single outcome,
+  SMS cancellation, and Buyer List review/skip/return/finish.
+- Existing campaign, scheduling, archive and Homepass fixture checks;
+  Chromium main worker upgrade, offline shell and rollback; asset, manifest,
+  version, protected-file and ZIP checks.
+- Installed iPhone/Android, real calls/SMS, real PDF parsing and cloud data
+  were not used for verification. The v2.30.29 preflight note below on
+  future Homepass forward routing still applies.
+- No change to Firebase configuration, rules, Apps Script or deployment
+  settings. Nothing deployed or sent. Use the existing app-only overlay.
+
+FULL CHANGED FILE LIST VS v2.30.29
+app.js                       Pipeline/Market Updates and Buyer Call List UI,
+                             PDF review row-removal fix and release markers
+styles.css                   Market session and outcome layouts
+design-cohesion.css          Shared compact session styles and Buyer List surfaces
+operating-system.js          Callback session UI, inputs, guarded Call/SMS and marker
+operating-system.css         Compact callback field layout
+MAIN-PROMOTION.txt           This debrief, with previous notes preserved
+index.html                   Displayed version and cache-busted asset references
+operating-system-checks.mjs   Updated release/cache expectations
+operating-system-data.js     Release marker only
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                  Release marker only
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            Cache and release markers only
+
+---- PRIOR v2.30.29 NOTES (UNCHANGED) ----
+
+AGNT 2.30.29 | Homepass Import Review | Main release candidate (RC1)
+
+WHERE TO CHECK
+Campaigns → Imports to review. Each row shows the address and the first
+issue. Open a row for the imported address retained by AGNT, a possible
+existing campaign if there is one unambiguous address hint, and missing
+campaign details. It does not display or reconstruct the original email.
+
+BEHAVIOUR
+- No automatic links. Compare addresses, choose the suggested or another
+  existing campaign, and explicitly confirm. Complete the draft as a
+  separate campaign if it is not a match.
+- A confirmed link copies buyers and their inspection history in one
+  revision-checked online transaction. It archives (does not delete) the
+  original import and records the link in both campaign histories. It
+  does not change ownership, complete the destination review, alter the
+  sales stage, or mark anyone as contacted.
+- A source with existing campaign details, overlapping buyer identities,
+  insufficient capacity, pending edits or changed records is blocked
+  rather than merged speculatively. Keep the original draft for review.
+- Existing Homepass parsing and ingestion are unchanged. This only links
+  records already in AGNT; it does not redirect future emails. Before
+  promoting, use controlled test data to confirm how the existing parser
+  routes a new forward after a link, and verify the result on an installed
+  iPhone. Do not use a live customer campaign for that check.
+
+VALIDATION
+- Campaign unit checks: address/unit/suburb and ambiguous hints, overlap,
+  capacity, original retained, owner review retained and audit entries.
+- Mobile Chromium with fixture Firebase: 320/390/430 px light/dark;
+  cancellation, suggested/manual routes, permissions, stale import and
+  offline checks. No real client records, live sync, or physical device
+  was tested. Root service-worker/cache, ZIP and asset validations were
+  performed on the candidate.
+- Firebase configuration, Firestore rules, Apps Script, and deployment
+  settings do not need changes. No live writes or deployment performed.
+  Use the existing Main app-only overlay workflow, not a repo replacement.
+
+FULL CHANGED FILE LIST VS v2.30.28
+operating-system.js          Review disclosure, explicit link and safeguards
+operating-system-data.js     Address hints, safe linking and audit helpers
+operating-system.css         Campaign-aligned review rows, evidence and controls
+operating-system-checks.mjs   Import tests and updated version expectations
+MAIN-PROMOTION.txt           This debrief and preserved prior release history
+app.js                       Release marker only
+campaign-storage.js          Release marker only
+campaign-walkthrough.js      Release marker only
+gci-view.js                  Release marker only
+index.html                   Visible release and cache-busted asset references
+prospecting-storage.js       Release marker only
+runtime.js                   Release marker only
+service-worker.js            App-shell version/cache markers only
+
+---- PRIOR v2.30.28 NOTES (UNCHANGED) ----
+
+AGNT v2.30.28 | Repeat OFI visitors and sale figures
+Baseline: AGNT-v2.30.27-Campaigns-Style-Daily-Polish.zip, SHA-256
+83f297fd872eb476f625f1fcdbdc24ea2fb2b38e46c3757e6492e34a45e37eab.
+
+WHAT CHANGED
+- Campaigns → People and Work callbacks: a small orange dot appears beside
+  repeat OFI visitors. Repeat visits are based on distinct recorded visits.
+  Duplicate imports, same-day entries without evidence of a second time and
+  future visits do not create a repeat marker. Callback eligibility/order
+  and messaging are unchanged.
+- Campaigns → Sold / Settled list, and inside a sold campaign's Plan and
+  Figures: commission incl. GST and excl. GST appear side by side. The
+  settlement date and Referral fee payable (Yes/No) are visible without
+  opening a dropdown. Sold shows expected settlement; Settled shows the
+  actual date. Agent allocation remains a disclosure in Figures.
+- Figures → Edit commission: tick Referral fee payable, name the recipient,
+  and enter either a percentage or a fixed dollar amount. Only the relevant
+  fields are required. The arrangement is recorded separately. It does not
+  change GCI or split calculations, assume a percentage calculation basis,
+  deduct a fee or initiate payment. A change is retained in the existing
+  campaign audit history and survives older-client listing serialization.
+
+VALIDATION
+- Fixture Chromium at 320, 390 and 430px in light/dark: repeat attendance,
+  callback flow, sold list/Plan/Figures, referral validation and save/reload,
+  percentage/fixed/off states, and no layout overflow. Existing commission,
+  allocations, settlement and GCI semantics preserved.
+- Domain tests, worker upgrade/offline shell/rollback, syntax, asset paths,
+  manifest, icons, protected configuration bytes and complete ZIP integrity.
+- No physical phone, live account or live writes used.
+
+CHANGED FILES
+operating-system.js          Sold display, referral editor, OFI marker.
+operating-system-data.js     Commission and referral functions.
+operating-system.css         Open sale figures and conditional fields.
+design-cohesion.css          Repeat visitor indicator.
+operating-system-checks.mjs  Domain regression checks and release marker.
+MAIN-PROMOTION.txt           This note; history preserved below.
+Version markers only: app.js, index.html, runtime.js, service-worker.js,
+campaign-storage.js, campaign-walkthrough.js, gci-view.js, prospecting-storage.js.
+
+No Firebase, rules, scripts, permissions, Android, icon or deployment
+configuration changes. Use the existing app-only GitHub Pages overlay and
+preserve repository-only files. Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.27 | Campaigns-style quick actions and morning briefing
+Baseline: AGNT-v2.30.26-Hotspotting-No-Match-Fix.zip (SHA-256
+e88c2ad1bf09eef1a8b2462cbcc1526562e7c619035dcb2cdf4a2dc15a51b6d2).
+
+WHAT CHANGED
+- People → Buyers: replaced the boxed Call and SMS row buttons with the
+  same compact, accessible icons used in Campaigns. Follow up stays
+  labelled. The keypad is a quiet icon and Add stays prominent in orange.
+- Today → Bookings, including Past and Upcoming: Call and Message use
+  the same icons. Calendar, outcome and follow-up retain their labels.
+  Back and Delete use simple line icons; confirmation for Delete remains.
+  New booking stays a full-size orange action.
+- Morning briefing: more compact headline and Today score, one market
+  summary, flat property previews with MarketPulse's status, text hierarchy
+  and prices, and a clear Review MarketPulse link. Kept the four Today
+  metrics and existing launch cadence, timer and destination. Waiting and
+  reconnecting states don't report missing counts as zero.
+- Kept the previous Hotspotting no-match fix and Home rings intact.
+
+VALIDATION
+- Fixture Chromium checks at 320, 390 and 430px in light and dark:
+  control geometry/labels, keypad, buyer follow-up editor, booking editor
+  entry and back, calendar and dial targets, delete confirmation, booking
+  history, morning feed states, review navigation and automatic dismissal.
+- MarketPulse and Hotspotting flow regression, service-worker upgrade,
+  offline shell and rollback, JavaScript syntax, ZIP CRC, assets and
+  manifest/icon checks. No live accounts, calls, messages or physical-phone checks.
+
+CHANGED FILES
+app.js, design-cohesion.css, index.html, MAIN-PROMOTION.txt.
+Version markers only: runtime.js, service-worker.js, campaign-storage.js,
+campaign-walkthrough.js, gci-view.js, operating-system-checks.mjs,
+operating-system-data.js, operating-system.js and prospecting-storage.js.
+
+No changes required to Firebase, rules, scripts, permissions, icons, Android
+or deployment settings. Use the existing app-only GitHub Pages overlay and
+preserve repo-only files. Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.26 | Hotspotting no-match controls
+Baseline: AGNT-v2.30.25-Hotspotting-Report-Layout.zip, SHA-256
+33e21ddccdf655606ec69c6139f5fddd3646b4282fb768561b7fc23d802deb2c.
+
+WHAT CHANGED
+Market → Hotspotting → Market Updates: rows with zero matching contacts say
+“No matching contacts” and no longer render the blank, disabled Start/Resume
+button or the grey Bulk SMS icon. Skip and Report details (including Remove
+from queue) stay available. Session priority is not shown for these rows.
+Matching, queue behaviour, matched-row controls and MarketPulse are unchanged.
+
+VALIDATION
+Fixture Chromium: 320, 390 and 430px in light and dark, with no-match and
+matched rows, report details, skip, matched start/resume and SMS draft.
+Root service-worker upgrade, offline reload and rollback; JS syntax,
+asset paths, protected file identity, manifest/icon checks and ZIP integrity.
+Not verified on a physical iPhone or against a live account.
+
+CHANGED FILES
+app.js: Hotspotting action and status rendering, release markers.
+MAIN-PROMOTION.txt: this release note; previous notes preserved.
+Version markers only: index.html, runtime.js, service-worker.js,
+campaign-storage.js, campaign-walkthrough.js, gci-view.js,
+operating-system-checks.mjs, operating-system-data.js, operating-system.js,
+prospecting-storage.js.
+
+No Firebase, rules, scripts, permissions, icons, Android or deployment
+settings changes. Use the existing app-only GitHub Pages overlay workflow
+and preserve repository-only files. Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.25 | Shared MarketPulse and Hotspotting report layout
+Baseline: AGNT-v2.30.24-Home-Rings-Main-RC.zip, SHA-256
+6af3394568ed201f0781b1abdb7e787e7e0d7068c4a169915299670092a49601.
+At preparation, GitHub main's head was 479737cbed0c087d8883969d7fafee38108b51ac.
+
+WHAT CHANGED
+- Market → Hotspotting → Market Updates uses the same compact property row
+  as MarketPulse: status, address, configuration, price, date and Report
+  details. Report movement, prior price, auction and agency evidence stay
+  available. A sold report without sale price is still Price undisclosed.
+- The outreach line adds clients ready, estimated time and requested follow-ups.
+  Start/Resume session, Bulk SMS draft and Skip sit inline. No-match rows
+  cannot start a session or draft SMS. Completed rows retain their outcome
+  counts under Report details, where Remove from queue also lives. Clearing
+  or removing queue items still preserves Market Overview history.
+- Fixed a start-state bug found while testing: the old start handler changed
+  a normalised copy of the event instead of the stored record. The original
+  event now receives the existing sessionStartedAt timestamp so returning
+  from a started session can show Resume session. No change to storage schema,
+  call outcomes, skip behaviour, recipient selection, priority or two-day
+  queue retention. MarketPulse stays read-only and otherwise unchanged.
+
+VALIDATION
+- Fixture Chromium at 320, 390 and 430px in light and dark: same report data
+  and type styling in both tabs, two-day queue, report details preserved
+  during refresh, action sizes, disabled no-match state, opening SMS draft
+  without sending, start/resume/back, skip/completed counts and removal.
+- Existing Home rings and taps, Schedule, People, MarketPulse and Performance
+  fixture smoke checks; campaign/GCI, Schedule and archive checks; browser
+  root worker 2.30.24 → 2.30.25 → offline load → rollback, sibling routes,
+  version markers, manifest/icons, protected file hashes and full ZIP tested.
+- Not tested on a physical phone or with a live account. No calls, SMS, live
+  writes or deployment performed.
+
+CHANGED FILES
+app.js                         Shared report rows and saved session-start state.
+index.html                     Scoped Hotspotting queue header and release.
+design-cohesion.css            Compact actions and disclosure within Hotspotting.
+MAIN-PROMOTION.txt             This note; previous release notes preserved.
+campaign-storage.js            Release marker.
+campaign-walkthrough.js        Release marker.
+gci-view.js                    Release marker.
+operating-system-checks.mjs    Release expectations.
+operating-system-data.js       Release marker.
+operating-system.js            Release marker.
+prospecting-storage.js         Release marker.
+runtime.js                     Release marker.
+service-worker.js              Release/cache markers only.
+
+NO CONFIGURATION CHANGES
+Firebase, rules, scripts, permissions, storage keys, Android, icons and GitHub
+Pages settings do not need changes. Use the existing app-only main overlay
+workflow. Preserve repository-only files; do not replace the entire repo.
+Nothing deployed.
+
+---- PRIOR MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.24 | Restore the Home metrics screen | Main release candidate
+Source: AGNT-v2.30.23-Daily-Workflow-Main-RC.zip
+Source SHA-256: 182fb75e14d21e95a41711ff5d75756f93cb5b23035afbd1cd9845d7844930fa
+
+TODAY → FOCUS
+Reverted the Home screen to the v2.30.22 presentation and Home-specific ranking
+preview. Calls, Connects and Data show their original progress rings, count,
+remaining and pace lines, and the old − / ring / + control layout. Knocking,
+metric save and fast-tap handling, target math, date locking, and score/timer logic
+use the existing implementation; none of their calculations were rewritten.
+
+Kept the rest of v2.30.23: the Schedule waiting disclosure, People search and
+Buyer empty states, MarketPulse freshness colours, the separate Performance
+empty ranking behavior, and the original Campaigns People design with aligned
+arrows. No backend, Firebase rules, Apps Script, icon, Android or GitHub Pages
+setting changes. No production deployment. The live team isolation and installed
+device checks still apply.
+
+VERIFICATION
+Compared the restored Home markup, leaderboard preview and core metric paths
+against v2.30.22. In mock Chromium at 320 / 390 / 430 px in light and dark,
+verified visible rings, metric increments/decrements and percentages, control
+bounds, and the retained Schedule, People, MarketPulse and Performance changes.
+Existing archive, Campaign/GCI, Schedule, ZIP/import and service-worker checks
+passed. No physical phone or live Firebase testing.
+
+CHANGED FILES VS v2.30.23
+index.html, design-cohesion.css, app.js (Home restoration and applicable version)
+MAIN-PROMOTION.txt (this note, with earlier release notes retained)
+campaign-storage.js, campaign-walkthrough.js, gci-view.js, operating-system.js,
+operating-system-data.js, operating-system-checks.mjs, prospecting-storage.js,
+runtime.js, service-worker.js (version/cache markers and assertions only)
+
+---- PRIOR v2.30.23 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.23 | Daily workflow refinements | Main release candidate
+Source: AGNT-v2.30.22-People-Visual-Main-RC.zip
+Source SHA-256: 0f4a55c3acf690277187e62a75d290dad3a131ca3eb88e7227a79d3741a19be1
+Campaigns People styling restored from v2.30.21 Main RC (with shared chevron alignment only).
+Target: AndrewTour/andrewtour.github.io, website root. No production deployment.
+
+CHANGES AND WHERE TO FIND THEM
+- Campaigns → People: restores the previous buyer status/offer copy, row spacing,
+  blue action icons and plain callback link. Only the disclosure chevrons stay
+  aligned, including buyers without a phone number. No new chevron motion.
+  Retains the v2.30.21 callback pause/resume/return focus fixes.
+- Today → Focus: Calls, Connects and Data lead with count/target and the next
+  pace cue. The repeated remaining line and small ring are visually hidden but
+  retained for assistive technology. +/− keep 44 px hit areas and now have
+  descriptive labels. Existing rapid-tap save/feedback, date locking, knocking
+  timer, and one-page geometry are unchanged.
+- Today → Schedule: the non-actionable “waiting for data” priority isn't repeated
+  above the day plan. It stays in its time slot; expand the row for the complete
+  MarketPulse eligibility explanation. Actionable summaries and the existing
+  Campaign work → Open Tasks action are unchanged.
+- People → All people / Buyers: the shared search/add row uses shorter search
+  prompts and accessible names. The Buyers pipeline summary only appears
+  when the active selection has buyers. The filters and archive remain available.
+- Market → MarketPulse: waiting is neutral, fresh is green and needs attention
+  uses the theme's warning colour. The source date and explanatory text remain.
+- Performance (and Today ranking preview): with no recorded activity in the
+  relevant period, show “Not ranked yet” instead of #1 and don't render ranked
+  agent rows. Once there is activity the existing ranking order applies.
+
+VALIDATION
+- Synthetic mobile Chromium at 320 / 390 / 430 px, light/dark. Checked repeated
+  metric taps and 44 px hit boxes, layout, expanded Schedule explanation and
+  Campaign task routing, Buyers filters and empty/nonempty states, all three
+  MarketPulse states, empty-to-ranked Performance, restored Campaigns People
+  controls, callback draft retention and focus.
+- Archive, Campaign/GCI and Schedule unit checks, JavaScript syntax, asset/import
+  completeness, manifest/icon integrity, protected Firebase/Android file bytes,
+  30 core worker assets, archive CRC and source byte checks. Root worker upgrade,
+  offline shell, sibling route isolation and rollback checked in Chromium.
+- No physical-phone or live Firebase checks. Check installed-device behaviour and
+  cross-team denial before promoting. Offline shell is not a guarantee of offline
+  data writes. No backend, Firebase rules, Apps Script or GitHub settings changes.
+  No production push, deployment, live record edits, calls or messages.
+
+FULL CHANGED FILE LIST VS v2.30.22 MAIN RC
+app.js                          Schedule, People, ranking presentation and version
+design-cohesion.css             Focus, Schedule and MarketPulse styling
+index.html                      Focus layout/labels, Schedule/ranking hooks, version
+operating-system.js              Restore previous People markup, plus version
+operating-system.css             Restore prior People styling except aligned chevrons
+MAIN-PROMOTION.txt               This debrief with prior notes preserved
+campaign-storage.js              Version marker only
+campaign-walkthrough.js          Version marker only
+gci-view.js                      Version marker only
+operating-system-checks.mjs      Updated cache/version assertions
+operating-system-data.js         Version marker only
+prospecting-storage.js           Version marker only
+runtime.js                       Diagnostic version marker only
+service-worker.js                Cache/version markers only
+
+---- PRIOR v2.30.22 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.22 | Campaigns People visual pass | Main release candidate
+Source: AGNT-v2.30.21-Callback-Polish-Main-RC.zip
+Source SHA-256: 27e3059759b076ed5da94af3d8c519d5383c482650ce7fc4abe672be8d2f2796
+Target: AndrewTour/andrewtour.github.io, website root. Not deployed.
+The live team-isolation and installed-device gates still apply.
+
+WHAT AND WHERE
+Campaigns → open a campaign → People.
+- The enabled Work callbacks / Resume callbacks action has a single flat orange
+  accent. Add buyer reads as secondary; disabled/empty states remain explicit.
+- Each buyer row has a stronger name, slightly more room, and one glanceable
+  fact. Due-today/overdue follow-ups take precedence over active offers. Otherwise
+  the line shows an active offer, scheduled follow-up, recorded call outcome or
+  status as appropriate. Inactive buyers retain their status. If a detail replaces
+  an offer/status, the underlying information stays in the expanded row.
+- Shared disclosure and action columns align across rows, even without a phone
+  number. Icons use the existing Call, SMS and Log shapes, now quieter in the buyer
+  list, with the same 44 px minimum targets and accessible names.
+- The existing disclosure chevron turns in 130 ms when allowed. No row slide
+  or fade; the expanded content is immediate, and reduced motion disables the turn.
+- The vendor section, campaign sort/filter and callback eligibility, save/return,
+  Plan/Tasks, Figures, History and existing guided walkthrough are unchanged.
+
+METHOD
+Compared screenshots of the same synthetic campaign before and after. Used
+Impeccable's visual hierarchy audit, Taste Skill/Uizze's render-and-compare method,
+and Emil's motion restraint. No external design assets, libraries or services
+added to the app. No Firebase, rules, Apps Script, Android, GitHub Pages settings,
+or data changes. No live actions.
+
+VERIFICATION
+Mocked mobile Chromium at 320 / 390 / 430 px in light and dark with normal and
+reduced motion represented. Long names, missing phones, 14 rows, single open
+disclosure, action alignment/tap dimensions, due and offer priority, retained
+offer detail, keyboard activation, link destinations (not opened), log/editor
+routing, no writes during visual checks. Callback pause/reload, save & next,
+Add to Buyers save/cancel, draft retention and finish focus passed. Team
+eligibility and in-place walkthrough regression fixtures passed. Archive,
+campaign/GCI, schedule and JS checks passed. Checked manifest/ZIP assets,
+unchanged icon/Android bytes, 30 required cache assets, root update, offline
+app shell, sibling route isolation and rollback. No physical phone, VoiceOver,
+real outbound call/SMS or live Firebase tested.
+
+FULL CHANGED FILE LIST VS v2.30.21 MAIN RC
+operating-system.js              Single fact and retained status in People, plus marker
+operating-system.css             People rows, action columns, callback action and chevron
+MAIN-PROMOTION.txt               This debrief with prior notes preserved
+app.js                           Backup/diagnostics version markers only
+campaign-storage.js              Version marker only
+campaign-walkthrough.js          Version marker only
+gci-view.js                      Version marker only
+index.html                       Visible version and cache-busted references
+operating-system-checks.mjs      Updated cache/version assertions
+operating-system-data.js         Version marker only
+prospecting-storage.js           Version marker only
+runtime.js                       Diagnostic version marker only
+service-worker.js                Cache/version markers only
+
+---- PRIOR v2.30.21 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT v2.30.21 | Callback handoff polish | Main release candidate
+Source: AGNT-v2.30.20-Main-Release-Candidate.zip
+Source SHA-256: b711f74580058872440b78c7c6fefa4215f62a9a3e6bdd8b320da8ecf2bb7ea7
+Target: AndrewTour/andrewtour.github.io, website root. Not deployed.
+Do not treat this as cleared for main until the live team-isolation and installed-device checks below are complete.
+
+HOW TO SEE THE CHANGES
+Open an active campaign -> People -> Work callbacks.
+- Save & Next still opens the next buyer without waiting for cloud sync. No new
+  animation, confirmation, deferment, change to the queue or change to the save.
+- Pause puts focus on Resume callbacks and brings it into view only if needed.
+  Returning from the existing Buyers editor still keeps the same buyer and draft.
+- At the end (last Save & Next or Skip), People now returns to the campaign
+  buyers heading instead of dropping keyboard/assistive-tech focus to the app
+  body and leaving the view at the old editor's scroll offset. The heading still
+  works when every callback is complete and the Work callbacks button is disabled.
+- Refreshing Campaigns after a sync preserves that return focus when it still
+  belongs to the same campaign. It doesn't scroll you around on a cloud repaint.
+- Removed two unused GCI animation rules (bar width and ring stroke) and their
+  reduced-motion override. Period changes replace the chart markup; browser
+  fixtures showed no animation and identical chart output before and after.
+  This is small cleanup, not a measured speed gain.
+
+Kept the orange loading cue, the approved flat layout, and immediate tabs,
+typing and metrics. No broad CSS purge: unvisited rules are not proven obsolete.
+No new runtime dependencies, assets or backend changes. Preserve Firebase
+configuration, current rules and paths, Apps Script, deployment settings, Android
+files, main icons and legacy/non-app repo files. No configuration change required.
+
+VERIFICATION
+- Reproduced final callback focus landing on BODY on the exact v2.30.20 candidate.
+- Mobile-sized Chromium with mock Firebase: 320/390/430 px in light/dark,
+  normal and reduced-motion settings represented. Verified pause/reload, next
+  buyer, Add to Buyers save/cancel and retained draft, and final Skip return.
+- Shortened-viewport stress fixture, not a physical keyboard: 11 consecutive
+  successful outcomes, 11 distinct receipts, blank outcome wrote nothing,
+  finished queue disabled, focus stayed visible through repaint.
+- GCI month/calendar/FY output matched baseline on the fixture. Existing
+  archive, campaign/GCI and schedule checks passed.
+- JS syntax; archive CRC and exact paths/bytes; manifest, original artwork and
+  Android aliases; 30 required worker assets; Chromium root upgrade, offline
+  app shell, sibling route isolation and rollback. Offline app shell is not
+  a guarantee of offline writes or real Firebase sync.
+- No live Firebase permission test, physical iPhone/Android check, or
+  benchmark. Confirm authorised access and cross-team denial separately before
+  promotion, and try the callback flow on an installed device.
+
+FULL CHANGED FILE LIST VS v2.30.20 MAIN RC
+operating-system.js             Callback return focus, plus version marker
+operating-system.css            Remove unused GCI motion declarations
+MAIN-PROMOTION.txt              This debrief, preserving prior notes below
+app.js                          Backup/diagnostic version markers only
+campaign-storage.js             Version marker only
+campaign-walkthrough.js         Version marker only
+gci-view.js                     Version marker only
+index.html                      Visible version and cache-busted references
+operating-system-checks.mjs     Updated cache/version assertions
+operating-system-data.js        Version marker only
+prospecting-storage.js          Version marker only
+runtime.js                      Diagnostic version marker only
+service-worker.js               Cache and version markers only
+
+---- PRIOR v2.30.20 MAIN PROMOTION NOTES (HISTORICAL, UNCHANGED) ----
+
+AGNT 2.30.20 | Main GitHub Pages release candidate (RC1)
+PREPARED FOR REVIEW. DO NOT PROMOTE UNTIL THE LIVE CHECKS BELOW PASS.
+
+Target: AndrewTour/andrewtour.github.io, main branch, website root.
+Current public main: 1.46.65-siri. Known baseline commit at audit time:
+a0b3ac6af04457d1d85d229f83f2a64c6f842b8e
+Source: AGNT-v2.30.20-Visible-Campaign-Callbacks-Beta.zip
+Source SHA-256: c9f92a5f4a59b22e2fc77ed91f955b581d67ed5430662594e838c1d7b8f32e91
+
+Production preflight findings
+1. Production and Beta serve byte-identical Firebase config, so they point at the same project. Do not treat Beta as a separate database.
+2. The Firestore rules source file checked into main is older and does not include the Beta team Listings/GCI and import paths. A checked-in/public rules file is not the active Firebase security rules. Verify the published rules against a test team member and an unrelated test account before promotion. Check campaign read, authorised write, GCI and import access, plus private records/team isolation. Do not overwrite or deploy the rules from this package: there is no rules file in it.
+3. Main serves the correct root icon files. Its worker and manifest refer to nested paths. The candidate includes both nested files using the exact existing main artwork. Beta's nested icon files are different from those main icons; no change was made to Beta.
+4. Android setup and Tasker files remain byte-identical at the nested paths and legacy root aliases. They are optional assets: a missing Android file no longer blocks the core app update.
+
+Candidate scope
+- Same tested beta app functionality and Firebase config, with production name and a separate production cache ID (2.30.20-main-rc1).
+- Main's worker caches the main app shell and does not supply it for other root projects such as AGNT-beta, AGNT-staging and MNGR. The existing legacy main cache, Beta/Staging caches and the shared Firebase SDK cache are not cleared.
+- Preserve repo files not included here, including Code.gs, appsscript.json, firebase.json, firestore.rules, existing root icons, repo release notes and GitHub Pages settings. Use a review PR or an app-only overlay commit on main, not a repo wipe. This is a static bundle; no build step.
+
+Go/no-go and rollback
+- Before promotion, confirm the live rules on the shared project. Run one controlled beta iPhone trial with an existing test/team workspace: sign-in, save and sync one buyer outcome, verify it on a second authorised account/device, pause/resume, Add to Buyers return, and vendor brief totals. Check legacy Today metrics, Contacts, Schedule, and Siri/notifications where used. Do not send actual notifications or vendor messages for the test without approval.
+- Record the current main commit and make a fresh export from Settings → Backup and diagnostics; verify campaign sync shows no pending changes. Regular backup is not a substitute for the cloud campaign records or a blocked-draft export.
+- After an approved commit, check GitHub Pages CI, all 30 required asset paths, production branding, sign-in, and install/reopen on both an already-installed iPhone and a fresh browser. Do not clear site data.
+- If needed, roll back the app commit to the verified prior main code without touching Firebase. Keep the nested icons and Android files as compatibility files: the old main worker requires them to install even though they were missing from the previously published site. Sync or export pending campaign drafts before rollback if possible; old main cannot show the new workspace/drafts. A website rollback is not a data rollback.
+
+Validation
+- Ran synthetic domain/compatibility checks, complete asset and ZIP checks, isolated worker install/rejection, optional Android, exact icon bytes, and root navigation/cache isolation. The root Chromium upgrade uses downloaded main assets with legacy aliases reconstructed in a local fixture; it does not test your iPhone, your installed service worker or active Firebase.
+- Nothing pushed, deployed, sent, or changed live.

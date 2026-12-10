@@ -1,4 +1,4 @@
-// AGNT Campaign data 2.30.20 — pure listing, action and commission rules.
+// AGNT Campaign data 2.30.39 — pure listing, action and commission rules.
 export const STAGES=['Pitched','Pending','Listed','Live','Under Offer','Sold','Settled','Lost','Withdrawn'];
 export const CLOSED=new Set(['Settled','Lost','Withdrawn']);
 export const text=(v,max=240)=>String(v??'').trim().slice(0,max);
@@ -62,7 +62,36 @@ export function appendHistory(l,actor,message,makeId=newId){if(l.history.length>
 export function actionQueue(listings,{uid='',mine=true,date='',includeClosed=false}={}){
   return listings.filter(l=>!l.archived&&(includeClosed||!['Lost','Withdrawn'].includes(l.stage))).flatMap(l=>l.tasks.filter(t=>t.status!=='done'&&(!mine||t.assignedToUid===uid)&&(!date||t.dueDate<=date)).map(task=>({listing:l,task}))).sort((a,b)=>a.task.dueDate.localeCompare(b.task.dueDate)||a.listing.address.localeCompare(b.listing.address));
 }
-export function listingGci(l){const price=['Sold','Settled'].includes(l.stage)?l.salePrice:l.estimate;return money((l.feeType==='fixed'?l.fixedFee:price*l.feeRate/100)/1.1)}
+function grossListingFee(l){const price=['Sold','Settled'].includes(l.stage)?l.salePrice:l.estimate;return l.feeType==='fixed'?l.fixedFee:price*l.feeRate/100}
+export function listingGci(l){return money(grossListingFee(l)/1.1)}
+export function listingCommission(l){
+  const set=l.feeType==='fixed'?l.fixedFee>0:l.feeRate>0&&(['Sold','Settled'].includes(l.stage)?l.salePrice>0:l.estimate>0);
+  return set?{includingGst:money(grossListingFee(l)),excludingGst:listingGci(l)}:null;
+}
+const noReferral=Object.freeze({payable:false,recipient:'',kind:'percent',amount:0});
+function normaliseReferral(fee){
+  if(fee?.payable!==true)return noReferral;
+  return {payable:true,recipient:text(fee.recipient,160),kind:fee.kind==='fixed'?'fixed':'percent',amount:Number(fee.amount)};
+}
+// Keep this as a typed audit entry, so older clients preserve it when they
+// serialise the listing with their existing top-level field allow-list.
+export function listingReferralFee(l){
+  const history=l?.history||[];let entry;
+  for(let i=history.length-1;i>=0;i--)if(history[i]?.type==='referral-fee'){entry=history[i];break;}
+  const fee=normaliseReferral(entry?.referralFee);
+  return fee.payable&&(!fee.recipient||!Number.isFinite(fee.amount)||fee.amount<=0||(fee.kind==='percent'&&fee.amount>100))?noReferral:fee;
+}
+export function updateListingReferralFee(l,value,actor,makeId=newId){
+  const fee=normaliseReferral(value),previous=listingReferralFee(l);
+  if(fee.payable){
+    if(!fee.recipient)throw Error('Enter who the referral fee is payable to.');
+    if(!Number.isFinite(fee.amount)||fee.amount<=0||(fee.kind==='percent'&&fee.amount>100))throw Error(fee.kind==='percent'?'Enter a referral fee percentage above 0 and up to 100.':'Enter a fixed referral fee above $0.');
+  }
+  if(fee.payable===previous.payable&&fee.recipient===previous.recipient&&fee.kind===previous.kind&&fee.amount===previous.amount)return l;
+  if(l.history.length>=500)throw Error('Workspace history is full. Export the record before continuing.');
+  const message=fee.payable?'Referral fee recorded':'Referral fee set to not payable';
+  return {...l,history:[...l.history,{id:makeId(),at:Date.now(),actor,type:'referral-fee',message,referralFee:fee}]};
+}
 export function gciBucket(l){return ['Lost','Withdrawn'].includes(l.stage)?'excluded':l.stage==='Settled'?'settled':l.stage==='Sold'?'exchanged':l.stage==='Under Offer'?'conditional':'forecast'}
 export function periodBounds(period,today){const y=Number(today.slice(0,4)),m=Number(today.slice(5,7));return period==='fy'?{start:`${m<7?y-1:y}-07-01`,end:`${m<7?y:y+1}-06-30`}:period==='year'?{start:`${y}-01-01`,end:`${y}-12-31`}:{start:'',end:''}}
 export function gciSummary(listings,{uid='',mine=false,period='all',today}={}){
@@ -298,4 +327,39 @@ export function inspectionFollowupQueue(listing,{uid,today,excludedIds=new Set()
     if(!date||campaignDay(buyer.callbackAt)>=date||(doneDay.get(buyer.id)||'')>=date)return [];
     return [{buyerId:buyer.id,taskId:'',dueDate:'',date}];
   }).sort((a,b)=>Number(Boolean(b.taskId))-Number(Boolean(a.taskId))||a.dueDate.localeCompare(b.dueDate)||b.date.localeCompare(a.date)||a.buyerId.localeCompare(b.buyerId));
+}
+
+// Candidate hints are deliberately narrow; even an exact normalized address is never auto-linked.
+const importPlaceKey=value=>text(value).toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+const importStreetStem=value=>importPlaceKey(value).replace(/ (street|st|road|rd|avenue|ave|lane|ln|way|drive|dr|crescent|cres|circuit|cct|place|pl|close|cl|court|ct|terrace|tce|boulevard|blvd|parade|pde)$/,'');
+export const importDestination=(source,target)=>!!(source?.id&&target?.id&&source.id!==target.id&&!target.archived&&!target.importDraft&&!CLOSED.has(target.stage)&&target.stage!=='Sold');
+export function suggestImportCampaign(source,rows){
+  const suburb=importPlaceKey(source?.suburb),address=importStreetStem(source?.address);
+  if(!source?.importDraft||!suburb||!address||!/\d/.test(address))return null;
+  const matches=rows.filter(l=>importDestination(source,l)&&importPlaceKey(l.suburb)===suburb&&importStreetStem(l.address)===address);
+  return matches.length===1?matches[0]:null;
+}
+export function importLinkBlock(source,target){
+  if(!source?.importDraft||source.archived||source.reviewCompleted||source.stage!=='Pitched'||source.history.some(h=>h?.kind==='import-linked'))return 'This import is no longer available to link.';
+  if(!importDestination(source,target))return 'Choose an active campaign in this workspace.';
+  if(source.contactId||source.owners.length||source.vendorPhone||source.vendorName!=='Vendor details required'||source.tasks.length||source.links.length||source.notes||source.estimate||source.salePrice||source.feeRate||source.fixedFee||[source.pitchDate,source.listedDate,source.launchDate,source.auctionDate,source.exchangeDate,source.settlementDate].some(Boolean))return 'This draft already has campaign details. Open its review rather than linking it.';
+  if(!source.buyers.length||source.buyers.some(b=>!b?.id))return 'No transferable buyers were found. Complete the draft instead.';
+  const keys=b=>{
+    const phone=text(b.phone,80).replace(/\D/g,'').replace(/^0061/,'61').replace(/^61(?=\d{9}$)/,'0');
+    return ['id:'+b.id,b.contactId&&b.contactOwnerUid?'contact:'+b.contactOwnerUid+':'+b.contactId:'',phone.length>=8?'phone:'+phone:'',text(b.email,240)?'mail:'+text(b.email,240).toLowerCase():''].filter(Boolean);
+  };
+  const known=new Set(target.buyers.flatMap(keys));
+  for(const buyer of source.buyers){const ids=keys(buyer);if(ids.some(k=>known.has(k)))return 'Some buyers already overlap. Nothing was moved; review those buyers separately.';ids.forEach(k=>known.add(k));}
+  if(target.buyers.length+source.buyers.length>100)return 'The destination has reached its buyer capacity.';
+  if(source.history.length>=500||target.history.length>=500)return 'Campaign history is full. Nothing was moved.';
+  return '';
+}
+export function prepareImportLink(source,target,{scope,uid,today,makeId=newId}){
+  const error=importLinkBlock(source,target);if(error)throw Error(error);
+  const at=Date.now();
+  const stamp=(record,message,kind,otherId)=>
+    [...record.history,{id:makeId(),at,actor:uid,message,kind,otherId}];
+  const previous=prepareOperation(source,{...source,archived:true,archivedAt:at,archivedBy:uid,history:stamp(source,'Import linked to '+target.address,'import-linked',target.id)},{scope,uid,today,makeId}).record;
+  const next=prepareOperation(target,{...target,buyers:[...target.buyers,...source.buyers],history:stamp(target,'Inspection buyers linked from '+source.address,'import-received',source.id)},{scope,uid,today,makeId}).record;
+  return {previous,next};
 }
