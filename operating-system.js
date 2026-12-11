@@ -1,4 +1,4 @@
-// AGNT Campaign workspace 2.30.40
+// AGNT Campaign workspace 2.30.41
 import {openCampaignStorage} from './campaign-storage.js';
 import {splitCampaignAddress,campaignPropertyMatches} from './campaign-contacts.js';
 import {gciPerformance} from './gci-data.js';
@@ -566,21 +566,27 @@ export function createOperatingSystem(env,practice=null){
   }
   const isSoldCampaign=l=>['Sold','Settled'].includes(l.stage);
   const commissionMoney=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:0,maximumFractionDigits:2});
-  function saleFigure(label,value){
-    return `<span class="os-sale-figure"><small>${label}</small><b>${esc(value)}</b></span>`;
+  function saleFigure(label,value,qualifier=''){
+    return `<span class="os-sale-figure"><small>${label}</small><b>${esc(value)}${qualifier?` <span class="os-sale-rate">${esc(qualifier)}</span>`: ''}</b></span>`;
   }
-  function commissionPair(l){
-    const amounts=listingCommission(l);
-    return `<span class="os-commission-pair">${saleFigure('Commission incl. GST',amounts?commissionMoney.format(amounts.includingGst):'Not set')}${saleFigure('Commission excl. GST',amounts?commissionMoney.format(amounts.excludingGst):'Not set')}</span>`;
+  function commissionPair(l,{showRate=false}={}){
+    const amounts=listingCommission(l),rate=showRate&&(l.feeType!=='fixed'&&l.feeRate>0?l.feeRate+'%':amounts&&l.feeType==='fixed'?'Fixed fee':'');
+    return `<span class="os-commission-pair">${saleFigure('Commission incl. GST',amounts?commissionMoney.format(amounts.includingGst):'Not set',rate)}${saleFigure('Commission excl. GST',amounts?commissionMoney.format(amounts.excludingGst):'Not set')}</span>`;
   }
   function saleSnapshot(l,{compact=false}={}){
     const fee=listingReferralFee(l),settled=l.stage==='Settled';
     const terms=fee.payable?(fee.kind==='fixed'?commissionMoney.format(fee.amount):fee.amount+'%'):'';
-    return `${commissionPair(l)}<span class="os-sale-facts">${saleFigure(settled?'Settlement date':'Expected settlement',dateLabel(l.settlementDate))}${saleFigure('Referral fee payable',fee.payable?'Yes':'No')}${!compact&&fee.payable?saleFigure('Referral fee',terms+' · '+fee.recipient):''}</span>`;
+    return `${commissionPair(l,{showRate:true})}<span class="os-sale-facts">${saleFigure(settled?'Settlement date':'Expected settlement',dateLabel(l.settlementDate))}${saleFigure('Referral fee payable',fee.payable?'Yes':'No')}${!compact&&fee.payable?saleFigure('Referral fee',terms+' · '+fee.recipient):''}</span>`;
+  }
+  function inspectionAction(l){
+    return l.stage==='Sold'&&!l.archived?'<button type="button" class="os-inspection-book" data-os="book-inspection" data-id="'+esc(l.id)+'" aria-label="Book pre-settlement inspection for '+esc(l.address)+'"><span>Pre-settlement inspection</span><span class="os-inspection-book-link">Book <i aria-hidden="true">›</i></span></button>':'';
   }
   function listingRows(list,allCount){const today=env.today();return list.length?list.map(l=>{
     const queue=actionQueue([l],{mine:false}),overdue=queue.filter(r=>r.task.dueDate<today).length,next=queue[0]?.task,date=campaignNextDate(l,today),blocked=outbox.some(op=>op.listingId===l.id&&op.state==='blocked');
-    return `<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong><small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>${isSoldCampaign(l)&&['Sold','Settled'].includes(stage)?`<span class="os-sold-list-figures">${saleSnapshot(l,{compact:true})}</span>`:''}${next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>'}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
+    const sold=isSoldCampaign(l)&&['Sold','Settled'].includes(stage);
+    const nextLine=next?`<span class="os-next-line"><i aria-hidden="true">↳</i> ${esc(next.title)}<small>${dueLabel(next.dueDate)} · ${esc(name(next.assignedToUid))}</small></span>`:sold?'':date?`<span class="os-next-line">${esc(date[0])} · ${dateLabel(date[1])}</span>`:'<span class="os-next-line">No open actions</span>';
+    const row=`<button class="os-listing-row" type="button" data-os="open" data-id="${esc(l.id)}"><span><span class="os-record-stage${overdue?' is-urgent':''}">${esc(l.archived?'Archived':l.stage)}${blocked?'<em>Review unsynced changes</em>':overdue?`<em>${overdue} overdue</em>`:''}</span><strong>${esc(l.address)}</strong>${sold?'':`<small>${esc([l.suburb,l.vendorName].filter(Boolean).join(' · '))}</small>`}${nextLine}</span><span class="os-row-end"><span class="os-agent-mark" aria-label="Lead ${esc(name(l.leadUid))}">${esc(initials(name(l.leadUid)))}</span><i aria-hidden="true">›</i></span></button>`;
+    return sold?`<article class="os-sold-list-card">${row}<div class="os-sold-list-figures">${saleSnapshot(l,{compact:true})}</div>${inspectionAction(l)}</article>`:row;
   }).join(''):`<div class="os-empty"><span class="os-empty-mark" aria-hidden="true">↗</span><h3>${allCount?'No matching campaigns':'Your next listing starts here'}</h3><p>${allCount?'Try another address, stage or responsibility.':'Bring the vendor, team and next steps into one place. Start from a contact or add a campaign.'}</p>${allCount?'':button('Create your first campaign','new','','primary')}</div>`}
   const initials=value=>String(value).split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
   const dueLabel=date=>date===env.today()?'Today':date<env.today()?'Overdue · '+dateLabel(date):dateLabel(date);
@@ -1465,6 +1471,7 @@ export function createOperatingSystem(env,practice=null){
       }
       if(action==='checklist'){if(!l)return;const next=applyChecklist(l,env.today());if(next.tasks.length===l.tasks.length)return env.toast('This stage’s checklist is already applied.');if(await enqueue(l,appendHistory(next,context.uid,'Applied '+l.stage+' checklist')))render();return}
       if(action==='contact'){env.openContact(id);return}
+      if(action==='book-inspection'){if(l?.stage==='Sold'&&!l.archived)env.bookInspection(l);return}
       if(action==='book'){if(l)env.book(l);return}
       if(action==='chase'){open('chase');return}
       if(action==='personal-followup'){env.openFollowUp(id);return}

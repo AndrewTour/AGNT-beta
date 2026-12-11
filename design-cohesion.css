@@ -707,34 +707,6 @@ html[data-theme] body #app :is(label.prospect-import-button,label.file-btn):has(
   }
 }
 
-/* Beta: treat each Home metric divider as the Daily Completion track.
-   Keep the percent's original slot so quick controls neither move nor resize. */
-html body #app #todayView .metrics>.metric{border-bottom-color:transparent!important}
-html body #app #todayView .metrics>.metric+.metric::after{display:none!important}
-html body #app #todayView .metrics>.metric>.home-metric-bar{
-  position:absolute;inset:auto 0 0;height:2px!important;margin:0!important;
-  overflow:hidden;pointer-events:none;border:0!important;box-shadow:none!important;
-  background:var(--ds-rule)!important;
-}
-html body #app #todayView .home-metric-bar>.home-metric-pace{
-  position:absolute;inset:0 auto 0 0;width:var(--expected,0%);background:var(--agnt-ring-pace);
-}
-html body #app #todayView .home-metric-bar>i{
-  position:absolute;inset:0 auto 0 0;width:0;height:100%;
-  background:var(--ds-accent)!important;transition:none!important;animation:none!important;
-}
-html body #app #todayView .metric-percent.metric-percent-label{
-  display:grid!important;place-items:center;padding:0!important;
-  width:46px!important;min-width:46px!important;height:46px!important;
-  color:var(--ds-ink)!important;font-size:14px!important;font-weight:600!important;
-  font-variant-numeric:tabular-nums;letter-spacing:-.025em;line-height:1;
-}
-html body #app #todayView .metric-percent.metric-percent-label.complete{color:var(--ds-success)!important}
-@media(max-width:374px){
-  html body #app #todayView .metric-percent.metric-percent-label{width:42px!important;min-width:42px!important;height:42px!important}
-}
-@media(prefers-reduced-motion:no-preference){
-  html:not(.keyboard-open) body #app #todayView .home-metric-bar>i[data-metric-sweep]{
-    transition:width var(--agnt-ring-sweep) var(--agnt-motion-out)!important;
-  }
-}
+/* Contact mobile and address use the same secondary text rhythm. */
+html body #app #prospectDetail .person-profile-head .contact-profile-phone{display:block}
+html body #app #appointmentForm .appointment-types[hidden]{display:none!important}

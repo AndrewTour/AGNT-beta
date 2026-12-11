@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.30.40-metric-bars-beta">
-<link rel="stylesheet" href="cleanup.css?v=2.30.40-metric-bars-beta">
-<link rel="stylesheet" href="visual-system.css?v=2.30.40-metric-bars-beta">
-<link rel="stylesheet" href="operating-system.css?v=2.30.40-metric-bars-beta">
-<link rel="stylesheet" href="design-cohesion.css?v=2.30.40-metric-bars-beta">
+<link rel="stylesheet" href="styles.css?v=2.30.41-sold-booking-beta">
+<link rel="stylesheet" href="cleanup.css?v=2.30.41-sold-booking-beta">
+<link rel="stylesheet" href="visual-system.css?v=2.30.41-sold-booking-beta">
+<link rel="stylesheet" href="operating-system.css?v=2.30.41-sold-booking-beta">
+<link rel="stylesheet" href="design-cohesion.css?v=2.30.41-sold-booking-beta">
 <title>AGNT</title>
 </head>
 <body>
@@ -390,23 +390,19 @@
       <section class="metrics glass">
         <article class="metric" data-metric="calls">
           <div class="metric-copy"><span>CALLS</span><small id="callsTargetText">50 Remaining</small><em id="callsPace">Start at 9:00am</em><strong><i id="callsValue">0</i><small id="callsTargetLabel">/50</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="calls">−</button><div id="callsPercent" class="metric-percent metric-percent-label" role="img" aria-label="Calls: 0% complete, expected pace 0%, target 50">0%</div><button data-action="plus" data-metric="calls">+</button></div>
-          <div id="callsMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
+          <div class="actions"><button data-action="minus" data-metric="calls">−</button><div id="callsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="calls">+</button></div>
         </article>
         <article class="metric" data-metric="connects">
           <div class="metric-copy"><span>CONNECTS</span><small id="connectsTargetText">25 Remaining</small><em id="connectsPace">Start at 9:00am</em><strong><i id="connectsValue">0</i><small id="connectsTargetLabel">/25</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="connects">−</button><div id="connectsPercent" class="metric-percent metric-percent-label" role="img" aria-label="Connects: 0% complete, expected pace 0%, target 25">0%</div><button data-action="plus" data-metric="connects">+</button></div>
-          <div id="connectsMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
+          <div class="actions"><button data-action="minus" data-metric="connects">−</button><div id="connectsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="connects">+</button></div>
         </article>
         <article class="metric" data-metric="data">
           <div class="metric-copy"><span>DATA</span><small id="dataTargetText">10 Remaining</small><em id="dataPace">Start at 9:00am</em><strong><i id="dataValue">0</i><small id="dataTargetLabel">/10</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="data">−</button><div id="dataPercent" class="metric-percent metric-percent-label" role="img" aria-label="Data: 0% complete, expected pace 0%, target 10">0%</div><button data-action="plus" data-metric="data">+</button></div>
-          <div id="dataMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
+          <div class="actions"><button data-action="minus" data-metric="data">−</button><div id="dataPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="data">+</button></div>
         </article>
         <article id="knockingMetricCard" class="metric knock" role="button" tabindex="0" aria-label="Open knocking progress and session history">
           <div class="metric-copy"><span>KNOCKING</span><small id="knockTargetText">60 Min Remaining Today</small><em id="knockRemaining">Start at 9:00am</em><strong id="knockValue">00:00</strong></div>
-          <div class="actions knock-actions"><div id="knockPercent" class="metric-percent metric-percent-label" role="img" aria-label="Knocking: 0% complete, expected pace 0%, target 60 minutes">0%</div><button id="timerButton" class="timer" type="button" aria-label="Start knocking timer"><svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 17 12l-8.5 5.5Z"/></svg></button><button id="resetKnock" class="reset" aria-label="Reset today’s knocking">↶</button></div>
-          <div id="knockMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
+          <div class="actions knock-actions"><div id="knockPercent" class="metric-percent metric-ring" role="img" aria-label="Knocking: 0% complete, expected pace 0%, target 60 minutes">0%</div><button id="timerButton" class="timer" type="button" aria-label="Start knocking timer"><svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 17 12l-8.5 5.5Z"/></svg></button><button id="resetKnock" class="reset" aria-label="Reset today’s knocking">↶</button></div>
         </article>
       </section>
       <section id="offDayConversations" class="off-day-conversations hidden" aria-labelledby="offDayConversationsTitle">
@@ -610,7 +606,7 @@
         <div id="appointmentEditHeader" class="appointment-edit-header" hidden><div><span>APPOINTMENTS</span><h2>Editing Appointment</h2></div><button id="closeAppointmentEditor" type="button" aria-label="Close appointment editor">×</button></div>
         <div id="appointmentProspectFlowHeader" class="appointment-prospect-flow hidden"><button id="cancelProspectAppointmentFlow" type="button" aria-label="Return to prospecting session">‹</button><div><span id="appointmentProspectFlowKicker">APPOINTMENT BOOKED</span><strong id="appointmentProspectFlowName"></strong><small id="appointmentProspectFlowMeta">Complete the booking to save the session outcome.</small></div></div>
         <label class="appointment-contact-picker">Contact name<div class="appointment-contact-input"><input id="appointmentContactName" type="text" placeholder="Search contacts or enter a name" autocomplete="off" autocapitalize="words" required><div id="appointmentContactSuggestions" class="appointment-contact-suggestions hidden" role="listbox"></div></div></label>
-        <label>Contact number<input id="appointmentContactNumber" type="tel" placeholder="04xx xxx xxx" autocomplete="tel" inputmode="tel" required></label>
+        <label class="appointment-contact-phone">Contact number<input id="appointmentContactNumber" type="tel" placeholder="04xx xxx xxx" autocomplete="tel" inputmode="tel" required></label>
         <label>Property address<input id="appointmentAddress" type="text" placeholder="14 Calla Grove, Pendle Hill" autocomplete="street-address" required></label>
         <input id="appointmentContext" type="hidden">
         <div class="appointment-schedule">
@@ -622,7 +618,9 @@
           <label><input type="radio" name="appointmentType" value="MAP"><span>MAP</span></label>
           <label><input type="radio" name="appointmentType" value="LAP"><span>LAP</span></label>
           <label><input type="radio" name="appointmentType" value="OFI"><span>OFI</span></label>
+          <input id="appointmentInspectionType" type="radio" name="appointmentType" value="PSI" hidden>
         </fieldset>
+        <label id="appointmentAssigneeField" class="hidden">Attending agent<select id="appointmentAssignee"><option>Me</option></select></label>
         <div id="ofiOptions" class="ofi-options hidden">
           <div class="ofi-duration-summary"><span>OPEN FOR INSPECTION</span><strong id="ofiDurationText">30 minute booking</strong><small id="ofiSchedulePreview">Select a time to preview the booking.</small></div>
           <label class="auction-toggle"><input id="appointmentAuction" type="checkbox"><span><b>Auction</b><small>OFI changes to 15 minutes and the auction starts immediately after.</small></span><i aria-hidden="true"></i></label>
@@ -1148,7 +1146,7 @@ Thanks,
         </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v2.30.40</small>
+        <small class="release-version">AGNT v2.30.41</small>
       </div>
     </section>
   </main>
@@ -1311,7 +1309,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=2.30.40-metric-bars-beta"></script>
-<script type="module" src="app.js?v=2.30.40-metric-bars-beta"></script>
+<script src="runtime.js?v=2.30.41-sold-booking-beta"></script>
+<script type="module" src="app.js?v=2.30.41-sold-booking-beta"></script>
 </body>
 </html>
