@@ -1199,13 +1199,19 @@ async function finaliseExpiredTimers({awaitCloud=false}={}){
     await saveDay(k,{quiet:true,awaitCloud,render:false});
   }
 }
-function updateMetricRing(ring,actual,pace,animate=false){
-  const previous=ring.style.getPropertyValue('--actual');
-  if(previous!==String(actual)){
-    ring.toggleAttribute('data-metric-sweep',Boolean(previous)&&animate&&canPlayWorkspaceMotion());
-    ring.style.setProperty('--actual',actual);
+function renderMetricProgress(key,label,actual,pace,target,animate=false){
+  const bar=$(`#${key}MetricBar`),percent=$(`#${key}Percent`),fill=bar?.lastElementChild;
+  if(!fill||!percent)return;
+  const width=`${actual}%`,expected=`${pace}%`;
+  if(fill.style.width!==width){
+    fill.toggleAttribute('data-metric-sweep',Boolean(fill.style.width)&&animate&&canPlayWorkspaceMotion());
+    fill.style.width=width;
   }
-  if(ring.style.getPropertyValue('--pace')!==String(pace))ring.style.setProperty('--pace',pace);
+  if(bar.style.getPropertyValue('--expected')!==expected)bar.style.setProperty('--expected',expected);
+  setRenderedText(`#${key}Percent`,width);
+  percent.classList.toggle('complete',actual>=100);
+  const description=`${label}: ${actual}% complete, expected pace ${pace}%, target ${target}`;
+  if(percent.getAttribute('aria-label')!==description)percent.setAttribute('aria-label',description);
 }
 function renderKnockTimerOnly({animate=false}={}){
   const d=dayMetrics(selectedDate),kt=rollingKnockTarget(selectedDate),secs=liveKnockSeconds(d);
@@ -1215,14 +1221,7 @@ function renderKnockTimerOnly({animate=false}={}){
   setRenderedText('#knockRemaining',past?'Day Locked':(!scheduled?'Not Scheduled':knockPaceText(Math.floor(secs/60),kt)));
   const knockMinutes=Math.floor(secs/60),knockActual=pct(knockMinutes,kt);
   const knockPaceNow=new Date(),knockPaceEnd=new Date(knockPaceNow);knockPaceEnd.setHours(17,0,0,0);const knockExpected=(selectedDate===todayKey()&&scheduled)?(knockPaceNow>=knockPaceEnd?100:Math.min(100,Math.round(expectedKnockAt(kt,knockPaceNow)/Math.max(1,kt)*100))):0;
-  const knockRing=$('#knockPercent');
-  if(knockRing){
-    setRenderedText('#knockPercent',`${knockActual}%`);
-    updateMetricRing(knockRing,knockActual,knockExpected,animate&&activeViewId()==='todayView');
-    knockRing.classList.toggle('complete',knockActual>=100);
-    const label=`Knocking: ${knockActual}% complete, expected pace ${knockExpected}%, target ${kt} minutes`;
-    if(knockRing.getAttribute('aria-label')!==label)knockRing.setAttribute('aria-label',label);
-  }
+  renderMetricProgress('knock','Knocking',knockActual,knockExpected,`${kt} minutes`,animate&&activeViewId()==='todayView');
 }
 function ensureTick(){
   clearInterval(timerTick);timerTick=null;
@@ -1453,13 +1452,8 @@ function renderTodayMetricRow(m,d,past,scheduled,animate=false){
     setRenderedText(`#${m}Value`,val);
     setRenderedText(`#${m}TargetLabel`,`/${target}`);
     setRenderedText(`#${m}TargetText`,past?'Final Result':(!scheduled?'No Target Today':metricRemainingText(val,target)));
-    const ring=$(`#${m}Percent`);
     const paceNow=new Date(),pacePct=(selectedDate===todayKey()&&scheduled)?(paceNow>=workdayEnd(paceNow)?100:Math.min(100,Math.round(expectedAt(m,target,paceNow)/Math.max(1,target)*100))):0;
-    setRenderedText(`#${m}Percent`,`${p}%`);
-    ring.classList.add('metric-ring');
-    updateMetricRing(ring,p,pacePct,animate);
-    ring.setAttribute('role','img');
-    ring.setAttribute('aria-label',`${m.charAt(0).toUpperCase()+m.slice(1)}: ${p}% complete, expected pace ${pacePct}%, target ${target}`);
+    renderMetricProgress(m,m.charAt(0).toUpperCase()+m.slice(1),p,pacePct,target,animate);
     setRenderedText(`#${m}Pace`,past?'Day Locked':(!scheduled?'Not Scheduled':metricPaceText(val,target,m)));
     document.querySelector(`[data-metric="${m}"]`).classList.toggle('complete',rem===0);
 }
@@ -1504,13 +1498,7 @@ function renderToday({changedMetric=''}={}){
   const knockMinutes=Math.floor(secs/60),knockActual=pct(knockMinutes,kt);
   $('#knockingMetricCard')?.classList.toggle('complete',knockActual>=100);
   const knockPaceNow=new Date(),knockPaceEnd=new Date(knockPaceNow);knockPaceEnd.setHours(17,0,0,0);const knockExpected=(selectedDate===todayKey()&&scheduled)?(knockPaceNow>=knockPaceEnd?100:Math.min(100,Math.round(expectedKnockAt(kt,knockPaceNow)/Math.max(1,kt)*100))):0;
-  const knockRing=$('#knockPercent');
-  if(knockRing){
-    setRenderedText('#knockPercent',`${knockActual}%`);
-    updateMetricRing(knockRing,knockActual,knockExpected);
-    knockRing.classList.toggle('complete',knockActual>=100);
-    knockRing.setAttribute('aria-label',`Knocking: ${knockActual}% complete, expected pace ${knockExpected}%, target ${kt} minutes`);
-  }
+  renderMetricProgress('knock','Knocking',knockActual,knockExpected,`${kt} minutes`);
   const timerButton=$('#timerButton');
   const timerRunning=!!d.timerStartedAt&&!locked;
   setRenderedMarkup(timerButton,timerRunning
@@ -8004,7 +7992,7 @@ $('#settingsView').addEventListener('change',event=>{const field=event.target;if
 $('#saveSettings').onclick=async()=>{const fields=['callsTarget','connectsTarget','dataTarget','weeklyKnockTarget'];const invalid=fields.find(id=>{const value=Number($('#'+id).value);return !Number.isSafeInteger(value)||value<=0});if(invalid){toast('Enter a whole number greater than zero for every target.');$('#'+invalid).focus();return}const savingOwner=uid,savingEpoch=accountStateEpoch;const selectedWorkDays=normaliseWorkDays($$('[name=workDay]:checked').map(el=>Number(el.value)));if(!selectedWorkDays.length)return toast('Choose at least one tracking day');agentName=$('#agentName').value.trim()||displayAgentName();agentMobile=cleanText($('#agentMobile').value,50);targets={calls:+$('#callsTarget').value||50,connects:+$('#connectsTarget').value||25,data:+$('#dataTarget').value||10,weeklyKnock:+$('#weeklyKnockTarget').value||240};workDays=selectedWorkDays;calendarPreference=$('[name=calendarPreference]:checked')?.value==='apple'?'apple':'outlook';appearancePreference=normaliseAppearance($('[name=appearancePreference]:checked')?.value);applyAppearance(appearancePreference);settingsDraftFields.clear();await saveTargets();if(uid!==savingOwner||accountStateEpoch!==savingEpoch)return;if(cloud&&accountMode==='team'&&teamId&&uid){try{await setDoc(doc(db,'teams',teamId,'members',uid),{name:agentName,updatedAt:serverTimestamp()},{merge:true})}catch(err){console.error('Team profile name sync failed',err)}}renderAll();toast('Settings saved')};
 $('#signOut').onclick=async()=>{clearActiveSession();await stopPhoneNotifications().catch(()=>{});if(auth?.currentUser)await firebaseSignOut(auth);location.reload()};
 function mergeBackupRecords(current=[],incoming=[]){const byId=new Map();[...(Array.isArray(current)?current:[]),...(Array.isArray(incoming)?incoming:[])].forEach((item,index)=>{if(!item||typeof item!=='object')return;const id=cleanText(item.id,180)||`backup-record-${index}`;byId.set(id,item)});return[...byId.values()]}
-function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.39',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
+function completeBackupPayload(){return{schemaVersion:2,appVersion:'2.30.40',exportedAt:new Date().toISOString(),targets,workDays,agentName,agentMobile,calendarPreference,appearancePreference,days:normaliseDaysMap(days),prospects:normaliseProspects(prospects),prospectInteractions:normaliseProspectInteractions(prospectInteractions),marketPulseEvents:normaliseMarketPulseEvents(marketPulseEvents),marketPulseHistory:normaliseMarketPulseHistory(marketPulseHistory),marketPulseLedger:normaliseLedger(marketPulseLedger),campaignHistory:[...campaignHistory],bulkSmsTestLaunches:[...bulkSmsTestLaunches],buyerSession:{...buyerSession,contacts:[...(buyerSession.contacts||[])]}}}
 function restoreBuyerSessionBackup(value){if(!value||!Array.isArray(value.contacts))return false;buyerSession={contacts:value.contacts.map((contact,index)=>({id:cleanText(contact.id,80)||`buyer_${index}`,name:cleanText(contact.name,120)||'Unknown buyer',phone:normaliseDialNumber(contact.phone),address:cleanText(contact.address,240),doNotSms:Boolean(contact.doNotSms),status:cleanText(contact.status,40)})).filter(contact=>contact.phone),index:Math.max(0,Number(value.index)||0),active:Boolean(value.active),visible:false,fileName:cleanText(value.fileName,160),importedAt:Number(value.importedAt)||0};buyerSession.index=Math.min(buyerSession.index,buyerSession.contacts.length);return saveBuyerSession()}
 function syncImportedBackup(dayKeys=[],prospectingIncluded=false){if(!cloud)return;saveTargets().catch(err=>console.error('Imported settings sync failed',err));dayKeys.forEach(key=>saveDay(key,{quiet:true,awaitCloud:false,render:false}).catch?.(err=>console.error('Imported day sync failed',err)));if(prospectingIncluded)saveProspecting({render:false,awaitCloud:false}).catch(err=>console.error('Imported prospecting sync failed',err))}
 function missingMarketRecoveryRows(rows){
@@ -8122,7 +8110,7 @@ async function checkCloudSync(){
 $('#checkCloudSync')?.addEventListener('click',checkCloudSync);
 $('#exportDiagnostics')?.addEventListener('click',()=>{
   let runtimeEvents=[];try{runtimeEvents=JSON.parse(window.agntRuntime?.export?.()||'[]')}catch{}
-  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.39',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const data=JSON.stringify({schemaVersion:2,appVersion:'2.30.40',exportedAt:new Date().toISOString(),runtimeEvents,deviceStorage:deviceStorageDiagnostics(),sync:syncHealth.snapshot(syncDiagnosticContext())},null,2),blob=new Blob([data],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='AGNT-runtime-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 });
 $('#exportData').onclick=()=>{const blob=new Blob([JSON.stringify(completeBackupPayload(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`agnt-complete-backup-${todayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
 $('#importData').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const isCurrent=captureAccountScope();try{const json=await file.text();if(!isCurrent())return;const raw=JSON.parse(json);if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid backup');if(!confirm('Import this AGNT backup?\n\nExisting records with the same date or ID may be updated.'))return;const importedDays=normaliseDaysMap(raw.days||{}),dayKeys=Object.keys(importedDays),prospectingIncluded=Array.isArray(raw.prospects)||Array.isArray(raw.prospectInteractions)||Array.isArray(raw.marketPulseEvents)||Array.isArray(raw.marketPulseHistory)||Array.isArray(raw.marketPulseLedger);if(raw.targets&&typeof raw.targets==='object')targets=normaliseTargets(raw.targets);if(Array.isArray(raw.workDays)&&raw.workDays.length)workDays=normaliseWorkDays(raw.workDays);if(typeof raw.agentName==='string'&&raw.agentName.trim())agentName=cleanText(raw.agentName,120);if(typeof raw.agentMobile==='string')agentMobile=cleanText(raw.agentMobile,50);if(raw.calendarPreference==='apple'||raw.calendarPreference==='outlook')calendarPreference=raw.calendarPreference;if(['system','light','dark'].includes(raw.appearancePreference))applyAppearance(raw.appearancePreference);days={...days,...importedDays};if(Array.isArray(raw.prospects))prospects=normaliseProspects(mergeBackupRecords(prospects,raw.prospects));if(Array.isArray(raw.prospectInteractions))prospectInteractions=normaliseProspectInteractions(mergeBackupRecords(prospectInteractions,raw.prospectInteractions));if(Array.isArray(raw.marketPulseEvents))marketPulseEvents=normaliseMarketPulseEvents(mergeBackupRecords(marketPulseEvents,raw.marketPulseEvents));if(Array.isArray(raw.marketPulseLedger))marketPulseLedger=normaliseLedger([...marketPulseLedger,...raw.marketPulseLedger]);if(Array.isArray(raw.marketPulseHistory))marketPulseHistory=normaliseMarketPulseHistory(mergeBackupRecords(marketPulseHistory,raw.marketPulseHistory));if(Array.isArray(raw.campaignHistory))campaignHistory=mergeBackupRecords(campaignHistory,raw.campaignHistory).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,20);if(Array.isArray(raw.bulkSmsTestLaunches))bulkSmsTestLaunches=mergeBackupRecords(bulkSmsTestLaunches,raw.bulkSmsTestLaunches).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,10);saveLocal();restoreBuyerSessionBackup(raw.buyerSession);renderAll();syncImportedBackup(dayKeys,prospectingIncluded);toast('Backup restored · cloud sync running')}catch(err){if(isCurrent()){console.error('Backup import failed',err);toast('Backup could not be read')}}};

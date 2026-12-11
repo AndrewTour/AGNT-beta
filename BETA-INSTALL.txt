@@ -1,3 +1,18 @@
+AGNT v2.30.40 | Home Metric Bars Beta
+====================================
+Upload the extracted files to AndrewTour/AGNT-beta only. This is a complete replacement built from the verified v2.30.39 ring-based release. Do not copy to Main to retain the separate ring build.
+
+- Each Home metric divider is now the same thin progress track as Daily Completion. Orange shows actual progress; the softer segment is expected pace wherever it extends beyond the fill. Percentage remains centred in the ring's former slot.
+- The same target/pace calculations, date and workday rules, percentages, metric saves, timer, alerts, day score, buttons and tap feedback remain in place.
+- Only the Home presentation and display wiring changed. Worker/asset versions are coordinated; Beta retains the existing path-based cache namespace and the approved v2.30.39 app icons. Beta uses the same Firebase project and shares live data as before.
+- No upload, production change, Firebase configuration, Apps Script adjustment or deployment setting change was made.
+
+Functional files: index.html, app.js, design-cohesion.css.
+Version/asset markers only: service-worker.js, runtime.js, prospecting-storage.js, campaign-storage.js, campaign-walkthrough.js, operating-system.js, operating-system-data.js, operating-system-checks.mjs, gci-view.js.
+Release note: BETA-INSTALL.txt.
+
+============================================================
+
 AGNT v2.30.20 | Visible Campaign Callbacks Beta
 Built only from AGNT-v2.30.19-Open-Home-Follow-up-Beta.zip.
 Baseline ZIP SHA-256: 28338be5e626fc2c2c5597f8e6de1b73ac0b188c49f2c5edad18aeb36c8716bb

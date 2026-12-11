@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="AGNT">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="cleanup.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="visual-system.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="operating-system.css?v=2.30.39-main-rc1">
-<link rel="stylesheet" href="design-cohesion.css?v=2.30.39-main-rc1">
+<link rel="stylesheet" href="styles.css?v=2.30.40-metric-bars-beta">
+<link rel="stylesheet" href="cleanup.css?v=2.30.40-metric-bars-beta">
+<link rel="stylesheet" href="visual-system.css?v=2.30.40-metric-bars-beta">
+<link rel="stylesheet" href="operating-system.css?v=2.30.40-metric-bars-beta">
+<link rel="stylesheet" href="design-cohesion.css?v=2.30.40-metric-bars-beta">
 <title>AGNT</title>
 </head>
 <body>
@@ -390,19 +390,23 @@
       <section class="metrics glass">
         <article class="metric" data-metric="calls">
           <div class="metric-copy"><span>CALLS</span><small id="callsTargetText">50 Remaining</small><em id="callsPace">Start at 9:00am</em><strong><i id="callsValue">0</i><small id="callsTargetLabel">/50</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="calls">−</button><div id="callsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="calls">+</button></div>
+          <div class="actions"><button data-action="minus" data-metric="calls">−</button><div id="callsPercent" class="metric-percent metric-percent-label" role="img" aria-label="Calls: 0% complete, expected pace 0%, target 50">0%</div><button data-action="plus" data-metric="calls">+</button></div>
+          <div id="callsMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
         </article>
         <article class="metric" data-metric="connects">
           <div class="metric-copy"><span>CONNECTS</span><small id="connectsTargetText">25 Remaining</small><em id="connectsPace">Start at 9:00am</em><strong><i id="connectsValue">0</i><small id="connectsTargetLabel">/25</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="connects">−</button><div id="connectsPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="connects">+</button></div>
+          <div class="actions"><button data-action="minus" data-metric="connects">−</button><div id="connectsPercent" class="metric-percent metric-percent-label" role="img" aria-label="Connects: 0% complete, expected pace 0%, target 25">0%</div><button data-action="plus" data-metric="connects">+</button></div>
+          <div id="connectsMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
         </article>
         <article class="metric" data-metric="data">
           <div class="metric-copy"><span>DATA</span><small id="dataTargetText">10 Remaining</small><em id="dataPace">Start at 9:00am</em><strong><i id="dataValue">0</i><small id="dataTargetLabel">/10</small></strong></div>
-          <div class="actions"><button data-action="minus" data-metric="data">−</button><div id="dataPercent" class="metric-percent">0%</div><button data-action="plus" data-metric="data">+</button></div>
+          <div class="actions"><button data-action="minus" data-metric="data">−</button><div id="dataPercent" class="metric-percent metric-percent-label" role="img" aria-label="Data: 0% complete, expected pace 0%, target 10">0%</div><button data-action="plus" data-metric="data">+</button></div>
+          <div id="dataMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
         </article>
         <article id="knockingMetricCard" class="metric knock" role="button" tabindex="0" aria-label="Open knocking progress and session history">
           <div class="metric-copy"><span>KNOCKING</span><small id="knockTargetText">60 Min Remaining Today</small><em id="knockRemaining">Start at 9:00am</em><strong id="knockValue">00:00</strong></div>
-          <div class="actions knock-actions"><div id="knockPercent" class="metric-percent metric-ring" role="img" aria-label="Knocking: 0% complete, expected pace 0%, target 60 minutes">0%</div><button id="timerButton" class="timer" type="button" aria-label="Start knocking timer"><svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 17 12l-8.5 5.5Z"/></svg></button><button id="resetKnock" class="reset" aria-label="Reset today’s knocking">↶</button></div>
+          <div class="actions knock-actions"><div id="knockPercent" class="metric-percent metric-percent-label" role="img" aria-label="Knocking: 0% complete, expected pace 0%, target 60 minutes">0%</div><button id="timerButton" class="timer" type="button" aria-label="Start knocking timer"><svg class="timer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 17 12l-8.5 5.5Z"/></svg></button><button id="resetKnock" class="reset" aria-label="Reset today’s knocking">↶</button></div>
+          <div id="knockMetricBar" class="bar home-metric-bar" aria-hidden="true"><span class="home-metric-pace"></span><i></i></div>
         </article>
       </section>
       <section id="offDayConversations" class="off-day-conversations hidden" aria-labelledby="offDayConversationsTitle">
@@ -1144,7 +1148,7 @@ Thanks,
         </div></details>
         <button id="signOut" class="danger">Sign out</button>
         <p id="modeNote"></p>
-        <small class="release-version">AGNT v2.30.39</small>
+        <small class="release-version">AGNT v2.30.40</small>
       </div>
     </section>
   </main>
@@ -1307,7 +1311,7 @@ Thanks,
 
 
 
-<script src="runtime.js?v=2.30.39-main-rc1"></script>
-<script type="module" src="app.js?v=2.30.39-main-rc1"></script>
+<script src="runtime.js?v=2.30.40-metric-bars-beta"></script>
+<script type="module" src="app.js?v=2.30.40-metric-bars-beta"></script>
 </body>
 </html>
